@@ -1498,3 +1498,21 @@ targeted persistence, migration, recovery and worker-process tests passed 36/36.
 Docker CLI was installed but its daemon was unavailable, so real-container
 sandbox integration was not run and is not claimed as passing. The candidate is
 left uncommitted for owner review.
+
+## 2026-11-28 — Final correctness and integration regression
+
+Tools used were Codex, Git, Node.js, SQLite, Docker and Gitleaks.
+
+Changed the lexical checker after reproducing false positives for nested
+qualified names and false negatives for qualified type references. Added scope
+tests for imports and shadowed namespaces. Changed startup tests to observe
+listen and exit events. Extended the durable worker ledger with dispatch
+metadata and an audited operator settlement for verified usage.
+
+The official sort-merge walkthrough initially received HTTP 413 from lab creation.
+A bounded lab body limit now allows the complete official test suite. The
+walkthrough keeps the worker separate and uses MODEL_OFF. The official dataset
+and scorer were copied byte for byte and checked against all 128 manifest hashes.
+
+Rejected changing labels, automatically refunding uncertain reservations, and
+relaxing sandbox limits. The previous real-model evaluation remains historical.
