@@ -6,6 +6,7 @@ export function applyMigrations(db: DatabaseSync): void {
   for (const [version, file] of [
     [1, "001_pa3.sql"],
     [2, "002_persistence.sql"],
+    [3, "003_model_dispatch.sql"],
   ] as const)
     applyMigration(db, version, file);
 }

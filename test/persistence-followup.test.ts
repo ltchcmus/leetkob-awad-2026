@@ -319,3 +319,41 @@ test("trusted redaction and attempt metadata exclude arbitrary submitted fields"
   );
   assert.doesNotMatch(stored, /stderr|private-secret/);
 });
+
+test("durable dispatch is recorded even when the provider gives no IDs", async (t) => {
+  const { repo, path, labId, now, enqueue } = workflowFixture(t);
+  enqueue();
+  const claim = repo.claimJob("worker", { now, leaseMs: 30000 })!;
+  new DurableLedger(repo.db).configure({
+    labId,
+    provider: "fake",
+    maxCalls: 1,
+    maxTokens: 10000,
+    maxCostMicrousd: 0,
+    requestsPerMinute: 1,
+    tokensPerMinute: 10000,
+    concurrency: 1,
+    verifiedFree: true,
+  });
+  const provider = withDurableQuota(
+    {
+      id: "fake",
+      model: "test",
+      quota: { requestsPerMinute: 1, tokensPerMinute: 10000, concurrency: 1 },
+      async generate() {
+        return { kind: "failure", reason: "unavailable", httpStatus: 503 };
+      },
+    },
+    { databasePath: path, labId, attemptId: claim.attemptId },
+  );
+  const result = await provider.generate(
+    { prompt: "synthetic", maxOutputTokens: 10 },
+    new AbortController().signal,
+  );
+  assert.equal(result.kind, "failure");
+  const row = repo.db
+    .prepare("SELECT reservation_id,transport_outcome FROM model_dispatches")
+    .get();
+  assert.ok(row?.reservation_id);
+  assert.equal(row.transport_outcome, "unavailable");
+});

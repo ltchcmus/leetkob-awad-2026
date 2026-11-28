@@ -1,6 +1,6 @@
 import { WorkflowRepository } from "../db/workflow-repository.ts";
 import { DurableLedger } from "../db/durable-ledger.ts";
-import type { ModelProvider } from "../ai/types.ts";
+import type { CallLog, ModelProvider } from "../ai/types.ts";
 
 /** Reserve durably before POST; a duplicate reservation never authorizes another POST. */
 export function withDurableQuota(
@@ -25,8 +25,35 @@ export function withDurableQuota(
         if (!reservation.allowed || !reservation.dispatchAllowed)
           return { kind: "failure", reason: "budget" };
         try {
+          if (signal.aborted) {
+            ledger.settleAttempt({
+              reservationId: reservation.reservationId,
+              outcome: "uncertain",
+            });
+            return { kind: "failure", reason: "cancelled" };
+          }
+          repo.db
+            .prepare(
+              "INSERT INTO model_dispatches(attempt_id,provider,reservation_id,started_at,requested_model) VALUES (?,?,?,?,?)",
+            )
+            .run(
+              context.attemptId,
+              provider.id,
+              reservation.reservationId,
+              Date.now(),
+              provider.model,
+            );
           const started = performance.now();
           const result = await provider.generate(request, signal);
+          repo.db
+            .prepare(
+              "UPDATE model_dispatches SET transport_outcome=? WHERE attempt_id=? AND provider=?",
+            )
+            .run(
+              result.kind === "success" ? "success" : result.reason,
+              context.attemptId,
+              provider.id,
+            );
           const usage = result.usage;
           const known =
             usage?.inputTokens !== undefined &&
@@ -108,4 +135,29 @@ export function withDurableQuota(
       }
     },
   };
+}
+
+/** Record the router's final validated outcome, including decisions before dispatch. */
+export function persistModelOutcome(
+  databasePath: string,
+  attemptId: string,
+  entry: CallLog,
+): void {
+  const repo = new WorkflowRepository(databasePath);
+  try {
+    repo.db
+      .prepare(
+        `INSERT INTO model_dispatches(attempt_id,provider,started_at,requested_model,final_log)
+      VALUES (?,?,?,?,?) ON CONFLICT(attempt_id,provider) DO UPDATE SET final_log=excluded.final_log`,
+      )
+      .run(
+        attemptId,
+        entry.provider,
+        Date.now(),
+        entry.model,
+        JSON.stringify(entry),
+      );
+  } finally {
+    repo.close();
+  }
 }

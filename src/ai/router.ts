@@ -126,20 +126,68 @@ export class ModelRouter {
     const tokens =
       Buffer.byteLength(prepared.prompt) + 64 + this.options.maxOutputTokens;
     const correlationId = randomUUID();
+    const record = (
+      provider: ModelProvider,
+      result: ProviderResult,
+      attempt: number,
+      start: number,
+      dispatched: boolean,
+    ) => {
+      try {
+        this.write({
+          ...callLog(
+            correlationId,
+            attempt,
+            provider,
+            result,
+            performance.now() - start,
+            this.options.verifiedFreeProviders?.includes(provider.id) ?? false,
+            this.options.sensitiveValues ?? [],
+          ),
+          timestamp: new Date().toISOString(),
+          dispatched,
+        });
+      } catch {
+        // An audit sink failure never triggers another dispatch.
+      }
+    };
     let outcome: FailureReason = "unavailable";
     let attempt = 0;
     for (const { provider, limiter, breaker } of this.slots) {
       if (attempt >= this.options.maxAttempts) break;
       if (signal.aborted) return reject(abortReason());
-      if (!this.budget.allows(labId, tokens)) return reject("budget");
+      if (!this.budget.allows(labId, tokens)) {
+        record(
+          provider,
+          { kind: "failure", reason: "budget" },
+          attempt + 1,
+          performance.now(),
+          false,
+        );
+        return reject("budget");
+      }
       if (!breaker.acquire(Date.now())) {
         outcome = "circuit_open";
+        record(
+          provider,
+          { kind: "failure", reason: outcome },
+          attempt + 1,
+          performance.now(),
+          false,
+        );
         continue;
       }
       const release = limiter.reserve(tokens, Date.now());
       if (!release) {
         breaker.defer();
         outcome = "quota";
+        record(
+          provider,
+          { kind: "failure", reason: outcome },
+          attempt + 1,
+          performance.now(),
+          false,
+        );
         continue;
       }
       this.budget.charge(labId, tokens);
@@ -169,21 +217,13 @@ export class ModelRouter {
         "reason" in validation
           ? { ...result, kind: "failure" as const, reason: validation.reason }
           : result;
-      try {
-        this.write(
-          callLog(
-            correlationId,
-            attempt,
-            provider,
-            logged,
-            performance.now() - start,
-            this.options.verifiedFreeProviders?.includes(provider.id) ?? false,
-            this.options.sensitiveValues ?? [],
-          ),
-        );
-      } catch {
-        /* A log sink cannot trigger another dispatch. */
-      }
+      record(
+        provider,
+        logged,
+        attempt,
+        start,
+        logged.kind !== "failure" || logged.reason !== "budget",
+      );
       if ("results" in validation) return validation.results;
       outcome = validation.reason;
       if (!canFallback(outcome)) break;
