@@ -13,10 +13,9 @@ the team's checker. No prediction file was generated from the labels.
 | s05      | pass / pass           | Own namespaced bottom-up sort; algorithm header is used for swap. |
 
 Status: layout, labels, tags, evidence ranges and paired test files are validated
-by the normal `npm test` command. **Sandbox compilation and Accepted verification
-have not run**, because the reviewed sandbox adapter is not available locally.
-Hậu's label review also remains pending. These are prepared cases, not evidence
-of a completed real-model eval or verified Accepted submissions.
+by `npm test`. The Docker own-case suite compiles and judges the five original
+and five `pa4-extra` sources. Human confirmation of the semantic and disguised
+labels remains pending. Accepted test outputs validate judge behavior only.
 
 Before using the cases as final evaluation evidence, run each source with
 `g++ -std=c++17 -O2` **inside the reviewed sandbox**, check all four test outputs
