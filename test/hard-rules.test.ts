@@ -530,3 +530,27 @@ test("use bans detect qualified types outside call and template syntax", async (
     assert.equal(result.evaluations[0]?.verdict, verdict, source);
   }
 });
+
+test("local namespace imports do not leak into unrelated blocks", async () => {
+  for (const [source, verdict] of [
+    [
+      "void first(){ using namespace std; } void second(){ sort(a,b); }",
+      "pass",
+    ],
+    ["void first(){ using std::sort; sort(a,b); }", "violation"],
+    [
+      "namespace own { namespace std { void sort(int*); } void f(){ std::sort(a); } }",
+      "unsure",
+    ],
+  ]) {
+    const result = await evaluateHardRules({
+      solution: "synthetic",
+      statement: "Sort.",
+      source: source!,
+      constraints: [
+        { id: "C", text: "Do not call `std::sort`.", deductionTenths: 1 },
+      ],
+    });
+    assert.equal(result.evaluations[0]?.verdict, verdict, source);
+  }
+});

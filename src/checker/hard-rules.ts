@@ -39,10 +39,19 @@ type Token = {
   line: number;
 };
 
+type Scope = { parent?: Scope };
+
 type LexicalFacts = {
   namespaceAliases: Map<string, string>;
-  usingNamespaces: Set<string>;
-  usingNames: Map<string, string[]>;
+  imports: Array<{
+    path: string;
+    terminal?: string;
+    index: number;
+    scope: Scope;
+  }>;
+  aliases: Array<{ name: string; target: string; index: number; scope: Scope }>;
+  bindings: Array<{ name: string; scope: Scope }>;
+  scopeAt: Scope[];
   macros: Map<string, Token[]>;
   namespaces: Array<string | undefined>;
 };
@@ -256,8 +265,13 @@ function matchesName(
 
 function lexicalFacts(tokens: Token[]): LexicalFacts {
   const namespaceAliases = new Map<string, string>();
-  const usingNamespaces = new Set<string>();
-  const usingNames = new Map<string, string[]>();
+  const imports: LexicalFacts["imports"] = [];
+  const aliases: LexicalFacts["aliases"] = [];
+  const bindings: LexicalFacts["bindings"] = [];
+  const scopeAt: Scope[] = [];
+  const rootScope: Scope = {};
+  let block = rootScope;
+  const nestedBindings = new Map<number, string>();
   const macros = new Map<string, Token[]>();
   const namespaces: Array<string | undefined> = [];
   const scopes: Array<string | undefined> = [];
@@ -265,31 +279,53 @@ function lexicalFacts(tokens: Token[]): LexicalFacts {
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens[index]!;
     namespaces.push([...scopes].reverse().find((scope) => scope !== undefined));
-    if (
-      token.value === "using" &&
-      tokens[index + 1]?.value === "namespace" &&
-      tokens[index + 2] !== undefined
-    ) {
-      usingNamespaces.add(tokens[index + 2]!.value);
-    }
-    if (
-      token.value === "using" &&
-      tokens[index + 1] !== undefined &&
-      tokens[index + 2]?.value === "::" &&
-      tokens[index + 3] !== undefined
-    ) {
-      usingNames.set(tokens[index + 3]!.value, [
-        tokens[index + 1]!.value,
-        tokens[index + 3]!.value,
-      ]);
-    }
-    if (
-      token.value === "namespace" &&
-      tokens[index + 1] !== undefined &&
-      tokens[index + 2]?.value === "=" &&
-      tokens[index + 3] !== undefined
-    ) {
-      namespaceAliases.set(tokens[index + 1]!.value, tokens[index + 3]!.value);
+    const scope = block;
+    scopeAt.push(scope);
+    if (token.value === "using" || token.value === "namespace") {
+      const start =
+        token.value === "using" && tokens[index + 1]?.value === "namespace"
+          ? index + 2
+          : index + 1;
+      const first = tokens[start]?.value;
+      if (first && isIdentifierStart(first[0]!)) {
+        const path = [first];
+        let end = start + 1;
+        while (
+          tokens[end]?.value === "::" &&
+          tokens[end + 1] &&
+          isIdentifierStart(tokens[end + 1]!.value[0]!)
+        ) {
+          path.push(tokens[end + 1]!.value);
+          end += 2;
+        }
+        if (token.value === "using" && tokens[end]?.value === ";") {
+          if (start === index + 2)
+            imports.push({ path: path.join("::"), index, scope });
+          else if (path.length > 1)
+            imports.push({
+              path: path.join("::"),
+              terminal: path.at(-1)!,
+              index,
+              scope,
+            });
+        }
+        if (
+          token.value === "namespace" &&
+          tokens[end]?.value === "=" &&
+          tokens[end + 1]
+        ) {
+          const target = tokens[end + 1]!.value;
+          if (tokens[end + 2]?.value === ";") {
+            aliases.push({ name: first, target, index, scope });
+            if (!scope.parent) namespaceAliases.set(first, target);
+          }
+          bindings.push({ name: first, scope });
+        }
+        if (token.value === "namespace" && tokens[end]?.value === "{") {
+          bindings.push({ name: first, scope });
+          if (path.length > 1) nestedBindings.set(end, path[1]!);
+        }
+      }
     }
     if (
       token.value === "#" &&
@@ -308,6 +344,9 @@ function lexicalFacts(tokens: Token[]): LexicalFacts {
       macros.set(name.value, replacement);
     }
     if (token.value === "{") {
+      block = { parent: block };
+      const nested = nestedBindings.get(index);
+      if (nested) bindings.push({ name: nested, scope: block });
       scopes.push(
         tokens[index - 2]?.value === "namespace"
           ? tokens[index - 1]?.value
@@ -316,9 +355,29 @@ function lexicalFacts(tokens: Token[]): LexicalFacts {
     }
     if (token.value === "}") {
       scopes.pop();
+      block = block.parent ?? rootScope;
     }
   }
-  return { namespaceAliases, usingNamespaces, usingNames, macros, namespaces };
+  return {
+    namespaceAliases,
+    imports,
+    aliases,
+    bindings,
+    scopeAt,
+    macros,
+    namespaces,
+  };
+}
+
+function scopeContains(scope: Scope, inner: Scope): boolean {
+  for (
+    let current: Scope | undefined = inner;
+    current;
+    current = current.parent
+  ) {
+    if (current === scope) return true;
+  }
+  return false;
 }
 
 function isBannedUse(
@@ -437,7 +496,42 @@ function evaluateBanList(
     }
     for (let index = 0; index < tokens.length; index += 1) {
       if (isPreprocessorToken(tokens, index)) continue;
-      const match = matchesName(tokens, index, parts, facts.namespaceAliases);
+      const scope = facts.scopeAt[index]!;
+      const first = tokens[index]!.value;
+      if (first !== parts[0] && tokens[index + 1]?.value !== "::") continue;
+      const alias = facts.aliases.findLast(
+        (entry) =>
+          entry.name === first &&
+          entry.index < index &&
+          scopeContains(entry.scope, scope),
+      );
+      const match = matchesName(
+        tokens,
+        index,
+        parts,
+        alias ? new Map([[first, alias.target]]) : new Map(),
+      );
+      if (
+        match &&
+        tokens[index - 1]?.value !== "::" &&
+        facts.bindings.some(
+          (binding) =>
+            binding.name === first &&
+            binding.scope.parent &&
+            scopeContains(binding.scope, scope),
+        ) &&
+        (!alias ||
+          (alias.target === parts[0] &&
+            facts.bindings.some(
+              (binding) =>
+                binding.name === alias.target &&
+                binding.scope.parent &&
+                scopeContains(binding.scope, scope),
+            )))
+      ) {
+        uncertain = true;
+        continue;
+      }
       if (
         match !== undefined &&
         (isBannedUse(tokens, index, match) ||
@@ -456,43 +550,50 @@ function evaluateBanList(
     }
     const root = parts[0]!;
     const terminal = parts.at(-1)!;
-    const imported =
-      parts.length > 1 &&
-      (facts.usingNamespaces.has(root) ||
-        facts.usingNames.get(terminal)?.join("::") === parts.join("::"));
-    if (imported || parts.length === 1) {
-      for (let index = 0; index < tokens.length; index += 1) {
-        if (
-          isPreprocessorToken(tokens, index) ||
-          tokens[index]?.value !== terminal ||
-          tokens[index - 1]?.value === "::"
-        ) {
-          continue;
-        }
-        const match = { terminal: tokens[index]!, next: index + 1 };
-        if (!isBannedUse(tokens, index, match)) continue;
-        if (
-          facts.namespaces[index] !== undefined &&
-          facts.namespaces[index] !== root
-        ) {
-          if (isDeclaredFunction(tokens, facts, index, terminal)) continue;
-          uncertain = true;
-          continue;
-        }
-        if (isDeclaredFunction(tokens, facts, index, terminal)) {
-          uncertain = true;
-          continue;
-        }
-        return {
-          verdict: "violation",
-          evidence: [
-            {
-              line: match.terminal.line,
-              text: sourceLines[match.terminal.line - 1] ?? "",
-            },
-          ],
-        };
+    for (let index = 0; index < tokens.length; index += 1) {
+      if (
+        isPreprocessorToken(tokens, index) ||
+        tokens[index]?.value !== terminal ||
+        ["::", ".", ">"].includes(tokens[index - 1]?.value ?? "")
+      )
+        continue;
+      const scope = facts.scopeAt[index]!;
+      const imported = facts.imports.some(
+        (entry) =>
+          entry.index < index &&
+          scopeContains(entry.scope, scope) &&
+          (entry.terminal
+            ? entry.path === parts.join("::")
+            : entry.path === parts.slice(0, -1).join("::")),
+      );
+      if (parts.length > 1 && !imported) continue;
+      const match = { terminal: tokens[index]!, next: index + 1 };
+      if (
+        !isBannedUse(tokens, index, match) &&
+        !(banReferences && imported && parts.length > 1)
+      )
+        continue;
+      if (
+        facts.namespaces[index] !== undefined &&
+        facts.namespaces[index] !== root
+      ) {
+        if (isDeclaredFunction(tokens, facts, index, terminal)) continue;
+        uncertain = true;
+        continue;
       }
+      if (isDeclaredFunction(tokens, facts, index, terminal)) {
+        uncertain = true;
+        continue;
+      }
+      return {
+        verdict: "violation",
+        evidence: [
+          {
+            line: match.terminal.line,
+            text: sourceLines[match.terminal.line - 1] ?? "",
+          },
+        ],
+      };
     }
     const macroEvidence = macroViolation(tokens, facts, parts);
     if (macroEvidence !== undefined) {
