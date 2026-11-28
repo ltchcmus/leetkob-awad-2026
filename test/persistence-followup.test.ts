@@ -439,8 +439,8 @@ test("operator reconciliation is audited, lease fenced and idempotent across reo
   }
 });
 
-test("final worker telemetry distinguishes transport, guard and reservation state", async (t) => {
-  const { repo, path, labId, now, enqueue } = workflowFixture(t);
+test("final worker telemetry distinguishes transport, guard and reservation state", (t) => {
+  const { repo, path, now, enqueue } = workflowFixture(t);
   enqueue();
   const claim = repo.claimJob("worker", { now, leaseMs: 30000 })!;
   const base = {

@@ -34,7 +34,7 @@ export function withDurableQuota(
           }
           repo.db
             .prepare(
-              "INSERT INTO model_dispatches(attempt_id,provider,reservation_id,started_at,requested_model) VALUES (?,?,?,?,?)",
+              "INSERT INTO model_dispatches(attempt_id,provider,reservation_id,started_at,requested_model) VALUES (?,?,?,?,?) ON CONFLICT(attempt_id,provider) DO UPDATE SET reservation_id=excluded.reservation_id, started_at=excluded.started_at",
             )
             .run(
               context.attemptId,
