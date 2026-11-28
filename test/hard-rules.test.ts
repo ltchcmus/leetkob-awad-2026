@@ -479,3 +479,32 @@ test("G5: an invoked macro with an explicit banned loop in its replacement is a 
     },
   ]);
 });
+
+test("qualified bans match the complete namespace path", async () => {
+  for (const [source, verdict] of [
+    ["void f(){ std::sort(a,b); }", "violation"],
+    ["void f(){ ::std::sort(a,b); }", "violation"],
+    [
+      "namespace own { namespace std { void sort(int*); } } void f(){ own::std::sort(a); }",
+      "pass",
+    ],
+    [
+      "namespace own::std { void sort(int*); } void f(){ own::std::sort(a); }",
+      "pass",
+    ],
+  ]) {
+    assert.equal(
+      (
+        await evaluateHardRules({
+          solution: "synthetic",
+          statement: "Sort.",
+          source: source!,
+          constraints: [
+            { id: "C", text: "Do not call `std::sort`.", deductionTenths: 1 },
+          ],
+        })
+      ).evaluations[0]?.verdict,
+      verdict,
+    );
+  }
+});

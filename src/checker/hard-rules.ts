@@ -224,6 +224,15 @@ function matchesName(
   parts: string[],
   aliases: Map<string, string>,
 ): { terminal: Token; next: number } | undefined {
+  const qualifier = tokens[index - 2]?.value;
+  if (
+    tokens[index - 1]?.value === "::" &&
+    qualifier &&
+    (/^[a-zA-Z_][a-zA-Z_0-9]*$/u.test(qualifier) || qualifier === ">") &&
+    !["return", "throw", "new", "using", "typename"].includes(qualifier)
+  ) {
+    return undefined;
+  }
   let cursor = index;
   for (let partIndex = 0; partIndex < parts.length; partIndex += 1) {
     const actual = tokens[cursor]?.value;
