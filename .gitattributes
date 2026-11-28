@@ -1,2 +1,5 @@
 * text=auto eol=lf
 *.png binary
+
+datasets/official-dev/** -text
+datasets/official-dev/problems/dynamic-array/tests/01.out whitespace=-blank-at-eof
