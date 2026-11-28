@@ -11,21 +11,11 @@ export function createExecutionAdapters(
   sandbox: RunInSandbox = runInSandbox,
   router: Pick<ModelRouter, "evaluate"> = loadModelRouter({ MODEL_OFF: "1" }),
 ): PipelineAdapters {
-  // A process restart loses this authorization and therefore cannot run an
-  // unconfirmed previous attempt a second time. A durable reconciliation API
-  // can replace this conservative, bounded record.
-  const cleanRetries = new Map<string, number>();
   return {
     awaitsSandboxCleanup: true,
     policyVersion: trustedPolicy.version,
     async runInSandbox(claim, signal) {
-      const priorCleanup = cleanRetries.get(claim.jobId);
-      cleanRetries.delete(claim.jobId);
-      if (
-        claim.attemptNumber > 1 &&
-        !claim.previousCleanupConfirmed &&
-        priorCleanup !== claim.attemptNumber
-      ) {
+      if (claim.attemptNumber > 1 && !claim.previousCleanupConfirmed) {
         return {
           kind: "infrastructure_error",
           code: "attempt_cleanup_unconfirmed",
@@ -107,12 +97,7 @@ export function createExecutionAdapters(
         signal.aborted
       ) {
         const retryable =
-          cleanRetries.size < 256 &&
-          cleanupSucceeded &&
-          (result.kind === "completed" || result.retryable);
-        if (retryable) {
-          cleanRetries.set(claim.jobId, claim.attemptNumber + 1);
-        }
+          cleanupSucceeded && (result.kind === "completed" || result.retryable);
         return {
           kind: "infrastructure_error",
           code:

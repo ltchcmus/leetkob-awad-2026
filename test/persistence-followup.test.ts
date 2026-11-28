@@ -4,7 +4,10 @@ import { workflowFixture } from "./helpers/workflow.ts";
 import { WorkflowRepository } from "../src/db/workflow-repository.ts";
 import { DurableLedger } from "../src/db/durable-ledger.ts";
 import { people } from "./helpers/workflow.ts";
-import { withDurableQuota } from "../src/worker/ledger-provider.ts";
+import {
+  persistModelOutcome,
+  withDurableQuota,
+} from "../src/worker/ledger-provider.ts";
 
 test("sandbox crash is durably quarantined until UUID cleanup reconciliation", (t) => {
   const { repo, path, now, enqueue } = workflowFixture(t);
@@ -434,4 +437,30 @@ test("operator reconciliation is audited, lease fenced and idempotent across reo
   } finally {
     reopened.close();
   }
+});
+
+test("final worker telemetry distinguishes transport, guard and reservation state", async (t) => {
+  const { repo, path, labId, now, enqueue } = workflowFixture(t);
+  enqueue();
+  const claim = repo.claimJob("worker", { now, leaseMs: 30000 })!;
+  const base = {
+    correlationId: "internal-correlation",
+    attempt: 1,
+    provider: "fake",
+    model: "fake-model",
+    latencyMs: 3,
+    pricing: "synthetic",
+  } as const;
+  persistModelOutcome(path, claim.attemptId, { ...base, outcome: "budget" });
+  const read = () => {
+    const row = repo.db
+      .prepare("SELECT final_log FROM model_dispatches")
+      .get()!;
+    return JSON.parse(String(row.final_log));
+  };
+  assert.equal(read().dispatched, false);
+  assert.equal(read().reservationId, null);
+  assert.equal(read().outcome, "budget");
+  persistModelOutcome(path, claim.attemptId, { ...base, outcome: "quota" });
+  assert.equal(read().outcome, "quota");
 });

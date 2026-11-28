@@ -145,6 +145,19 @@ export function persistModelOutcome(
 ): void {
   const repo = new WorkflowRepository(databasePath);
   try {
+    const dispatch = repo.db
+      .prepare(
+        `SELECT d.reservation_id, q.state
+      FROM model_dispatches d LEFT JOIN quota_reservations q ON q.id=d.reservation_id
+      WHERE d.attempt_id=? AND d.provider=?`,
+      )
+      .get(attemptId, entry.provider);
+    const audit = {
+      ...entry,
+      dispatched: Boolean(dispatch?.reservation_id),
+      reservationId: dispatch?.reservation_id ?? null,
+      settlement: dispatch?.state ?? null,
+    };
     repo.db
       .prepare(
         `INSERT INTO model_dispatches(attempt_id,provider,started_at,requested_model,final_log)
@@ -155,7 +168,7 @@ export function persistModelOutcome(
         entry.provider,
         Date.now(),
         entry.model,
-        JSON.stringify(entry),
+        JSON.stringify(audit),
       );
   } finally {
     repo.close();
