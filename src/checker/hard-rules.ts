@@ -425,6 +425,7 @@ function evaluateBanList(
   tokens: Token[],
   sourceLines: string[],
   names: string[],
+  banReferences: boolean,
 ): Pick<ConstraintEvaluation, "verdict" | "evidence"> {
   const facts = lexicalFacts(tokens);
   let uncertain = false;
@@ -437,7 +438,11 @@ function evaluateBanList(
     for (let index = 0; index < tokens.length; index += 1) {
       if (isPreprocessorToken(tokens, index)) continue;
       const match = matchesName(tokens, index, parts, facts.namespaceAliases);
-      if (match !== undefined && isBannedUse(tokens, index, match)) {
+      if (
+        match !== undefined &&
+        (isBannedUse(tokens, index, match) ||
+          (banReferences && parts.length > 1))
+      ) {
         return {
           verdict: "violation",
           evidence: [
@@ -531,7 +536,12 @@ export function routeHardRules(input: CheckerInput): HardRuleRoute[] {
     return {
       kind: "hard-rule",
       constraintId: constraint.id,
-      ...evaluateBanList(tokens, sourceLines, names),
+      ...evaluateBanList(
+        tokens,
+        sourceLines,
+        names,
+        constraint.text.startsWith("Do not use "),
+      ),
     };
   });
 }

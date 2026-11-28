@@ -508,3 +508,25 @@ test("qualified bans match the complete namespace path", async () => {
     );
   }
 });
+
+test("use bans detect qualified types outside call and template syntax", async () => {
+  for (const [source, verdict] of [
+    ["std::string value;", "violation"],
+    ["std::string f(const std::string& arg);", "violation"],
+    ["void f(std::string* arg);", "violation"],
+    ["using Text = std::string;", "violation"],
+    ["Box<std::string> x;", "violation"],
+    ["own::std::string value;", "pass"],
+    ['// std::string\nconst char* x = "std::string";', "pass"],
+  ]) {
+    const result = await evaluateHardRules({
+      solution: "synthetic",
+      statement: "Type usage.",
+      source: source!,
+      constraints: [
+        { id: "C", text: "Do not use `std::string`.", deductionTenths: 1 },
+      ],
+    });
+    assert.equal(result.evaluations[0]?.verdict, verdict, source);
+  }
+});
