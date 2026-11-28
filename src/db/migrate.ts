@@ -7,6 +7,7 @@ export function applyMigrations(db: DatabaseSync): void {
     [1, "001_pa3.sql"],
     [2, "002_persistence.sql"],
     [3, "003_model_dispatch.sql"],
+    [4, "004_quota_reconciliation.sql"],
   ] as const)
     applyMigration(db, version, file);
 }

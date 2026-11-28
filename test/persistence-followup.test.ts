@@ -357,3 +357,81 @@ test("durable dispatch is recorded even when the provider gives no IDs", async (
   assert.ok(row?.reservation_id);
   assert.equal(row.transport_outcome, "unavailable");
 });
+
+test("operator reconciliation is audited, lease fenced and idempotent across reopen", (t) => {
+  const { repo, path, labId, now, enqueue } = workflowFixture(t);
+  enqueue();
+  const claim = repo.claimJob("worker", { now, leaseMs: 1000 })!;
+  const ledger = new DurableLedger(repo.db);
+  ledger.configure({
+    labId,
+    provider: "fake",
+    maxCalls: 1,
+    maxTokens: 1000,
+    maxCostMicrousd: 0,
+    requestsPerMinute: 1,
+    tokensPerMinute: 1000,
+    concurrency: 1,
+    verifiedFree: true,
+  });
+  const reservation = ledger.reserveAttempt({
+    labId,
+    provider: "fake",
+    attemptId: claim.attemptId,
+    reservedTokens: 100,
+    now,
+  });
+  assert.ok(reservation.allowed);
+  const input = {
+    reservationId: reservation.reservationId,
+    operator: "operator",
+    reason: "Provider usage verified",
+    evidenceRef: "receipt-123",
+    tokens: 80,
+    now,
+  };
+  assert.throws(() => ledger.reconcileVerifiedUsage(input), /not_reconcilable/);
+  ledger.settleAttempt({
+    reservationId: reservation.reservationId,
+    outcome: "uncertain",
+  });
+  const reopened = new WorkflowRepository(path);
+  try {
+    const operatorLedger = new DurableLedger(reopened.db);
+    const verified = { ...input, now: now + 1001 };
+    assert.equal(operatorLedger.reconcileVerifiedUsage(verified), "settled");
+    assert.equal(ledger.reconcileVerifiedUsage(verified), "replayed");
+    assert.throws(
+      () => ledger.reconcileVerifiedUsage({ ...verified, tokens: 0 }),
+      /conflict/,
+    );
+    ledger.settleAttempt({
+      reservationId: reservation.reservationId,
+      usage: { tokens: 1, costMicrousd: 0 },
+      outcome: "success",
+    });
+    assert.equal(
+      repo.db.prepare("SELECT usage_tokens FROM quota_reservations").get()
+        ?.usage_tokens,
+      80,
+    );
+    assert.equal(
+      repo.db
+        .prepare("SELECT COUNT(*) AS n FROM quota_reconciliation_audit")
+        .get()?.n,
+      1,
+    );
+    assert.equal(
+      ledger.reserveAttempt({
+        labId,
+        provider: "fake",
+        attemptId: "next",
+        reservedTokens: 1,
+        now: now + 86400001,
+      }).allowed,
+      false,
+    );
+  } finally {
+    reopened.close();
+  }
+});

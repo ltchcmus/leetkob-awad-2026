@@ -165,6 +165,66 @@ export class DurableLedger {
       return { allowed: true, reservationId: id, dispatchAllowed: true };
     });
   }
+  /** Trusted operator attests that the provider call ended and usage was verified. */
+  reconcileVerifiedUsage(input: {
+    reservationId: string;
+    operator: string;
+    reason: string;
+    evidenceRef: string;
+    now: number;
+    tokens: number;
+  }): "settled" | "replayed" {
+    const { reservationId, operator, reason, evidenceRef, now, tokens } = input;
+    if (
+      ![reservationId, operator, evidenceRef].every((value) =>
+        /^[\w./:-]{1,160}$/u.test(value),
+      ) ||
+      !reason.trim() ||
+      reason.length > 500 ||
+      !Number.isSafeInteger(now) ||
+      !Number.isSafeInteger(tokens) ||
+      tokens < 0
+    )
+      throw new Error("invalid_reconciliation");
+    return this.transaction(() => {
+      const audit = this.db
+        .prepare(
+          "SELECT * FROM quota_reconciliation_audit WHERE reservation_id=?",
+        )
+        .get(reservationId);
+      if (audit) {
+        if (
+          audit.operator !== operator ||
+          audit.reason !== reason ||
+          audit.evidence_ref !== evidenceRef ||
+          audit.tokens !== tokens
+        )
+          throw new Error("reconciliation_conflict");
+        return "replayed";
+      }
+      const pending = this.db
+        .prepare(
+          `SELECT q.id FROM quota_reservations q
+        JOIN quota_policies p ON p.lab_id=q.lab_id AND p.provider=q.provider
+        JOIN attempts a ON a.id=q.attempt_id JOIN jobs j ON j.id=a.job_id
+        WHERE q.id=? AND q.state IN ('reserved','uncertain') AND q.reserved_cost=0
+        AND p.verified_free=1 AND q.created_at<=?
+        AND NOT (j.state='leased' AND j.lease_token=a.lease_token AND j.lease_expires_at>?)`,
+        )
+        .get(reservationId, now, now);
+      if (!pending) throw new Error("reservation_not_reconcilable");
+      this.db
+        .prepare("INSERT INTO quota_reconciliation_audit VALUES (?,?,?,?,?,?)")
+        .run(reservationId, operator, reason, evidenceRef, now, tokens);
+      this.db
+        .prepare(
+          "UPDATE quota_reservations SET state='settled',usage_tokens=?,usage_cost=0,outcome='operator_verified' WHERE id=?",
+        )
+        .run(tokens, reservationId);
+      return "settled";
+    });
+  }
+
   settleAttempt(input: {
     reservationId: string;
     usage?: { tokens: number; costMicrousd: number };
