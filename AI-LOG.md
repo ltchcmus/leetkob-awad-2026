@@ -1710,3 +1710,9 @@ The committed Groq-only run used `openai/gpt-oss-120b` and 39 real calls for
 `(48,315 × 0.15 + (6,861 + 3,317) × 0.60) × (80/47) / 1,000,000`
 is about USD 0.02273 per 80 submissions. Free-tier estimated cost is USD 0.
 Actual billing was not independently verified.
+
+- **Changed in release verification:** Hosted CI reproduced a runtime OOM
+  reported as RE. The judge supervisor now reads the container cgroup OOM
+  counter after the student process exits. A normal student exit cannot
+  stand in for the reserved OOM status. The cancellation and crash tests
+  still wait for the real student process before triggering their checks.
