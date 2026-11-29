@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { ModelRouter } from "../src/ai/router.ts";
 import { FakeProvider } from "../src/ai/providers/fake.ts";
 import { groq } from "../src/ai/providers/groq.ts";
+import { nvidia } from "../src/ai/providers/nvidia.ts";
 import { RESULT_ARRAY_INSTRUCTION } from "../src/ai/prompt.ts";
 import { loadModelRouter } from "../src/ai/config.ts";
 import { checkSubmission } from "../src/checker/orchestrator.ts";
@@ -43,6 +44,31 @@ const throttled = {
   reason: "rate_limit",
   httpStatus: 429,
 } as const;
+
+test("NVIDIA completion token total includes reasoning tokens only once", async () => {
+  const provider = nvidia("selected-fixture", "synthetic", quota, async () =>
+    Response.json({
+      choices: [
+        { finish_reason: "stop", message: { content: JSON.stringify(valid) } },
+      ],
+      usage: {
+        prompt_tokens: 353,
+        completion_tokens: 304,
+        total_tokens: 657,
+        completion_tokens_details: { reasoning_tokens: 270 },
+      },
+    }),
+  );
+  const result = await provider.generate(
+    { prompt: "fixture", maxOutputTokens: 1024 },
+    new AbortController().signal,
+  );
+  assert.deepEqual(result.usage, {
+    inputTokens: 353,
+    outputTokens: 34,
+    reasoningTokens: 270,
+  });
+});
 
 for (const [name, chain, expected, verdict] of [
   ["primary success", [ok, ok, ok], ["gemini"], "violation"],
