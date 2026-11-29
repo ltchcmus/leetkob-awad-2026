@@ -46,10 +46,10 @@ jobs:
         run: |
           set -euo pipefail
           docker build -f Dockerfile.checker -t leetkob-checker:ci .
-          mkdir -p /tmp/checker-output
-          chmod 777 /tmp/checker-output
-          timeout 60 docker run --rm --network none --read-only --memory 256m --memory-swap 256m --pids-limit 64 --cap-drop ALL --security-opt no-new-privileges -e MODEL_OFF=1 -v "$PWD/test/eval-cases/own:/dataset:ro" -v "/tmp/checker-output:/output" leetkob-checker:ci --data /dataset --predictions /output/predictions.jsonl
-          test "$(wc -l < /tmp/checker-output/predictions.jsonl)" = 10
+          output=$(mktemp)
+          trap 'rm -f "$output"' EXIT
+          timeout 60 docker run --rm --network none --read-only --memory 256m --memory-swap 256m --pids-limit 64 --cap-drop ALL --security-opt no-new-privileges -e MODEL_OFF=1 -v "$PWD/test/eval-cases/own:/dataset:ro" --tmpfs /output:rw,nosuid,nodev,noexec,size=8m,uid=1000,gid=1000,mode=0700 --entrypoint sh leetkob-checker:ci -ec 'node src/checker/cli.ts --data /dataset --predictions /output/predictions.jsonl; cat /output/predictions.jsonl' > "$output"
+          test "$(wc -l < "$output")" = 10
       - name: Build the isolated judge (only judge directory is build context)
         run: docker build --provenance=false --tag leetkob-judge:sandbox-v1 --file Dockerfile.judge judge
       - name: Resolve immutable image and Linux daemon
