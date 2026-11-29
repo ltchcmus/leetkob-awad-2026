@@ -58,6 +58,13 @@ if sys.argv[1] == "compile":
     sys.stdout.buffer.write(base64.b64encode(data))
     sys.stdout.buffer.flush()
 else:
+    import ctypes
+
+    # The non-root submission shares our UID. Prevent access to the
+    # supervisor's process state before starting the untrusted program.
+    libc = ctypes.CDLL(None)
+    if libc.prctl(4, 0, 0, 0, 0) != 0:  # PR_SET_DUMPABLE
+        sys.exit(125)
     data = base64.b64decode(payload["artifact"], validate=True)
     with open(PROGRAM, "wb") as executable:
         executable.write(data)
@@ -75,5 +82,5 @@ else:
         sys.exit(124)
     if result.returncode < 0:
         sys.exit(128 - result.returncode)
-    # Only the supervisor may report the protocol's reserved OOM result.
-    sys.exit(1 if result.returncode == 124 else result.returncode)
+    # Only the supervisor may report the protocol's reserved results.
+    sys.exit(1 if result.returncode in (124, 125) else result.returncode)

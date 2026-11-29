@@ -411,8 +411,10 @@ async function phase(
         (await engine.call<Inspect>("GET", `/containers/${id}/json`)).State,
     );
     if (state.Error) throw new SandboxFailure("container_start_failed");
-    if (name === "compile" && state.ExitCode === 125)
-      throw new SandboxFailure("compiler_unavailable");
+    if (state.ExitCode === 125)
+      throw new SandboxFailure(
+        name === "compile" ? "compiler_unavailable" : "container_start_failed",
+      );
     const oomKilled = state.OOMKilled || state.ExitCode === 124;
     if (oomKilled) reason = "memory";
     reason ??=
