@@ -22,7 +22,7 @@ GEMINI_API_KEY=
 GROQ_MODEL=openai/gpt-oss-120b
 GROQ_API_KEY=
 GROQ_BASE_URL=https://api.groq.com/openai/v1
-NVIDIA_MODEL=moonshotai/kimi-k3.1-pro
+NVIDIA_MODEL=nvidia/nemotron-3-nano-omni-30b-a3b-reasoning
 NVIDIA_API_KEY=
 NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
 LLM_ALLOW_PAID=false
@@ -61,10 +61,11 @@ the same quota policy.
 
 Gemini 3.1 Flash-Lite remains the primary. Groq GPT-OSS 120B is the first
 fallback. Groq uses a strict JSON envelope and the shared original-line
-validator. The production order reserves the last slot for NVIDIA. Leave
-NVIDIA's verified-model field blank until a supported model has passed real
-verification. Provider endpoint overrides must match the configured HTTPS
-endpoints. Keep per-provider reservations in the Worker database.
+validator. The NVIDIA second fallback was verified with Nemotron 3 Nano Omni
+using a synthetic prompt after two injected outages. The example leaves the
+verified-model fields and quotas blank for explicit operator configuration.
+Provider endpoint overrides must match the configured HTTPS endpoints.
+Keep per-provider reservations in the Worker database.
 [Pricing](https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite)
 · [Groq rate limits](https://console.groq.com/docs/rate-limits)
 · [Recovery evidence](recovery-evidence.json)

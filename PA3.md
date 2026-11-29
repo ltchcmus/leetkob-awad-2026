@@ -112,10 +112,11 @@ C++ sandbox.
 
 MODEL_OFF produced 40 pass, 15 violation and 47 semantic unsure. All 55
 ban-list pairs were decided. The scorer exits 1 under its PA#4 thresholds.
-The real Worker smoke had two Gemini responses that passed schema and
-evidence validation and one timeout. The durable ledger preserved the
-unresolved reservation and blocked subsequent dispatches. The official C2
-cases in the local walkthrough remain unsure.
+Earlier Gemini Worker smoke produced two validated verdicts and one timeout.
+Gemini retains the unresolved reservation. The Worker can now use an eligible
+provider with independent capacity while enforcing the shared lab budget.
+The production order is Gemini, then Groq, then NVIDIA under one 30-second
+deadline. [Model configuration and eligibility](src/ai/README.md)
 
 ## Release handoff
 

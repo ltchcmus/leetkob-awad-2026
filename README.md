@@ -45,7 +45,12 @@ The CLI reads statements, constraint definitions and source. The scorer reads
 labels after predictions are generated. PA#3 accepts offline scorer exit 0 or 1.
 The aggregate thresholds apply in PA#4. [Docker reproduction](PA3.md#checker-and-evaluation)
 
-The recorded model is Gemini 3.1 Flash-Lite, MINIMAL thinking, 30-second deadline.
+The semantic router uses Gemini 3.1 Flash-Lite first, Groq GPT-OSS 120B
+second and NVIDIA Nemotron 3 Nano Omni third when each is eligible. All
+attempts share one 30-second deadline and the worker reserves quota in SQLite
+before provider dispatch. [Provider profile and eligibility](src/ai/README.md)
+
+The historical model was Gemini 3.1 Flash-Lite with MINIMAL thinking.
 The historical full run used 39 calls for 47 submissions and measured 34,807
 input and 5,231 output tokens. Scaling by 80/47 gives about 67 calls, 59,246
 input and 8,904 output tokens. Free-tier estimate is USD 0. At USD 0.25 per
