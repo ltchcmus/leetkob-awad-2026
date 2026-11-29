@@ -411,10 +411,11 @@ async function phase(
         (await engine.call<Inspect>("GET", `/containers/${id}/json`)).State,
     );
     if (state.Error) throw new SandboxFailure("container_start_failed");
-    if (name === "compile" && state.ExitCode === 125)
-      throw new SandboxFailure("compiler_unavailable");
-    const oomKilled =
-      state.OOMKilled || (name === "compile" && state.ExitCode === 124);
+    if (state.ExitCode === 125)
+      throw new SandboxFailure(
+        name === "compile" ? "compiler_unavailable" : "container_start_failed",
+      );
+    const oomKilled = state.OOMKilled || state.ExitCode === 124;
     if (oomKilled) reason = "memory";
     reason ??=
       state.ExitCode === 0
@@ -529,7 +530,7 @@ export const runInSandbox: RunInSandbox = async (
       throw error;
     }
     if (
-      image.Config.Labels?.["leetkob.judge.protocol"] !== "1" ||
+      image.Config.Labels?.["leetkob.judge.protocol"] !== "2" ||
       image.Config.User !== "65534:65534" ||
       image.Config.Env.some((v) => !allowedEnv.includes(v.split("=", 1)[0]!))
     )

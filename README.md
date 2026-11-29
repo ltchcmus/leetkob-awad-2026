@@ -10,8 +10,29 @@ verdicts before Publish.
 
 - [Setup, official walkthrough and release evidence](PA3.md)
 - [Rubric self-assessment](SELF_ASSESSMENT_REPORT.md)
-- [Frozen local evaluation and telemetry](runs/pa3-dev-f2-f3/README.md)
+- [Frozen official evaluation and telemetry](runs/pa3-dev-groq/README.md)
 - [Engineering decisions and AI use](AI-LOG.md)
+
+## Public PA#3 deployment
+
+Open the [React UI](https://lethanhcong.click/ui/) or [API console](https://lethanhcong.click/).
+The [PA#3 walkthrough](PA3.md#public-walkthrough) provides synthetic accounts,
+setup and expected results. The API and Worker run separately and share a
+persistent SQLite database. Docker compiles and runs student C++ in isolation.
+
+From the repository root:
+
+```sh
+npm ci --prefix frontend
+npm --prefix frontend run typecheck
+npm --prefix frontend run lint
+npm --prefix frontend test
+npm --prefix frontend run build
+```
+
+Serve `frontend/dist/` at `/ui/` under the same HTTPS origin as the API.
+For local UI development use `npm --prefix frontend run dev`.
+See [deployment verification and known limits](runs/pa3-public-e2e/README.md).
 
 ## PA#3 setup and checks
 

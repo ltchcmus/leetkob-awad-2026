@@ -1,0 +1,235 @@
+import { useState, type ReactNode } from 'react';
+import { ApiError, describeError } from '../api/client';
+import type { CheckerVerdict, JobStatus, TaDecision, Verdict } from '../api/types';
+import { useToast } from '../state/toast';
+
+export function Badge({
+  tone,
+  icon,
+  children,
+  title,
+}: {
+  tone: 'green' | 'red' | 'amber' | 'blue' | 'gray';
+  icon?: string;
+  children: ReactNode;
+  title?: string;
+}) {
+  return (
+    <span className={`badge badge-${tone}`} title={title}>
+      {icon ? <span aria-hidden="true">{icon}</span> : null}
+      {children}
+    </span>
+  );
+}
+
+export function JudgeBadge({ verdict }: { verdict: Verdict }) {
+  const tone =
+    verdict === 'AC' ? 'green' : verdict === 'TLE' || verdict === 'MLE' ? 'amber' : 'red';
+  const icon = verdict === 'AC' ? '✓' : '✕';
+  return (
+    <Badge tone={tone} icon={icon}>
+      {verdict}
+    </Badge>
+  );
+}
+
+export function CheckerBadge({ verdict }: { verdict: CheckerVerdict }) {
+  if (verdict === 'pass')
+    return (
+      <Badge tone="green" icon="✓">
+        Checker: pass
+      </Badge>
+    );
+  if (verdict === 'violation')
+    return (
+      <Badge tone="red" icon="✕">
+        Checker: violation
+      </Badge>
+    );
+  return (
+    <Badge tone="amber" icon="?">
+      Checker: unsure
+    </Badge>
+  );
+}
+
+export function DecisionBadge({ decision }: { decision: TaDecision | null }) {
+  if (decision === null)
+    return (
+      <Badge tone="gray" icon="…">
+        TA: chưa quyết định
+      </Badge>
+    );
+  if (decision === 'pass')
+    return (
+      <Badge tone="green" icon="✓">
+        TA: pass
+      </Badge>
+    );
+  return (
+    <Badge tone="red" icon="✕">
+      TA: violation
+    </Badge>
+  );
+}
+
+export function JobBadge({ status }: { status: JobStatus }) {
+  switch (status) {
+    case 'queued':
+      return (
+        <Badge tone="gray" icon="…">
+          queued
+        </Badge>
+      );
+    case 'running':
+      return (
+        <Badge tone="blue" icon="▶">
+          running
+        </Badge>
+      );
+    case 'retrying':
+      return (
+        <Badge tone="amber" icon="↻">
+          retrying
+        </Badge>
+      );
+    case 'completed':
+      return (
+        <Badge tone="green" icon="✓">
+          completed
+        </Badge>
+      );
+    case 'failed':
+      return (
+        <Badge tone="red" icon="✕">
+          failed
+        </Badge>
+      );
+  }
+}
+
+export function Spinner({ label }: { label?: string }) {
+  return (
+    <span className="spinner-wrap" role="status">
+      <span className="spinner" aria-hidden="true" />
+      {label ? <span>{label}</span> : <span className="sr-only">Đang tải</span>}
+    </span>
+  );
+}
+
+export function CopyButton({ value, label = 'Sao chép' }: { value: string; label?: string }) {
+  const toast = useToast();
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      className="btn btn-ghost btn-sm"
+      onClick={() => {
+        navigator.clipboard
+          .writeText(value)
+          .then(() => {
+            setDone(true);
+            toast('success', 'Đã sao chép vào clipboard.');
+            window.setTimeout(() => setDone(false), 1500);
+          })
+          .catch(() =>
+            toast('error', 'Trình duyệt chặn clipboard. Hãy chọn và sao chép thủ công.'),
+          );
+      }}
+    >
+      {done ? '✓ Đã chép' : `⧉ ${label}`}
+    </button>
+  );
+}
+
+export function ErrorBanner({
+  error,
+  title,
+  children,
+}: {
+  error: unknown;
+  title?: string;
+  children?: ReactNode;
+}) {
+  const api = error instanceof ApiError ? error : null;
+  return (
+    <div className="banner banner-error" role="alert">
+      <strong>{title ?? 'Yêu cầu thất bại'}</strong>
+      <p>{describeError(error)}</p>
+      {api && api.detail && api.kind !== 'timeout' ? (
+        <p className="muted small">Server: {api.detail}</p>
+      ) : null}
+      {api && api.retryAfterMs !== null ? (
+        <p className="muted small">Retry-After: {Math.round(api.retryAfterMs / 1000)}s</p>
+      ) : null}
+      {api && api.fieldErrors.length > 0 ? (
+        <ul className="field-errors">
+          {api.fieldErrors.map((f, i) => (
+            <li key={i}>
+              <code>{f.pointer || '(chung)'}</code> — {f.detail}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
+export function Banner({
+  tone,
+  title,
+  children,
+}: {
+  tone: 'info' | 'success' | 'warn';
+  title?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`banner banner-${tone}`} role={tone === 'success' ? 'status' : undefined}>
+      {title ? <strong>{title}</strong> : null}
+      <div>{children}</div>
+    </div>
+  );
+}
+
+export function PageHeader({
+  crumb,
+  title,
+  subtitle,
+  actions,
+}: {
+  crumb: string;
+  title: string;
+  subtitle?: string;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="page-header">
+      <div>
+        <p className="crumb">{crumb}</p>
+        <h1>{title}</h1>
+        {subtitle ? <p className="muted">{subtitle}</p> : null}
+      </div>
+      {actions ? <div className="page-actions">{actions}</div> : null}
+    </div>
+  );
+}
+
+export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="empty">
+      <strong>{title}</strong>
+      {children ? <p className="muted">{children}</p> : null}
+    </div>
+  );
+}
+
+export function FieldError({ messages }: { messages?: string[] }) {
+  if (!messages || messages.length === 0) return null;
+  return (
+    <p className="field-error" role="alert">
+      {messages.join(' ')}
+    </p>
+  );
+}

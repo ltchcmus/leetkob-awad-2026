@@ -1690,3 +1690,29 @@ tests, evaluator data, labels, predictions or CI.
 `npm run typecheck`, `npm test` and `git diff --check` all exited 0. The full
 suite passed 163 tests with zero failures or skips. No commit, push or merge was
 performed.
+
+## PA#3 public deployment and frontend release
+
+- **Codex — Kept:** Azure systemd deployment, hashed synthetic bearer authentication,
+  Caddy HTTPS, and an automated walkthrough against the real public API.
+- **ChatGPT — Kept:** E2E debugging and frontend integration guidance.
+  **Claude — Kept:** React and TypeScript UI for the existing product endpoints.
+- **Changed:** Công updated the polling loop to wait for constraint results after
+  a judge verdict appears. The first attempt checked reviews too early. The
+  recovered submission persisted once, and a subsequent run passed the full
+  workflow against a fresh lab. Release CI checks the frontend separately.
+- **Rejected:** Seeding completed verdicts or exposing model evidence to students
+  to simplify the walkthrough. The public run created a lab and judged all
+  three submissions through the Worker.
+
+The committed Groq-only run used `openai/gpt-oss-120b` and 39 real calls for
+47 submissions. At published Developer rates used for the estimate,
+`(48,315 × 0.15 + (6,861 + 3,317) × 0.60) × (80/47) / 1,000,000`
+is about USD 0.02273 per 80 submissions. Free-tier estimated cost is USD 0.
+Actual billing was not independently verified.
+
+- **Changed in release verification:** Hosted CI reproduced a runtime OOM
+  reported as RE. The judge supervisor now reads the container cgroup OOM
+  counter after the student process exits. A normal student exit cannot
+  stand in for the reserved OOM status. The cancellation and crash tests
+  still wait for the real student process before triggering their checks.

@@ -51,7 +51,7 @@ if (mode === "crash" || mode === "cancel") {
               Cmd: [
                 "/bin/sh",
                 "-c",
-                'read name < /proc/1/comm; test "$name" = program',
+                'for comm in /proc/[0-9]*/comm; do if read -r name 2>/dev/null < "$comm" && [ "$name" = program ]; then exit 0; fi; done; exit 1',
               ],
             },
           );

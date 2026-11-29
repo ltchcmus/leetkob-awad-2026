@@ -100,7 +100,7 @@ async function fakeDaemon(
         res.end(
           JSON.stringify({
             Config: {
-              Labels: { "leetkob.judge.protocol": "1" },
+              Labels: { "leetkob.judge.protocol": "2" },
               User: "65534:65534",
               Env: ["PATH=/usr/bin:/bin"],
             },

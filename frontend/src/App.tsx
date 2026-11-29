@@ -1,0 +1,87 @@
+import { useEffect } from 'react';
+import { Shell } from './components/Shell';
+import { Inspector } from './components/Inspector';
+import { ConnectPage } from './pages/ConnectPage';
+import { TaOverviewPage } from './pages/TaOverviewPage';
+import { TaCreatePage } from './pages/TaCreatePage';
+import { TaReviewPage } from './pages/TaReviewPage';
+import { TaPublishPage } from './pages/TaPublishPage';
+import { StudentWorkPage } from './pages/StudentWorkPage';
+import { StudentSubmissionsPage } from './pages/StudentSubmissionsPage';
+import { AdminPage } from './pages/AdminPage';
+import { HelpPage } from './pages/HelpPage';
+import { DataProvider } from './state/data';
+import { defaultRoute, ROUTES, useHashRoute } from './state/router';
+import { SessionProvider, useSession } from './state/session';
+import { ToastProvider } from './state/toast';
+
+function Routes() {
+  const session = useSession();
+  const [path, navigate] = useHashRoute();
+  const def = ROUTES.find((r) => r.path === path);
+  const connected = session.conn === 'accepted' && session.client !== null;
+
+  let target = path;
+  if (!def) target = connected ? defaultRoute(session.workspace) : '/connect';
+  else if (def.workspace !== 'any' && (!connected || def.workspace !== session.workspace)) {
+    target = connected ? defaultRoute(session.workspace) : '/connect';
+  }
+  useEffect(() => {
+    if (target !== path) navigate(target);
+  }, [target, path, navigate]);
+
+  let page;
+  switch (target) {
+    case '/ta/overview':
+      page = <TaOverviewPage navigate={navigate} />;
+      break;
+    case '/ta/create':
+      page = <TaCreatePage navigate={navigate} />;
+      break;
+    case '/ta/reviews':
+      page = <TaReviewPage navigate={navigate} />;
+      break;
+    case '/ta/publish':
+      page = <TaPublishPage navigate={navigate} />;
+      break;
+    case '/student/work':
+      page = <StudentWorkPage navigate={navigate} />;
+      break;
+    case '/student/submissions':
+      page = <StudentSubmissionsPage navigate={navigate} />;
+      break;
+    case '/admin/info':
+      page = <AdminPage />;
+      break;
+    case '/help':
+      page = <HelpPage />;
+      break;
+    default:
+      page = <ConnectPage navigate={navigate} />;
+  }
+  return (
+    <Shell route={target} navigate={navigate}>
+      {page}
+      <Inspector />
+    </Shell>
+  );
+}
+
+function Keyed() {
+  const { epoch } = useSession();
+  return (
+    <DataProvider key={epoch}>
+      <ToastProvider>
+        <Routes />
+      </ToastProvider>
+    </DataProvider>
+  );
+}
+
+export function App() {
+  return (
+    <SessionProvider>
+      <Keyed />
+    </SessionProvider>
+  );
+}
