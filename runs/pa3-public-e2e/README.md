@@ -17,3 +17,5 @@
   while its prior uncertain reservation is unresolved.
 - [Azure Docker run](sandbox-host.txt) passed 55/55 with zero skips.
   This is deployment evidence. The submitted tag has its own CI evidence.
+
+[Frontend build and DEPLOYED asset hashes](frontend.md) match the committed UI source.
