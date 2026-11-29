@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { ModelRouter } from "../src/ai/router.ts";
 import { FakeProvider } from "../src/ai/providers/fake.ts";
 import { groq } from "../src/ai/providers/groq.ts";
+import { RESULT_ARRAY_INSTRUCTION } from "../src/ai/prompt.ts";
 import { loadModelRouter } from "../src/ai/config.ts";
 import { checkSubmission } from "../src/checker/orchestrator.ts";
 import { DurableLedger } from "../src/db/durable-ledger.ts";
@@ -141,6 +142,8 @@ test("Groq transport enforces strict JSON, counts reasoning once and separates p
     assert.equal(body.temperature, 0);
     assert.equal(body.stream, false);
     assert.equal(body.tools, undefined);
+    assert.match(body.messages[1].content, /single key "results"/u);
+    assert.ok(!body.messages[1].content.includes(RESULT_ARRAY_INSTRUCTION));
     return Response.json(
       {
         id: "response-fixture",
@@ -166,7 +169,7 @@ test("Groq transport enforces strict JSON, counts reasoning once and separates p
     quota,
     fakeFetch,
   ).generate(
-    { prompt: "fixture", maxOutputTokens: 1024 },
+    { prompt: RESULT_ARRAY_INSTRUCTION + " fixture", maxOutputTokens: 1024 },
     new AbortController().signal,
   );
   assert.deepEqual(result, {
@@ -292,4 +295,66 @@ test("durable Gemini uncertainty permits only Groq, preserving charged usage and
   );
   assert.equal((await router.evaluate(input))[0]?.reason, "budget");
   assert.equal(groq.calls.length, 1);
+});
+
+test("terminal Groq HTTP rejection frees only execution while uncertain usage remains charged", async (t) => {
+  const { repo, path, labId, now, enqueue } = workflowFixture(t);
+  enqueue();
+  const claim = repo.claimJob("worker", { now, leaseMs: 30000 })!;
+  const ledger = new DurableLedger(repo.db);
+  ledger.configure({
+    labId,
+    provider: "groq",
+    maxCalls: 2,
+    maxTokens: 400,
+    maxCostMicrousd: 0,
+    requestsPerMinute: 20,
+    requestsPerDay: 20,
+    tokensPerMinute: 20000,
+    concurrency: 1,
+    verifiedFree: true,
+  });
+  const provider = new FakeProvider("groq", quota, [
+    { kind: "failure", reason: "rejected", httpStatus: 400 },
+  ]);
+  const wrapped = withDurableQuota(provider, {
+    databasePath: path,
+    labId,
+    attemptId: claim.attemptId,
+  });
+  const result = await wrapped.generate(
+    { prompt: "x", maxOutputTokens: 235 },
+    new AbortController().signal,
+  );
+  assert.equal(result.httpStatus, 400);
+  const next = (reservedTokens: number) =>
+    ledger.reserveAttempt({
+      labId,
+      provider: "groq",
+      attemptId: "next",
+      reservedTokens,
+      now: Date.now(),
+    });
+  assert.deepEqual(next(100), { allowed: false, reason: "provider_quota" });
+  persistModelOutcome(path, claim.attemptId, {
+    correlationId: "fixture",
+    attempt: 1,
+    provider: "groq",
+    model: "fake-model",
+    httpStatus: 400,
+    latencyMs: 1,
+    outcome: "rejected",
+    pricing: "synthetic",
+  });
+  assert.deepEqual(next(101), { allowed: false, reason: "lab_budget" });
+  assert.ok(next(100).allowed);
+  const retained = repo.db
+    .prepare(
+      "SELECT state,usage_tokens,reserved_tokens FROM quota_reservations WHERE attempt_id=?",
+    )
+    .get(claim.attemptId);
+  assert.deepEqual(
+    [retained?.state, retained?.usage_tokens, retained?.reserved_tokens],
+    ["uncertain", null, 300],
+  );
 });

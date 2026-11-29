@@ -114,9 +114,19 @@ export class DurableLedger {
           `SELECT COUNT(*) calls,COALESCE(SUM(COALESCE(usage_tokens,reserved_tokens)),0) tokens FROM quota_reservations WHERE provider=? AND created_at>?`,
         )
         .get(input.provider, input.now - 60000)!;
+      // A recorded terminal Groq HTTP 400 ends execution, but does not prove
+      // usage. The lab and provider windows still charge its full bound.
       const active = this.db
         .prepare(
-          "SELECT COUNT(*) n FROM quota_reservations WHERE provider=? AND state<>'settled'",
+          `SELECT COUNT(*) n FROM quota_reservations q
+           LEFT JOIN model_dispatches d ON d.attempt_id=q.attempt_id
+             AND d.provider=q.provider AND d.reservation_id=q.id
+           WHERE q.provider=? AND q.state<>'settled'
+           AND NOT COALESCE(
+             q.provider='groq' AND q.state='uncertain' AND d.transport_outcome='rejected'
+               AND json_extract(d.final_log,'$.httpStatus')=400,
+             0
+           )`,
         )
         .get(input.provider)!;
       const day = this.db

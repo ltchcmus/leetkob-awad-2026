@@ -1,4 +1,5 @@
 import { count, first, object, post, usage } from "./http.ts";
+import { RESULT_ARRAY_INSTRUCTION } from "../prompt.ts";
 import type { ModelProvider, Quota } from "../types.ts";
 
 export const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
@@ -55,10 +56,15 @@ export function groq(
           messages: [
             {
               role: "system",
-              content:
-                'Wrap the requested result array in a JSON object with the single key "results".',
+              content: 'Return a JSON object with the single key "results".',
             },
-            { role: "user", content: request.prompt },
+            {
+              role: "user",
+              content: request.prompt.replace(
+                RESULT_ARRAY_INSTRUCTION,
+                'Return one JSON object whose single key "results" contains an array with one record per constraint:',
+              ),
+            },
           ],
           temperature: 0,
           top_p: 1,
