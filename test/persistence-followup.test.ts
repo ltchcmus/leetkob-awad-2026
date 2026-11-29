@@ -464,3 +464,67 @@ test("final worker telemetry distinguishes transport, guard and reservation stat
   persistModelOutcome(path, claim.attemptId, { ...base, outcome: "quota" });
   assert.equal(read().outcome, "quota");
 });
+
+test("a timed-out dispatch is marked uncertain before its final telemetry is written", (t) => {
+  const { repo, path, now, labId, enqueue } = workflowFixture(t);
+  enqueue();
+  const claim = repo.claimJob("worker", { now, leaseMs: 30000 })!;
+  const ledger = new DurableLedger(repo.db);
+  ledger.configure({
+    labId,
+    provider: "fake",
+    maxCalls: 2,
+    maxTokens: 100,
+    maxCostMicrousd: 0,
+    requestsPerMinute: 2,
+    requestsPerDay: 2,
+    tokensPerMinute: 100,
+    concurrency: 1,
+    verifiedFree: true,
+  });
+  const reservation = ledger.reserveAttempt({
+    labId,
+    provider: "fake",
+    attemptId: claim.attemptId,
+    reservedTokens: 50,
+    now,
+  });
+  assert.ok(reservation.allowed && reservation.dispatchAllowed);
+  repo.db
+    .prepare(
+      "INSERT INTO model_dispatches(attempt_id,provider,reservation_id,started_at,requested_model) VALUES (?,?,?,?,?)",
+    )
+    .run(claim.attemptId, "fake", reservation.reservationId, now, "fake-model");
+
+  persistModelOutcome(path, claim.attemptId, {
+    correlationId: "internal-correlation",
+    attempt: 1,
+    provider: "fake",
+    model: "fake-model",
+    latencyMs: 30,
+    pricing: "synthetic",
+    outcome: "timeout",
+  });
+
+  const row = repo.db.prepare("SELECT final_log FROM model_dispatches").get()!;
+  assert.equal(JSON.parse(String(row.final_log)).settlement, "uncertain");
+  assert.equal(
+    ledger.reserveAttempt({
+      labId,
+      provider: "fake",
+      attemptId: "next-attempt",
+      reservedTokens: 10,
+      now,
+    }).allowed,
+    false,
+  );
+  ledger.settleAttempt({
+    reservationId: reservation.reservationId,
+    usage: { tokens: 40, costMicrousd: 0 },
+    outcome: "success",
+  });
+  assert.equal(
+    repo.db.prepare("SELECT state FROM quota_reservations").get()?.state,
+    "settled",
+  );
+});

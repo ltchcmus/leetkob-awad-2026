@@ -145,6 +145,18 @@ export function persistModelOutcome(
 ): void {
   const repo = new WorkflowRepository(databasePath);
   try {
+    // The router can finish before the aborted transport returns. Keep usage
+    // charged as uncertain until the transport or an operator can verify it.
+    if (entry.outcome === "timeout" || entry.outcome === "cancelled") {
+      repo.db
+        .prepare(
+          `UPDATE quota_reservations SET state='uncertain', outcome='uncertain'
+          WHERE state='reserved' AND id=(
+            SELECT reservation_id FROM model_dispatches WHERE attempt_id=? AND provider=?
+          )`,
+        )
+        .run(attemptId, entry.provider);
+    }
     const dispatch = repo.db
       .prepare(
         `SELECT d.reservation_id, q.state
