@@ -133,9 +133,29 @@ try {
       actor === "student" ? "other" : "student",
       404,
     );
-    const queue = await request("/v1/labs/" + labId + "/reviews", "ta", 200);
-    const items = queue.items.filter((r) => r.submissionId === submissionId);
-    assert.equal(items.length, 2);
+    const reviewDeadline = Date.now() + 90000;
+    let items = [];
+
+    do {
+      const queue = await request(
+        "/v1/labs/" + labId + "/reviews",
+        "ta",
+        200,
+      );
+      items = queue.items.filter(
+        (r) => r.submissionId === submissionId,
+      );
+
+      if (items.length >= 2) break;
+
+      await delay(1000);
+    } while (Date.now() < reviewDeadline);
+
+    assert.equal(
+      items.length,
+      2,
+      caseId + " constraint results",
+    );
     const expected =
       caseId === "s01"
         ? { C1: "pass", C2: "pass" }
