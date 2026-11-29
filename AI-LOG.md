@@ -1516,3 +1516,25 @@ and scorer were copied byte for byte and checked against all 128 manifest hashes
 
 Rejected changing labels, automatically refunding uncertain reservations, and
 relaxing sandbox limits. The previous real-model evaluation remains historical.
+
+## 2026-11-29 — Real Worker verification and final offline evaluation
+
+Tools used were Codex, PowerShell, Git, Node.js, SQLite, Docker, Gemini and
+Gitleaks. Codex helped execute a loopback HTTP walkthrough with five synthetic
+accounts and a separate Docker-backed Worker. Two Gemini 3.1 Flash-Lite
+responses passed the schema/evidence guards and matched the synthetic
+expectations. The third call timed out with unknown usage. After restart the
+durable ledger kept the unresolved reservation and blocked further dispatches.
+The official sort-merge submissions were Accepted and the local TA review and
+Publish flow passed with semantic results still unsure.
+
+Changed the Worker to record uncertainty before logging a timed-out or
+cancelled dispatch. The new offline regression first reproduced stale
+settlement telemetry. The frozen source passed 171 regular tests and 55 sandbox
+tests, including M1–M9, with zero skips. The official dataset matched all 128
+pinned hashes and the offline runs kept the scorer and labels intact.
+
+Rejected bypassing the unresolved reservation with a separate real evaluation
+process. The earlier full model-on run remains historical. No new full
+model-on metrics, provider request IDs, actual billing, or human label approval
+are claimed.
