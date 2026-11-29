@@ -150,6 +150,18 @@ test(
   },
 );
 test(
+  "integration: a student exit matching the judge memory marker is still RE",
+  { timeout: 60_000 },
+  async () => {
+    const value = await call(snapshot("int main(){return 124;}"));
+    assert.equal(value?.kind, "completed");
+    if (value?.kind === "completed") {
+      assert.equal(value.judgeStatus, "RE");
+      assert.equal(value.tests[0]?.result.oomKilled, false);
+    }
+  },
+);
+test(
   "integration: cancellation removes active containers and is not a student verdict",
   { timeout: 60_000 },
   async () => {
