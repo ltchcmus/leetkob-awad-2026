@@ -137,25 +137,15 @@ try {
     let items = [];
 
     do {
-      const queue = await request(
-        "/v1/labs/" + labId + "/reviews",
-        "ta",
-        200,
-      );
-      items = queue.items.filter(
-        (r) => r.submissionId === submissionId,
-      );
+      const queue = await request("/v1/labs/" + labId + "/reviews", "ta", 200);
+      items = queue.items.filter((r) => r.submissionId === submissionId);
 
       if (items.length >= 2) break;
 
       await delay(1000);
     } while (Date.now() < reviewDeadline);
 
-    assert.equal(
-      items.length,
-      2,
-      caseId + " constraint results",
-    );
+    assert.equal(items.length, 2, caseId + " constraint results");
     const expected =
       caseId === "s01"
         ? { C1: "pass", C2: "pass" }
