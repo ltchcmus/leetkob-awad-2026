@@ -465,6 +465,86 @@ test("final worker telemetry distinguishes transport, guard and reservation stat
   assert.equal(read().outcome, "quota");
 });
 
+test("verified quota recovery releases concurrency without erasing charged calls or tokens", (t) => {
+  const { repo, path, labId, now, enqueue } = workflowFixture(t);
+  enqueue();
+  const claim = repo.claimJob("worker", { now, leaseMs: 1000 })!;
+  const ledger = new DurableLedger(repo.db);
+  ledger.configure({
+    labId,
+    provider: "fake",
+    maxCalls: 2,
+    maxTokens: 150,
+    maxCostMicrousd: 0,
+    requestsPerMinute: 2,
+    requestsPerDay: 2,
+    tokensPerMinute: 150,
+    concurrency: 1,
+    verifiedFree: true,
+  });
+  const request = { labId, provider: "fake" };
+  const first = ledger.reserveAttempt({
+    ...request,
+    attemptId: claim.attemptId,
+    reservedTokens: 100,
+    now,
+  });
+  assert.ok(first.allowed && first.dispatchAllowed);
+  ledger.settleAttempt({
+    reservationId: first.reservationId,
+    outcome: "uncertain",
+  });
+
+  const reopened = new WorkflowRepository(path);
+  try {
+    const recovery = new DurableLedger(reopened.db);
+    const next = (reservedTokens: number) =>
+      recovery.reserveAttempt({
+        ...request,
+        attemptId: "next-attempt",
+        reservedTokens,
+        now: now + 60001,
+      });
+    assert.deepEqual(next(50), { allowed: false, reason: "provider_quota" });
+    assert.equal(
+      recovery.reconcileVerifiedUsage({
+        reservationId: first.reservationId,
+        operator: "operator",
+        evidenceRef: "fake-provider-receipt",
+        reason: "Fake provider returned the completed usage receipt",
+        tokens: 80,
+        now: now + 60001,
+      }),
+      "settled",
+    );
+    assert.deepEqual(next(71), { allowed: false, reason: "lab_budget" });
+    const second = next(70);
+    assert.ok(second.allowed && second.dispatchAllowed);
+    recovery.settleAttempt({
+      reservationId: second.reservationId,
+      usage: { tokens: 40, costMicrousd: 0 },
+      outcome: "success",
+    });
+    assert.deepEqual(
+      recovery.reserveAttempt({
+        ...request,
+        attemptId: "third-attempt",
+        reservedTokens: 1,
+        now: now + 60002,
+      }),
+      { allowed: false, reason: "lab_budget" },
+    );
+    assert.equal(
+      reopened.db
+        .prepare("SELECT COUNT(*) AS n FROM quota_reconciliation_audit")
+        .get()?.n,
+      1,
+    );
+  } finally {
+    reopened.close();
+  }
+});
+
 test("a timed-out dispatch is marked uncertain before its final telemetry is written", (t) => {
   const { repo, path, now, labId, enqueue } = workflowFixture(t);
   enqueue();
