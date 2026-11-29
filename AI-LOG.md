@@ -1538,3 +1538,34 @@ Rejected bypassing the unresolved reservation with a separate real evaluation
 process. The earlier full model-on run remains historical. No new full
 model-on metrics, provider request IDs, actual billing, or human label approval
 are claimed.
+
+## 2026-11-29 — Final rubric and documentation review
+
+Tools used were Codex, GitHub CLI, PowerShell, Node.js, SQLite and Docker.
+Reviewed PR #25 against the official PA#3 rubric. Kept the PR's historical
+integration evidence and corrected the current documentation: PA#3 has
+no aggregate evaluation pass mark, the public walkthrough is part of R1,
+and the Sandbox CI run on the submitted tag is required for the highest R2 band.
+
+Reopened the isolated verification ledger read-only. Two completed Gemini 3.1
+Flash-Lite calls account for 765 tokens; the third call has unknown usage and
+still occupies the concurrency slot. Rejected expiring the reservation,
+assigning a guessed usage total or running a separate process to bypass it.
+No new provider calls were made.
+
+Added an offline regression for the trusted recovery path with a fake provider
+receipt. It proves that settlement reopens the provider slot after restart
+while preserving the previously charged tokens, attempt count and audit row.
+The actual timed-out reservation remains uncertain.
+
+Re-ran MODEL_OFF on the frozen checker source and matched all 102 prior
+predictions. The historical full model-on run recorded 39 requests,
+34,807 input tokens and 5,231 output tokens over 47 submissions.
+The projected paid reference for 80 submissions is
+`(34,807 × 0.25 + 5,231 × 1.50) × (80/47) / 1,000,000 ≈ USD 0.02817`.
+The owner-confirmed free-tier estimate is USD 0; actual billing and
+the remaining project quota are unavailable.
+
+Added the setup and walkthrough, the provisional rubric assessment, and the
+release evidence checklist. Public deployment, a deployment recording and tag
+CI remain pending.

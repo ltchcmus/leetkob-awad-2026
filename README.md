@@ -2,41 +2,21 @@
 
 **CSC13114 — Advanced Web Application Development (2026–2027)**
 
-## PA#3 prototype
+LeeTKOB helps TAs review C++ lab submissions before publishing marks. The API
+stores submissions and jobs in SQLite. A separate Worker judges code in Docker
+and sends Accepted submissions to hard rules and semantic review. The model
+returns verdicts and evidence. The TA configures deductions and reviews
+verdicts before Publish.
 
-LeeTKOB helps a teaching assistant review C++ lab submissions before marks are
-published. A lab belongs to a class; students submit source code; a durable
-worker judges it in a constrained container; and Accepted submissions receive
-constraint evaluations for TA review. The TA, not the checker or model, makes
-the review decision before the existing PA#2 Publish boundary can publish
-marks.
+- [Setup, official walkthrough and release evidence](PA3.md)
+- [Rubric self-assessment](SELF_ASSESSMENT_REPORT.md)
+- [Frozen local evaluation and telemetry](runs/pa3-dev-f2-f3/README.md)
+- [Engineering decisions and AI use](AI-LOG.md)
 
-This branch is a PA#3 integration prototype. Local automated tests cover the
-API, persistence workflow, worker, sandbox adapter and checker. It is not a
-claim of a public deployment, release, or full-rubric completion.
+## PA#3 setup and checks
 
-### Current evidence and limitations
-
-- Authentication supports Admin, TA and Student identities through a trusted
-  server-side adapter boundary. API authorization additionally verifies class
-  and resource ownership.
-- The submitting student sees only processing state, final judge verdict and
-  per-test verdicts before Publish—not constraint verdicts, deductions or
-  evidence.
-- `MODEL_OFF=1` decides deterministic ban-list constraints locally, routes
-  semantic work to `unsure`, and does not initialize a provider.
-- The latest official MODEL_OFF run has 102 pairs: 40 pass, 15 violation and
-  47 unsure. It has zero wrongful deductions, but 40.5% recall; the evaluator
-  exits 1 because it requires at least 90% recall and at most 20% unsure.
-- Public VPS E2E, release-tag CI, durable cross-process model quota/redaction
-  work, and a passing official evaluator remain outstanding.
-
-See [PA3.md](PA3.md) for the architecture, local workflow and evidence gaps;
-see [SELF_ASSESSMENT_REPORT.md](SELF_ASSESSMENT_REPORT.md) for rubric status.
-
-### Setup and quality checks
-
-Use Node.js 24.11.0 and run the commands defined by `package.json`:
+Use Node.js 24.11.0. The automated quality suite requires no provider key.
+Use a Linux Docker engine for the separate sandbox and product walkthrough.
 
 ```powershell
 npm ci
@@ -46,32 +26,35 @@ npm run typecheck
 npm test
 ```
 
-Focused suites:
+[Start the API and Worker and run the five-account walkthrough](PA3.md#local-setup-and-official-walkthrough).
+Both processes use the same explicit SQLite path. [.env.example](.env.example)
+lists settings. The entrypoints read their process environment.
+
+## Checker and official evaluation
 
 ```powershell
-npm run test:pa2
-npm run test:g1-contract
-npm run test:g5
-```
-
-The HTTP process starts with `npm start`. The worker is a separate process and
-must share the same non-empty `DATABASE_PATH`:
-
-```powershell
+New-Item -ItemType Directory -Force output | Out-Null
+node test/eval-cases/verify-official.ts datasets/official-dev
 $env:MODEL_OFF = '1'
-node src/worker/main.ts
+node src/checker/cli.ts --data datasets/official-dev --predictions output/pa3-predictions.jsonl
+node datasets/official-dev/eval.mjs --data datasets/official-dev --predictions output/pa3-predictions.jsonl
+docker build --provenance=false -f Dockerfile.checker -t leetkob-checker:pa3-local .
 ```
 
-For an offline checker fixture, use the existing CLI entry point:
+The CLI reads statements, constraint definitions and source. The scorer reads
+labels after predictions are generated. PA#3 accepts offline scorer exit 0 or 1.
+The aggregate thresholds apply in PA#4. [Docker reproduction](PA3.md#checker-and-evaluation)
 
-```powershell
-$env:MODEL_OFF = '1'
-node src/checker/cli.ts --data test/eval-cases/own --predictions predictions.jsonl
-```
-
-The checker reads `statement.md`, `constraints.json` and C++ source files and
-writes one JSONL row per solution/constraint. Do not treat these local commands
-as proof of public deployment availability or a passing official evaluator.
+The recorded model is Gemini 3.1 Flash-Lite, MINIMAL thinking, 30-second deadline.
+The historical full run used 39 calls for 47 submissions and measured 34,807
+input and 5,231 output tokens. Scaling by 80/47 gives about 67 calls, 59,246
+input and 8,904 output tokens. Free-tier estimate is USD 0. At USD 0.25 per
+million input tokens and USD 1.50 per million output tokens, the same usage
+projects to USD 0.02817 for 80 submissions. Unknown usage is excluded and
+actual billing is unavailable. The final official MODEL_ON rerun is pending
+verified settlement of a timed-out Worker request.
+[Historical run](runs/pa3-dev-numbered/README.md) ·
+[Provider pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite)
 
 ## PA#2 historical contract and release record
 
@@ -343,17 +326,3 @@ The following capabilities are outside the current PA#2 implementation:
 - Deployment, monitoring and performance evaluation
 
 These capabilities are intended for subsequent development milestones.
-
-# Docker checker and evaluation
-
-Build with `docker build -f Dockerfile.checker -t leetkob-checker:g9b .`.
-The image runs Node 24.11.0 as a non-root user. Mount the dataset read-only
-at `/dataset` and a writable output directory at `/output`, then pass
-`--data /dataset --predictions /output/predictions.jsonl`. Use
-`MODEL_OFF=1` and `--network none` for offline evaluation.
-
-The selected real provider is Gemini 3.1 Flash-Lite with minimal thinking,
-a 30-second deadline, and owner-confirmed free-tier access. Per-call usage
-and the cost extrapolation are recorded in the evaluation artifacts.
-[Reproduction and results](runs/pa3-dev/README.md)
-· [Integration handoff](docs/checker-worker-handoff.md)

@@ -1,5 +1,22 @@
 # Integration verification
 
+## Frozen local candidate
+
+The current source candidate is `9bfa1e11b459ecf85917208b8044687a6bd56d56`.
+Local Node 24.11.0 regression is 172/172 and Docker Sandbox is 55/55,
+including M1–M9, the official HTTP walkthrough and restart recovery.
+The recorded real Worker results and offline checker re-run are in the
+[candidate evidence](../runs/pa3-dev-f2-f3/README.md). Final hosted CI,
+public verification and tag CI remain pending. The sections below record
+the earlier integration baseline.
+
+[PR #25](https://github.com/ltchcmus/leetkob-awad-2026/pull/25) reviewed
+the earlier integration state. Its green checks are associated with PR head `82f9b42`.
+The official rubric confirms that R1 includes the deployed walkthrough,
+the highest R2 band requires the tag's Sandbox CI, and PA#3 aggregate
+evaluation has no pass mark. The current [self-assessment](../SELF_ASSESSMENT_REPORT.md)
+uses those criteria and links to the matching evidence.
+
 ## Dependency baseline
 
 The integration candidate extends `650b82d` with the checker image and eval

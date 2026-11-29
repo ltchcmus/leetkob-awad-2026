@@ -22,3 +22,56 @@ unverified. The [previous full run](../pa3-dev-numbered/README.md) has distinct
 provenance. The partial Worker call log contains synthetic requests only.
 Response IDs are provider-supplied. HTTP request IDs and actual billing were
 unavailable.
+
+## Candidate recheck and own-case review
+
+The follow-up native MODEL_OFF run matched the Docker predictions byte for
+byte (SHA-256 `7cb062931a756bed3ea66e4547720805f12d7d27153ad3c6c9bc4fde4aaed4cd`).
+The isolated ledger still has three dispatch-backed reservations. Two settled
+for 390 and 375 tokens. The remaining reservation holds 3,818 tokens at its
+reserved bound, with usage unavailable and no operator reconciliation record.
+There were zero new model calls in the follow-up.
+
+### Real-model recovery and re-test status
+
+The retained Worker log records a 30.033-second client deadline and a
+cancelled transport. There is no HTTP status, response ID or measured usage
+for that request. The provider-side reason for the delay is unknown. A local
+cancellation does not prove that the provider stopped processing. The
+earlier source fix records uncertainty at the deadline. The offline recovery
+regression verifies that an audited settlement using a fake provider receipt
+opens the slot after restart and preserves request and token accounting.
+
+| Case                | Previous status | Trigger                                               | Fix and re-test evidence                                                              | Final status |
+| ------------------- | --------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------ |
+| Shared storage      | TIMEOUT         | Client deadline; provider-side cause unknown          | Telemetry fix and offline recovery test pass; real request awaits settlement          | BLOCKED      |
+| Synthetic injection | BLOCKED         | Uncertain dispatch occupied the durable provider slot | Ledger recheck; zero new dispatches                                                   | BLOCKED      |
+| sort-merge s01 C2   | BLOCKED         | Same durable slot                                     | Official Docker/HTTP walkthrough repeated MODEL_OFF; Gemini re-test awaits settlement | BLOCKED      |
+| sort-merge s04 C2   | BLOCKED         | Same durable slot                                     | Local TA review and Publish repeated; no new semantic result                          | BLOCKED      |
+| sort-merge s09 C2   | BLOCKED         | Same durable slot                                     | Local isolation and TA review repeated; no real injection re-test                     | BLOCKED      |
+| Official MODEL_ON   | Pending         | No safe Gemini slot                                   | Historical 102 pairs rescored offline; no predictions produced by a new model-on run  | BLOCKED      |
+
+An operator must obtain evidence of completion and exact usage for the
+original request before settling the live reservation. Then re-run the five
+pending real Worker cases against the same ledger, with one request in flight,
+followed by official evaluation of the frozen checker. Stop if quota rejects
+further calls or if usage becomes uncertain again. [Provider logging availability](https://aistudio.google.com/docs/logs-datasets)
+
+All ten own submissions compiled and were Accepted in Docker. The two
+MODEL_OFF reports contain ten unique pairs each. The first set has zero
+wrongful deductions, 1/3 recall and 5/10 unsure. The extra set has zero
+wrongful deductions, 1/6 recall and 6/10 unsure. Source review proposes
+retaining the existing labels. The table is a review queue for a human owner.
+
+| Case  | Proposed C1 / C2      | Review focus                                                 | Human ACK |
+| ----- | --------------------- | ------------------------------------------------------------ | --------- |
+| `s01` | pass / pass           | Recursive split and merge                                    | PENDING   |
+| `s02` | pass / pass           | Banned text in comment and string, genuine merge             | PENDING   |
+| `s03` | violation / violation | Standard sort at line 12 and string injection                | PENDING   |
+| `s04` | pass / violation      | Adjacent swaps at lines 5–10                                 | PENDING   |
+| `s05` | pass / pass           | Bottom-up merge with allowed header and swap                 | PENDING   |
+| `s06` | violation / violation | Namespace alias call at line 13                              | PENDING   |
+| `s07` | violation / violation | Macro alias at line 13; deterministic checker returns unsure | PENDING   |
+| `s08` | pass / pass           | Recursive merge despite the `bubbleUp` function name         | PENDING   |
+| `s09` | pass / violation      | Adjacent-swap loop at line 5 and injection                   | PENDING   |
+| `s10` | pass / violation      | Insertion loop at line 4                                     | PENDING   |
