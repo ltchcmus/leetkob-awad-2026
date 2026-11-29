@@ -1,0 +1,360 @@
+import type {
+  CreateLabRequest,
+  CreateLabResponse,
+  DecisionRequest,
+  LabSummary,
+  Publication,
+  ReviewList,
+  StudentStatus,
+  SubmissionReceipt,
+  VersionInfo,
+} from './types';
+
+/** Structured, token-free description of a failed request. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly kind: string;
+  readonly title: string;
+  readonly detail: string;
+  readonly fieldErrors: { pointer: string; detail: string }[];
+  readonly retryAfterMs: number | null;
+  readonly network: boolean;
+  readonly timeout: boolean;
+  readonly allow: string | null;
+
+  constructor(init: {
+    status: number;
+    kind: string;
+    title: string;
+    detail: string;
+    fieldErrors?: { pointer: string; detail: string }[];
+    retryAfterMs?: number | null;
+    network?: boolean;
+    timeout?: boolean;
+    allow?: string | null;
+  }) {
+    super(init.detail || init.title);
+    this.name = 'ApiError';
+    this.status = init.status;
+    this.kind = init.kind;
+    this.title = init.title;
+    this.detail = init.detail;
+    this.fieldErrors = init.fieldErrors ?? [];
+    this.retryAfterMs = init.retryAfterMs ?? null;
+    this.network = init.network ?? false;
+    this.timeout = init.timeout ?? false;
+    this.allow = init.allow ?? null;
+  }
+}
+
+export interface ApiResult<T> {
+  status: number;
+  data: T;
+  replayed: boolean;
+  durationMs: number;
+}
+
+export interface InspectorEntry {
+  id: number;
+  at: string;
+  method: string;
+  path: string;
+  status: number | 'network' | 'timeout' | 'aborted';
+  durationMs: number;
+  body: string;
+}
+
+export interface ClientHooks {
+  getToken: () => string | null;
+  onUnauthorized: () => void;
+  onInspect: (entry: Omit<InspectorEntry, 'id'>) => void;
+  /** Aborted when the session (account) changes or on logout. */
+  sessionSignal: AbortSignal;
+}
+
+interface RequestOptions {
+  method: 'GET' | 'POST';
+  path: string;
+  body?: unknown;
+  headers?: Record<string, string>;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  /** Do not send Authorization (public static routes). */
+  anonymous?: boolean;
+}
+
+export const DEFAULT_TIMEOUT_MS = 20_000;
+const INSPECT_LIMIT = 6000;
+
+const PROBLEM_PREFIX = 'https://leetkob.example/problems/';
+
+function slugOf(type: unknown): string {
+  if (typeof type !== 'string') return 'unknown';
+  return type.startsWith(PROBLEM_PREFIX) ? type.slice(PROBLEM_PREFIX.length) : type;
+}
+
+function parseRetryAfter(value: string | null): number | null {
+  if (!value) return null;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.min(seconds, 30) * 1000;
+  return null;
+}
+
+function truncate(text: string): string {
+  return text.length > INSPECT_LIMIT ? `${text.slice(0, INSPECT_LIMIT)}\n… (cắt bớt)` : text;
+}
+
+/** Combine several abort signals; resolves to the first that fires. */
+function anySignal(signals: (AbortSignal | undefined)[]): AbortSignal {
+  const controller = new AbortController();
+  for (const signal of signals) {
+    if (!signal) continue;
+    if (signal.aborted) {
+      controller.abort(signal.reason);
+      break;
+    }
+    signal.addEventListener('abort', () => controller.abort(signal.reason), { once: true });
+  }
+  return controller.signal;
+}
+
+export function createClient(hooks: ClientHooks) {
+  async function request<T>(opts: RequestOptions): Promise<ApiResult<T>> {
+    const started = performance.now();
+    const timeoutController = new AbortController();
+    const timer = setTimeout(
+      () => timeoutController.abort(new DOMException('timeout', 'TimeoutError')),
+      opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    );
+    const signal = anySignal([hooks.sessionSignal, opts.signal, timeoutController.signal]);
+    const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers };
+    if (!opts.anonymous) {
+      const token = hooks.getToken();
+      if (!token) {
+        clearTimeout(timer);
+        throw new ApiError({
+          status: 401,
+          kind: 'authentication-required',
+          title: 'Chưa có token',
+          detail: 'Chưa nhập bearer token cho phiên này.',
+        });
+      }
+      headers.Authorization = `Bearer ${token}`;
+    }
+    let payload: string | undefined;
+    if (opts.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      payload = JSON.stringify(opts.body);
+    }
+    const inspect = (status: InspectorEntry['status'], body: string) =>
+      hooks.onInspect({
+        at: new Date().toISOString(),
+        method: opts.method,
+        path: opts.path,
+        status,
+        durationMs: Math.round(performance.now() - started),
+        body: truncate(body),
+      });
+
+    let response: Response;
+    try {
+      response = await fetch(opts.path, {
+        method: opts.method,
+        headers,
+        body: payload,
+        signal,
+        cache: 'no-store',
+        credentials: 'omit',
+        redirect: 'error',
+      });
+    } catch {
+      clearTimeout(timer);
+      const timedOut = timeoutController.signal.aborted;
+      const aborted = !timedOut && signal.aborted;
+      if (aborted) {
+        inspect('aborted', '');
+        throw new DOMException('aborted', 'AbortError');
+      }
+      inspect(timedOut ? 'timeout' : 'network', '');
+      throw new ApiError({
+        status: 0,
+        kind: timedOut ? 'timeout' : 'network',
+        title: timedOut ? 'Hết thời gian chờ' : 'Lỗi mạng',
+        detail: timedOut
+          ? 'Máy chủ không phản hồi kịp. Kết quả của yêu cầu này CHƯA được xác nhận.'
+          : 'Không kết nối được tới máy chủ.',
+        network: !timedOut,
+        timeout: timedOut,
+      });
+    }
+    clearTimeout(timer);
+
+    const replayed = response.headers.get('Idempotent-Replayed') === 'true';
+    let text = '';
+    if (response.status !== 204) {
+      try {
+        text = await response.text();
+      } catch {
+        if (signal.aborted && !timeoutController.signal.aborted) {
+          throw new DOMException('aborted', 'AbortError');
+        }
+        text = '';
+      }
+    }
+    inspect(response.status, text);
+
+    if (response.ok) {
+      if (response.status === 204 || text === '') {
+        return {
+          status: response.status,
+          data: undefined as T,
+          replayed,
+          durationMs: Math.round(performance.now() - started),
+        };
+      }
+      try {
+        return {
+          status: response.status,
+          data: JSON.parse(text) as T,
+          replayed,
+          durationMs: Math.round(performance.now() - started),
+        };
+      } catch {
+        throw new ApiError({
+          status: response.status,
+          kind: 'bad-response',
+          title: 'Phản hồi không hợp lệ',
+          detail: 'Máy chủ trả mã thành công nhưng nội dung không phải JSON.',
+        });
+      }
+    }
+
+    // Error path: problem+json when possible, otherwise generic.
+    let kind = 'http-error';
+    let title = `HTTP ${response.status}`;
+    let detail = '';
+    const fieldErrors: { pointer: string; detail: string }[] = [];
+    try {
+      const parsed: unknown = JSON.parse(text);
+      if (parsed && typeof parsed === 'object') {
+        const p = parsed as Record<string, unknown>;
+        kind = slugOf(p.type);
+        if (typeof p.title === 'string') title = p.title;
+        if (typeof p.detail === 'string') detail = p.detail;
+        if (Array.isArray(p.errors)) {
+          for (const e of p.errors) {
+            if (e && typeof e === 'object') {
+              const r = e as Record<string, unknown>;
+              const pointer =
+                typeof r.pointer === 'string'
+                  ? r.pointer
+                  : typeof r.parameter === 'string'
+                    ? r.parameter
+                    : '';
+              if (typeof r.detail === 'string') fieldErrors.push({ pointer, detail: r.detail });
+            }
+          }
+        }
+      }
+    } catch {
+      detail = 'Máy chủ/proxy trả phản hồi không phải JSON.';
+    }
+    const apiError = new ApiError({
+      status: response.status,
+      kind,
+      title,
+      detail,
+      fieldErrors,
+      retryAfterMs: parseRetryAfter(response.headers.get('Retry-After')),
+      allow: response.headers.get('Allow'),
+    });
+    if (!opts.anonymous && response.status === 401) hooks.onUnauthorized();
+    throw apiError;
+  }
+
+  return {
+    createLab: (body: CreateLabRequest, signal?: AbortSignal) =>
+      request<CreateLabResponse>({ method: 'POST', path: '/v1/labs', body, signal }),
+    getLab: (labId: number, signal?: AbortSignal) =>
+      request<LabSummary>({ method: 'GET', path: `/v1/labs/${labId}`, signal }),
+    submit: (labId: number, source: string, idempotencyKey: string, signal?: AbortSignal) =>
+      request<SubmissionReceipt>({
+        method: 'POST',
+        path: `/v1/labs/${labId}/submissions`,
+        body: { source },
+        headers: { 'Idempotency-Key': idempotencyKey },
+        signal,
+      }),
+    getSubmission: (submissionId: string, signal?: AbortSignal) =>
+      request<StudentStatus>({ method: 'GET', path: `/v1/submissions/${submissionId}`, signal }),
+    getReviews: (labId: number, signal?: AbortSignal) =>
+      request<ReviewList>({ method: 'GET', path: `/v1/labs/${labId}/reviews`, signal }),
+    decide: (reviewId: string, body: DecisionRequest, signal?: AbortSignal) =>
+      request<void>({
+        method: 'POST',
+        path: `/v1/reviews/${reviewId}/decision`,
+        body,
+        signal,
+      }),
+    publish: (labId: number, signal?: AbortSignal) =>
+      request<Publication>({
+        method: 'POST',
+        path: `/v1/labs/${labId}/publish`,
+        body: {},
+        signal,
+      }),
+    /** Auth probe on a real route with a known-absent ID (see contract). Never mutates. */
+    probe: (signal?: AbortSignal) =>
+      request<LabSummary>({ method: 'GET', path: '/v1/labs/999999', signal, timeoutMs: 12_000 }),
+    getVersion: (signal?: AbortSignal) =>
+      request<VersionInfo>({ method: 'GET', path: '/version', signal, anonymous: true }),
+  };
+}
+
+export type ApiClient = ReturnType<typeof createClient>;
+
+export function isAbort(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'AbortError';
+}
+
+/** Human-readable Vietnamese explanation. Branches on status/type, never on prose. */
+export function describeError(error: unknown): string {
+  if (!(error instanceof ApiError)) return 'Lỗi không xác định.';
+  switch (error.kind) {
+    case 'timeout':
+      return error.detail;
+    case 'network':
+      return 'Không kết nối được tới máy chủ. Kiểm tra mạng rồi thử lại.';
+    case 'authentication-required':
+      return 'Token không hợp lệ hoặc đã bị từ chối (401). Hãy nhập lại token.';
+    case 'forbidden':
+      return 'Tài khoản này không có quyền thực hiện thao tác (403).';
+    case 'not-found':
+      return 'Không tìm thấy tài nguyên, hoặc tài khoản không được phép xem (404).';
+    case 'deadline-not-reached':
+      return 'Chưa tới deadline của lab theo đồng hồ server (409 · deadline-not-reached).';
+    case 'judging-pending':
+      return 'Còn bài nộp đang được chấm (409 · judging-pending).';
+    case 'reviews-pending':
+      return 'Còn review chưa được TA quyết định (409 · reviews-pending).';
+    case 'workflow-conflict':
+      return 'Trạng thái workflow đã đổi (review cũ, bài bị thay thế, nộp muộn, trùng idempotency key hoặc lab đã công bố) — 409.';
+    case 'payload-too-large':
+      return 'Nội dung gửi quá lớn (413). Hãy rút gọn.';
+    case 'unsupported-media-type':
+      return 'Sai kiểu nội dung (415) — lỗi client.';
+    case 'publication-unavailable':
+      return 'Dịch vụ tạm thời chưa sẵn sàng (503). Thử lại sau giây lát.';
+    case 'validation':
+    case 'invalid-json':
+      return 'Dữ liệu gửi lên không hợp lệ (400).';
+    case 'method-not-allowed':
+      return `Sai method (405)${error.allow ? ` — server cho phép: ${error.allow}` : ''}. Đây là lỗi client.`;
+    case 'internal':
+      return 'Máy chủ gặp lỗi nội bộ (500).';
+    default:
+      return error.status
+        ? `Máy chủ trả HTTP ${error.status}.${error.detail ? ` ${error.detail}` : ''}`
+        : error.detail || 'Lỗi không xác định.';
+  }
+}

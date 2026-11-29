@@ -563,3 +563,1156 @@ Perform the final secret scan and ZIP verification previously assigned to Thịn
 - A fresh clone at `0824360` was checked out at the annotated `pa2` tag. The candidate ZIP included `.git/`, code, tests, Markdown evidence and release metadata without `node_modules/` or local databases.
 - After extracting the candidate ZIP, `git fsck --full` passed; `npm ci`, lint, format check, typecheck and all 26 tests passed. Git status was clean. The final ZIP was extracted again and its Git objects, tag, commit and metadata verified.
 - This entry records the completed verification of **candidate SHA `0824360`**. If documentation is committed after that SHA, the final release SHA and its new Gitleaks/CI/ZIP evidence are recorded separately in the new archive's `.git/pa2-release-verification.json`.
+
+## 2026-11-27 — Build semantic checker guards
+
+**Owner** Lê Thành Công (23120222)
+
+**Tool** Codex, PowerShell, Git, Node.js 24.11.0, and npm.
+
+**Changed**
+
+- Wrote offline tests first and recorded the missing-module failure in commit
+  `6aeef25`. Implemented Gemini and NVIDIA adapters, a fake provider, bounded
+  routing, quota and lab budgets, prompt sanitization, and evidence validation.
+- Added a checker boundary that accepts explicit semantic routing and keeps
+  hard-rule results, with allowlisted provider call metadata.
+
+**Rejected**
+
+- Routing every hard-rule `unsure` to the model. The checker needs an explicit
+  semantic classification.
+- Calling live providers before confirming account access, limits, pricing,
+  and data terms. Provider telemetry in the tests is synthetic.
+
+**Validation**
+
+- Node 24.11.0. Dependency install, lint, format check and typecheck passed.
+- 28 offline model tests and all 54 repository tests passed.
+
+## 2026-11-27 — Prepare manual provider verification
+
+**Owner** Lê Thành Công (23120222)
+
+**Tool** Codex, PowerShell, Git, Node.js 24.11.0, and npm.
+
+**Changed**
+
+- Added a manual smoke runner that isolates one provider and one synthetic
+  request through the existing semantic guards. Added HTTP status and the
+  reported model to the allowlisted call metadata.
+- Ran the metadata assertions before exposing the new fields, then verified
+  both adapters through injected responses. Lint, format check, typecheck,
+  30 model tests and all 56 repository tests passed.
+
+**Rejected**
+
+- Treating public model documentation or a configured credential as proof of
+  free-only account access. Both live attempts stayed blocked before
+  dispatch. No real request, provider usage or billing evidence was recorded.
+
+## 2026-11-27 — Exercise both hosted model adapters
+
+**Owner** Lê Thành Công (23120222)
+
+**Tool** Codex, PowerShell, Git, Node.js 24.11.0, and npm.
+
+**Changed**
+
+- Recorded four real synthetic inference requests under the owner-confirmed
+  free tier. Gemini returned one timeout and one HTTP 503. NVIDIA timed out
+  both independently and after an injected Gemini 503.
+- Set the documented low thinking level for Gemini 3.8 Flash, and tested the
+  configured fallback with injected HTTP responses. The router's deadlines,
+  output validation and evidence checks were preserved.
+- Local lint, format check, typecheck and all 57 tests passed, including 31
+  offline model tests.
+
+**Rejected**
+
+- Treating fallback dispatch or a guarded `unsure` as a successful model
+  verdict. Retained the failures and unavailable usage and billing fields in
+  the evidence.
+
+## 2026-11-27 — Recover semantic inference on a smaller model
+
+**Owner** Lê Thành Công (23120222)
+
+**Tool** Codex, PowerShell, Git, Node.js 24.11.0, and npm.
+
+**Changed**
+
+- Ran three small text diagnostics and two real semantic smokes. Selected
+  Gemini 3.1 Flash-Lite after both smokes passed the existing schema,
+  deadline, and exact evidence checks. Recorded provider response IDs,
+  token usage, latency, and the free-tier pricing basis.
+- Extended the manual runner to recognize the selected model and its
+  pricing source. Its Gemini adapter requests the documented minimal
+  thinking setting.
+- Lint, format, typecheck and all 58 repository tests passed, including 32
+  offline model tests.
+
+**Rejected**
+
+- Treating HTTP 200 from a text diagnostic as semantic evidence or selecting
+  the NVIDIA alternatives that returned HTTP 410. The selected profile
+  leaves fallback disabled.
+
+## 21 November 2026 — Durable submission storage: contract and regression tests
+
+Owner: Thịnh (23120200), assisted by Codex.
+
+**Asked for:** Review the proposed submission, queue and review interfaces; preserve
+PA2 publishing; implement durable storage with lease recovery and duplicate-result
+protection, and prepare integration verification.
+
+**Kept:** The existing HTTP publication contract and table shapes, integer tenths
+for scores, short SQLite transactions, and separate sandbox/checker adapters.
+
+**Changed:** The proposed boundary now separates job lifecycle from judge result,
+submission retries from execution attempts, and checker readiness from an empty
+review queue. Reading `PublicationRepository.publish` showed that absent review
+rows alone could not represent incomplete checking. Added regression cases for
+that state, fencing stale workers, rollback, admission retries and resubmissions.
+
+**Rejected:** Treating sandbox infrastructure failure as student `WA`/`RE`,
+overwriting counted results from an older submission, or claiming the initial
+regression run exercised assertions that could not yet load.
+
+**Validation:** On base `1c194cd`, Node 24.11.0: `npm ci`, lint,
+format check, typecheck and all 26 existing tests passed. The first new regression
+run exited 1 because `src/db/workflow-repository.ts` did not yet exist; no new
+behavioral assertion ran in that first run. Tests and the storage contract were
+recorded before production implementation. The locally installed Node 25 was
+replaced for these commands by a portable 24.11.0 executable verified against the
+official SHA-256. Fetch reported a differing local `pa2` tag; it was preserved.
+
+### Durable storage implementation and verification
+
+**Changed:** Added a checksum-tracked migration that leaves the seven PA2 tables
+and their positional fixtures intact. New storage persists identities, classes,
+enrollment, lab content, immutable submissions, jobs/attempts, verdict sets,
+reviews/audit and provider-call metadata. A counted-head pointer prevents older
+jobs from overwriting the latest attempt. Publish also checks checker and review
+initialization. No model output supplies a score.
+
+**Found and corrected:** Three new tests initially failed during Windows cleanup
+because their extra SQLite connection was still open; fixed connection cleanup
+in its own commit, without weakening assertions. A later regression genuinely
+failed because an empty/contradictory AC test list was accepted. Production code
+now requires all configured tests to pass before recording AC.
+
+**Validation:** Node 24.11.0: lint, format check, typecheck and all 46 tests pass
+(26 existing + 20 new storage regressions). The tests cover persisted recovery,
+lease fencing, bounded infrastructure retries, duplicate completion, transaction
+rollback, checker-pending publication, review authorization/versioning, source
+size limits and migration compatibility. No sandbox payload or model call ran.
+
+## 21 November 2026 — Separate worker and recovery boundary
+
+Owner: Thịnh (23120200), assisted by Codex.
+
+**Asked for:** Implement the separate worker/review integration boundary and
+prepare acceptance tests while the sandbox and API owners build their adapters.
+
+**Kept:** An explicit trusted adapter module, persisted AC checkpoint, conditional
+lease renewal and fencing at every result write. The checker input contains only
+its documented fields; provider sanitization remains in the checker adapter.
+
+**Changed:** A weak null-output test initially passed because its wrong constraint
+count hit another guard. Changed it to the correct count with null entries, saw
+`retry` instead of the required TA-only `unsure`, and fixed entry validation.
+The stronger test was committed before the fix. Test expectations were not loosened.
+
+**Rejected:** Selecting a fake adapter when production configuration is absent,
+equating a worker-side timeout with proof of container cleanup, or counting an
+offline orchestration fixture as a real C++/model run.
+
+**Validation:** Worker tests were committed before the production worker; their
+first run exited 1 because the worker module did not exist. The implementation
+passes ten worker tests, including two using a separate Node process. Stop,
+enqueue, restart and crash/recover both leave one persisted verdict set. All 56
+tests and the four project quality checks pass on Node 24.11.0. Docker CLI is
+installed but its Linux daemon is unavailable on this machine; no nine-minimum
+sandbox verification or deployment walkthrough is claimed.
+
+## 21 November 2026 — HTTP acceptance preparation and product policy
+
+Owner: Thịnh (23120200), assisted by Codex.
+
+**Asked for:** Prepare integration QA before the full product walkthrough.
+
+**Kept:** Paired happy/negative cases, direct HTTP requests to the real application,
+and the Product Owners FAQ pinned at `2b82b90`.
+
+**Changed:** Replaced the earlier missing-FAQ assumption with verified entries.
+Added five HTTP checks covering pending judging, AC with no initialized reviews,
+pending human decisions, role/class isolation and successful publication/replay.
+The public acceptance runbook explicitly separates these checks from the later
+lab-creation/submission/deployment walkthrough.
+
+**Rejected:** Claiming that injection-free fixture authentication or an offline
+checker proves deployed authentication, model quality or sandbox security.
+
+**Validation:** All five new HTTP integration cases pass on Node 24.11.0; strict
+type checking passes. The full public walkthrough awaits the API routes and
+reviewed sandbox/checker adapters. No public QA sign-off has been fabricated.
+
+## 21 November 2026 — Additional evaluation cases and integrity baseline
+
+Owner: Thịnh (23120200), assisted by Codex.
+
+**Asked for:** Prepare at least five independently labelled and tagged cases and
+protect the official evaluation data before the real-model run.
+
+**Kept:** Separate official/own-case layouts, original source-line evidence and
+labels derived from the declared constraints before observing checker predictions.
+
+**Changed:** Added five sorting cases covering honest recursive/bottom-up merge
+sort, comment/string and own-namespace traps, a library-sort injection, and bubble
+sort disguised by its function name. Added complete-pair/label/tag/evidence tests
+and a byte-integrity verifier. Downloaded the official commit `552c811` into a
+temporary review location; all 128 hashes are recorded, with evaluator/label
+prefixes cross-checked against the rubric. No official file was edited.
+
+**Rejected:** Generating predictions from labels or declaring cases Accepted
+without compiling/running them inside the reviewed sandbox.
+
+**Validation:** Structural own-case checks pass. Hậu's label ACK, sandbox Accepted
+verification and real checker/model runs remain pending and are stated in the
+case README. No model prediction or provider call log has been fabricated.
+
+### Storage audit — legacy class IDs
+
+**Changed:** Audit found that allocating a new class ID solely from the new
+`classes` table could reuse an ID already present in legacy labs/TA assignments,
+granting access to unrelated old labs. A regression failed with that exact
+collision. Allocation now includes all legacy class IDs, and the review query
+also filters current membership in the same statement that reads its rows.
+The regression was committed before the production fix; no fixture or expected
+authorization outcome was loosened.
+
+### Final local checks
+
+On source commit `6a2b055`, all four quality checks pass and all 65 tests pass
+with zero failures or skips. Gitleaks 8.30.1 scanned all reachable history (36
+commit patches) and a tracked-source snapshot; both exited 0 with no findings.
+The official integrity verifier also passed for all 128 published files. The
+verification record distinguishes local results from pending real-adapter and
+deployment work. No remote approval, push, CI run or team sign-off is claimed.
+
+## 21 November 2026 — Linux CI crash-recovery fixture
+
+Owner: Thịnh (23120200), assisted by Codex; publication authorized by Thịnh.
+
+**Observed:** After publishing draft PR #16, the first Linux
+[CI run](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/44898867978)
+passed lint, formatting and type checking but failed the crash/restart case:
+one execution attempt existed where two were expected. The same suite had passed
+on Windows.
+
+**Changed:** The fixture used default SIGTERM. Linux executes the worker's
+graceful shutdown handler, scheduling a delayed retry; Windows terminates that
+child abruptly. The crash case now explicitly sends SIGKILL, asserts the
+interrupted attempt is still active and leased, waits for the persisted lease
+deadline, and requires outcomes `lease_expired` then `completed`.
+
+**Rejected:** Weakening the expected attempt/verdict counts, changing production
+retry timing to suit the fixture, or rerunning CI without investigating the cause.
+The corrected stimulus and stronger assertions preserve the original contract.
+
+**Local validation:** Node 24.11.0: lint, formatting, typecheck and all 65 tests
+pass after the correction. Both process lifecycle tests pass. Linux CI validation
+is tracked on draft PR #16; the original failing run remains linked above.
+
+### SonarCloud follow-up
+
+The corrected crash test passed in Linux
+[Quality run 44899082079](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/44899082079),
+including all 65 tests. SonarCloud separately failed its reliability gate on the
+validator's implicit string sort. Added an explicit locale comparator, extracted
+validator and worker stages into smaller helpers, and moved the five existing
+HTTP test bodies into their discovered test file so analysis sees the real tests.
+The assertions, fixtures, labels and migration bytes are unchanged.
+
+Also applied optional/nullish expressions and top-level await suggested by the
+analyzer. Deliberately retained sequential worker polling: parallel claims would
+change its lifecycle contract. Sonar's PL/SQL duplicate-literal suggestions do not
+apply to immutable SQLite CHECK constraints; no analyzer exclusions, quality-gate
+thresholds or migration checksum changes were used to silence those suggestions.
+
+## 2026-11-21 - PA#3 proposed contract amendment
+
+**Owner:** Nguyen Phuc Hau - 23120252
+
+**Tool:** OpenAI Codex, PowerShell, Git, portable Node.js 24.11.0, npm and the native Node test runner.
+
+**Asked for:**
+
+Define final student judge-verdict visibility, hard-rule/model checker and CLI adapter proposals, and strengthen contract tests without production changes before user-approved commit.
+
+**Kept:**
+
+- PA#2 publish semantics and all production handlers.
+- The original test-first contract commit `2e6211ee3684ed4964f2051ff6fb1a8d95b0d3a5` without amend or rewrite.
+- Proposed/PENDING status for Product Owners FAQ, Cong and Thinh decisions.
+
+**Changed:**
+
+- Updated the student status contract to return final `judgeVerdict` values `AC`, `WA`, `TLE`, `MLE`, `RE` or `CE`, while hiding constraint verdicts, deductions and internal evidence before Publish.
+- Added a proposed checker input/output boundary, hard-rule precedence, one-based original C++ evidence lines, deduction conversion and JSONL dataset-adapter semantics.
+- Strengthened contract tests with explicit hidden-field assertions and an owning-TA route assertion before the foreign-TA review negative case.
+
+**Rejected:**
+
+- Implementing the hard-rule engine, worker, CLI, sandbox or PA#3 HTTP handlers.
+- Mocking a fake HTTP response or changing expected results to make the contract tests pass.
+- Declaring unacknowledged interfaces frozen.
+
+**Validation:**
+
+- Node.js 24.11.0: `npm run lint`, `npm run format:check` and `npm run typecheck` exited 0.
+- `npm test` exited 1 with 27 passing tests and 5 expected contract-first RED tests. Each RED is an absent PA#3 endpoint returning 404 where the proposed contract requires owning-TA lab 200, submission 202, student status 200, owning-TA review queue 200, or the owner precondition of the foreign-TA review test.
+- `git diff --check` passed. No production file was changed.
+
+**Pending:**
+
+- Product Owners FAQ: post-Publish student visibility.
+- Thinh: queue/review state, scoring aggregation, rounding and persistence.
+- Cong: model boundary and final CLI/Docker packaging.
+
+## 2026-11-21 - Syntax-aware hard-rule and checker CLI test-first work
+
+**Owner:** Nguyen Phuc Hau - 23120252
+
+**Tool:** OpenAI Codex, PowerShell, Git, portable Node.js 24.11.0, npm and the native Node test runner.
+
+**Asked for:**
+
+Create test-first coverage for syntax-aware C++ hard rules and a model-off checker CLI without implementing either production module or editing official evaluation files.
+
+**Kept:**
+
+- PA#2 behavior, the G1 interface proposal and all production source files.
+- The official dataset, labels and evaluator; no official evaluation source was found locally and none was created or modified.
+
+**Changed:**
+
+- Added own hard-rule tests for a real banned call, comments and strings, namespaces, whitespace-tokenized calls, allowed std::swap, evidence line mapping, prompt injection and no deduction fields.
+- Added an own temporary CLI fixture that specifies the proposed --data/--predictions JSONL contract in MODEL_OFF mode.
+
+**Rejected:**
+
+- Raw substring matching that would treat comments or strings as executable C++.
+- Mock HTTP responses, model calls, a fake dev run, or changing labels and expected results to obtain a pass.
+- Implementing the checker or CLI during this test-first stage.
+
+**Validation:**
+
+- Node.js 24.11.0: lint and typecheck exited 0.
+- The full test command exited 1: 27 passed and 11 failed. Six new RED tests are expected because src/checker/hard-rules.ts and src/checker/cli.ts do not exist; five pre-existing PA#3 HTTP contract RED tests still await their handlers.
+- Format check exited 1 because AI-LOG.md at the starting commit was not formatted by Prettier; the two new test files were formatted.
+
+**Pending:**
+
+- Official evaluation dataset README, statement.md, constraints.json schema and trap cases are unavailable locally; validate the proposed fixture adapter against those sources before implementation.
+- The precise adapter layout and solution identifier representation remain pending that official schema.
+
+## 2026-11-21 - Test-gate separation and HTTP contract RED evidence
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0, npm and the native Node test runner.
+
+**Asked for:**
+
+Separate PA#2 regression, checker, and proposed HTTP-contract test gates while retaining the actual HTTP contract RED evidence.
+
+**Changed:**
+
+- Added focused npm scripts for PA#2 regression, checker, and HTTP contract suites.
+- Recorded the observed HTTP contract RED result, command, commit, and failure reasons in a repository evidence document.
+
+**Kept:**
+
+- All HTTP contract assertions and their RED results; no handler, expected assertion, fixture, or test was weakened.
+- The existing branch-protection ruleset and CI workflow; required-check configuration was not changed.
+
+**Pending:**
+
+- The HTTP contract gate becomes required only after the G4 routes are implemented and the tests pass genuinely.
+- The leader must approve any future ruleset or workflow change that alters required-check coverage.
+
+## 2026-11-21 - TA lab-read API completion
+
+**Owner:** Nguyen Phuc Hau - 23120252
+
+**Tool:** OpenAI Codex, PowerShell, Git, portable Node.js 24.11.0, npm and the native Node test runner.
+
+**Asked for:**
+
+Complete the remaining TA lab-read HTTP contract without changing the existing
+PA#2 publication behavior.
+
+**Changed:**
+
+- Added a read-only `WorkflowRepository.getLabForTa` method. It reuses the
+  existing TA ownership guard and reads only the lab ID, class ID and statement.
+- Added `GET /v1/labs/{labId}`. The route authenticates before access, returns
+  200 only to an owning TA, and exposes no tests, constraints or internal data.
+- Added contract coverage for a request without credentials and Student/Admin
+  requests. Rejected requests preserve the persisted database snapshot.
+
+**Rejected:**
+
+- Direct SQL or ownership decisions in the HTTP layer.
+- Returning lab testcases, constraints, submissions, review data or checker data.
+- Changing PA#2 Publish behavior, schema, migrations, queue logic or existing
+  G1 authorization assertions.
+
+**Validation:**
+
+- Node.js 24.11.0: `npm test` passed 79 tests with zero failures or skips.
+- `npm run lint`, `npm run typecheck`, `npm run format:check`, and the direct
+  26-test PA#2 authentication/publication regression command all exited 0.
+- `git diff --check` exited 0. No commit, push or merge was performed.
+
+## 2026-11-21 - G4 security and integration audit
+
+**Owner:** Nguyen Phuc Hau - 23120252
+
+**Tool:** OpenAI Codex, PowerShell, Git, portable Node.js 24.11.0, npm and the native Node test runner.
+
+**Asked for:**
+
+Audit the G4 HTTP boundary for authorization, ownership isolation, request
+normalization, submission admission, review decisions, status privacy and PA#2
+publication compatibility.
+
+**Changed:**
+
+- The submission route now has its own 64 KiB transport limit, while Publish
+  keeps its existing 4 KiB limit.
+- New mutation-route role gates run before body validation. A caller with an
+  ineligible role receives 403 and cannot use malformed input to change the
+  authorization response.
+- Added regression tests for both findings; rejected requests preserve the
+  database snapshot.
+
+**Rejected:**
+
+- Changing G2 persistence semantics, migrations, queue/worker behavior,
+  checker code, or PA#2 publication assertions.
+- Treating a permissive UUID-shaped route matcher or a generic problem-detail
+  wording as a demonstrated data-disclosure defect.
+
+**Validation:**
+
+- Node.js 24.11.0: `npm test` passed 81 tests with zero failures or skips.
+- `npm run lint`, `npm run typecheck`, `npm run format:check`, and the direct
+  26-test PA#2 authentication/publication regression command all exited 0.
+- `git diff --check` exited 0. No commit, push or merge was performed.
+
+## 2026-11-21 - Submission HTTP body-limit boundary
+
+**Owner:** Nguyen Phuc Hau - 23120252
+
+**Tool:** OpenAI Codex, PowerShell, Git, portable Node.js 24.11.0, npm and the native Node test runner.
+
+**Asked for:**
+
+Separate the HTTP transport allowance for a submission from the persisted
+maximum source size, while preserving the PA#2 publication body limit.
+
+**Changed:**
+
+- Raised only the submission HTTP transport limit to 524,288 bytes. The
+  repository still rejects source text above 65,536 UTF-8 bytes.
+- Made the 413 detail derive from the route's actual byte limit. Publish still
+  returns the established 4,096-byte detail; Submission reports 524,288 bytes.
+- Added regression tests for a valid 65,536-byte source whose JSON envelope is
+  larger, an oversized source rejected by repository validation, and an
+  oversized submission transport body rejected with the correct 413 detail.
+
+**Rejected:**
+
+- Changing the repository source-size boundary, schema, migrations, PA#2
+  publication behavior, or any checker/queue/model implementation.
+
+**Validation:**
+
+- Node.js 24.11.0: `npm test` passed 83 tests with zero failures or skips.
+- `npm run lint`, `npm run typecheck`, `npm run format:check`, and the direct
+  26-test PA#2 authentication/publication regression command all exited 0.
+- `git diff --check` exited 0. No commit, push or merge was performed.
+
+## 2026-11-22 - Test fixture duplication refactor
+
+**Owner:** Nguyen Phuc Hau - 23120252
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js and npm.
+
+**Asked for:** Reduce verified SonarCloud duplicate test blocks without changing
+HTTP contracts, test scenarios or production behavior.
+
+**Changed:** Moved the repeated SQLite snapshot, HTTP server lifecycle and
+accepted-submission checking setup into focused helpers in
+`test/helpers/workflow.ts`. The API authorization, workflow and PA3 contract
+tests retain their own identities, persisted fixture setup, cleanup and
+assertions.
+
+**Rejected:** Editing production code, checker code, migrations, CI settings,
+SonarCloud settings, test assertions or test scenarios to change the quality
+result.
+
+**Validation:** On Node.js 24.11.0, `npm test` passed all 83 tests. The direct
+PA2 authentication/publication regression command passed all 26 tests. Lint,
+typecheck, format check and `git diff --check` exited 0. No commit, push or
+merge was performed.
+
+## 2026-11-21 — Implement isolated C++ judging and adversarial container tests
+
+**Owner:** Lê Thành Công — 23120222
+
+**Tool:** Codex, PowerShell, Git, fnm/Node 24.11.0, Docker Desktop/Engine 29.6.1,
+Python/pypdf, TypeScript, ESLint, Prettier and Gitleaks 8.30.1. No model provider calls.
+
+**Asked for:** Build a sandbox-only runner, prove its resource and isolation limits,
+configure security CI and prepare the worker integration boundary.
+
+**Kept:**
+
+- PA2 HTTP/authentication/database source, all existing tests and quality workflow.
+- The original 12 C++ fixtures and sandbox assertions without weakening expectations.
+- Test-first commit `ca5690b3e695abeb50bd9096bc654dda7890dd99`: 16 harness tests PASS
+  and 13 missing-runner RED results before implementation.
+
+**Changed:**
+
+- Added a digest-pinned judge build and a non-root, network-disabled compile/run runner
+  with trusted CPU/wall/output watchdogs, cgroup limits, bounded memory-only artifact
+  transport, pristine per-test containers and verified cleanup.
+- A fake-daemon test caught create rejection reported as daemon_unavailable; corrected
+  it to container_start_failed while preserving the separate infrastructure result.
+- Added cancellation and crash-cleanup tests. Corrected the crash observer's unsupported
+  process-list query and awaited actual program execution for crash/cancellation;
+  the expected exit 77 and cancellation assertions stayed fixed.
+- Used single-manifest builds after an observed Docker tag/digest lookup inconsistency;
+  the final digest resolves and all actual container tests pass. Root cause is unknown.
+- Added a sandbox workflow and worker documentation/example; no hosted CI run is claimed.
+
+**Rejected:**
+
+- Treating Docker flags, synthetic oracle results or local success as hosted/production proof.
+- Weak network/root/mount/real-secret experiments. Real weakened CPU/memory controls stayed
+  bounded and were rejected by the original oracles without changing their assertions.
+- Mapping infrastructure failure to a student CE/RE or allowing retry with uncertain cleanup.
+
+**Validation:**
+
+- npm ci, lint, format:check, typecheck and npm test exit 0; PA2 26/26 PASS.
+- Full sandbox command: exit 0, 47/47 PASS, 0 skipped, including real M1-M9.
+- Actual worker caller: exit 0, AC; no labeled containers left.
+- [Local evidence and source hashes](docs/sandbox/evidence/local-verification.json),
+  [test output](docs/sandbox/evidence/local-sandbox-tests.txt) and
+  [integration guide](docs/sandbox/worker-integration.md).
+- Hosted CI/tag evidence and production VPS verification remain pending.
+- No push, merge, tag, GitHub settings change, production deployment or model spending.
+
+## 2026-11-27 — Review sandbox CI and worker handoff
+
+**Owner:** Lê Thành Công — 23120222
+
+**Tool:** Codex, Git, PowerShell, GitHub REST API and Gitleaks.
+
+**Changed:** Scoped CI concurrency by ref so a queued release-tag run is insulated
+from branch and PR runs. Added a digest lookup check against the fresh build and
+logged the actual checkout SHA, built manifest reference, Docker image ID,
+reference policy hash and zero remaining sandbox containers on successful cleanup.
+Documented the worker adapter mapping and the retry/cleanup mismatch found in the
+current queue branch.
+
+**Rejected:** Treating prior Docker Desktop results or checks from teammate PRs as
+hosted sandbox results. The previous local evidence remains tied to its original
+source hashes. Publishing the branch and opening the PR are pending GitHub
+authentication.
+
+**Hosted review follow-up:** The four Quality jobs passed on the initial PR head.
+SonarCloud flagged dependency lifecycle execution and two executable lookups.
+The Sandbox workflow now installs dependencies with `--ignore-scripts`.
+The trusted controller invokes Docker using its system installation path, and
+the Windows test watchdog uses the System32 path for `taskkill.exe`.
+The sandbox fixtures and assertions are unchanged.
+
+## 2026-11-27 — Connect the checker and execution worker
+
+**Owner** Lê Thành Công (23120222)
+
+**Tool** Codex, PowerShell, Git, Node.js 24.11.0, SQLite and Docker Desktop.
+
+**Changed**
+
+- Integrated the dependency histories on a separate local branch. Added
+  explicit semantic routing and reused the same checker in the CLI and worker.
+- Connected the existing worker to the Docker judge and the existing SQLite
+  lease and persistence API. Added an offline adapter test and a real process
+  restart test using a queued synthetic submission and Docker judge.
+
+**Rejected**
+
+- Treating an unclassified hard-rule result as a model request. Also kept
+  sandbox attempts with unconfirmed cleanup from launching again after lease
+  recovery. The execution adapter keeps production model dispatch disabled
+  until a durable quota ledger is available.
+
+**Validation**
+
+- The new routing and execution tests failed before their entry points existed.
+  The first Docker smoke asserted that only the semantic verdict would appear
+  in the TA queue. Inspection showed that current persistence creates reviews
+  for every evaluation. The corrected test requires both verdicts and one
+  persisted verdict set across process restarts.
+
+## 2026-11-27 — Evaluate the public dev set
+
+**Owner** Lê Thành Công (23120222)
+
+**Tool** Codex, PowerShell, Git, Node.js 24.11.0, Docker and Gemini API.
+
+**Changed**
+
+- Built a non-root checker image and ran the official dataset with network
+  disabled, then ran 39 bounded real Gemini calls through the shared checker.
+- Preserved 102 predictions per run, scorer reports and safe call logs.
+  MODEL_OFF recall was 21.62% with 73.53% unsure. Real-model recall was
+  32.43% with 65.69% unsure. Both had zero wrongful deductions and scorer
+  exit 1.
+- Measured 28,532 input and 4,831 output tokens. Scaling by 80/47 gives
+  48,565 input and 8,223 output tokens. Estimated free-tier cost is USD 0.
+  A paid-price reference is USD 0.02448, excluding unknown timeout usage.
+  The account's remaining quota and actual billing remain unavailable.
+  [Pricing](https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite)
+
+**Rejected**
+
+- Accepting invalid evidence or altering hard rules and labels to improve
+  the scores. Thirty model calls failed evidence checks and two timed out.
+- Treating Windows CRLF checkout hashes as official byte hashes. Restored
+  Git blob bytes and verified all 128 manifest entries.
+
+## 2026-11-27 — Diagnose evidence coordinates and publish the team baseline
+
+**Owner** Lê Thành Công (23120222)
+
+**Tool** Codex, Gemini API, Node.js 24.11.0, Docker and GitHub Actions.
+
+**Changed**
+
+- Two diagnostic requests reproduced an exact quote paired with the wrong
+  physical line number. Added numbered sanitized source objects and
+  LF/CRLF regression tests while preserving strict evidence checks.
+- Reran 39 official evaluation calls in a separate artifact directory.
+  Invalid evidence fell from 30 to 1, recall rose from 32.43% to 72.97%,
+  and unsure fell from 65.69% to 32.35%. One semantic wrongful deduction
+  appeared on reverse-words/s04 C2.
+
+**Rejected**
+
+- Treating the improved evidence rate as sufficient checker quality.
+  Kept the wrongful verdict, failures and unchanged scorer thresholds.
+  Baseline logs omit payloads, so the exact cause of all 30 prior evidence
+  failures cannot be retrospectively classified.
+
+**Hosted follow-up**
+
+The initial integration push passed Quality and Docker checker checks.
+Sandbox M4 reported RE instead of MLE. Added bounded reinspection for the
+Docker OOM event after exit 137, with regression tests for delayed OOM
+and a genuine SIGKILL without OOM. The latter stays RE. OOM attribution
+timing is the suspected cause; the initial log contains no raw inspect
+payload to establish it conclusively.
+
+## 2026-11-27 - Verify product startup and policy
+
+Tool: Codex, Node, Git and Docker.
+
+Changed: a real-entrypoint regression reproduced HTTP 404 before the repository
+wiring repair. Added a trusted auth adapter boundary and real HTTP/Docker worker
+smoke tests. Aligned default policy ceilings and output validation to validated
+lab limits. Added semantic guidance about storage aliases and evidence sufficiency.
+
+Rejected: bypassing ownership, enabling production model calls before durable
+quota/redaction, editing official labels, or treating offline prompt tests as
+proof of model quality. No new official evaluation is claimed.
+
+Validation: the first six-verdict product run passed. Adding a second AC memory
+positive control exposed a stale total-count assertion in the new test (2 vs 1).
+The count now follows AC submissions; each submission still has its own unique
+verdict-set key. No existing security assertion was changed.
+
+## 2026-11-27 - Verify local configuration and live model
+
+Tool: Codex, Node.js 24.11.0 and Gemini API.
+
+Changed: brought the main working directory to the integrated branch and restored
+the complete environment template. Preserved the ignored local credentials file.
+
+Validation: two sequential synthetic real Gemini 3.1 Flash-Lite calls passed
+schema and original-source evidence validation under a 30-second deadline,
+one attempt, concurrency one and USD 0 policy. The incorrect return fixture
+returned violation at line 2; the storage-alias fixture returned pass.
+Reported usage totals 638 input and 186 output tokens; latencies 1642 ms and
+984 ms. Provider response IDs were supplied; request IDs and billing evidence
+were unavailable. The free-tier cost estimate is USD 0 based on owner attestation.
+No new official evaluation or production worker model-on result is claimed.
+
+Local root verification: 142 regression tests and 51 Sandbox tests passed.
+An initial product attempt remained retry_wait with daemon_unavailable and no
+student verdict; standalone product verification and full Sandbox rerun passed.
+The infrastructure interruption is retained as a limitation, not a student error.
+
+## 2026-11-27 - Finalize API student-status visibility
+
+**Owner:** Nguyen Phuc Hau - 23120252
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Review the integrated authentication, authorization and student
+status API against the FAQ, PA3 rubric and current handoffs; change only a
+verified gap and add contract/security regression coverage.
+
+**Changed:** The student-status HTTP response now forwards the persisted
+processing status, nullable judge verdict, per-test verdicts and receipt time.
+Tests cover queued, running and completed states; Admin and both TA roles remain
+403, another student remains non-disclosing 404, rejected reads keep the database
+unchanged, and constraint/model verdicts, deductions and evidence remain absent.
+Updated the proposed G1 interface document to match FAQ-02 and FAQ-08.
+
+**Rejected:** Changing the trusted `AUTH_ADAPTER_MODULE` loading boundary,
+hardcoding credentials, bypassing class/student ownership, exposing test input or
+output, or modifying persistence, worker, checker, evaluation data or CI. The
+existing authenticator already supports all three roles and fails closed for an
+invalid bearer credential; no source change was justified there.
+
+**Validation:** Baseline `npm test` passed 142 tests. The new contract tests
+first failed because the HTTP handler omitted status, per-test verdicts and the
+receipt timestamp. After the minimal response mapping, targeted API/auth/startup
+tests passed 20/20; the full suite passed 142/142. Lint, strict typecheck and
+format check passed on Node.js 24.11.0. No commit, push or merge was performed.
+
+## 2026-11-27 - Finalize lexical hard-rule matching
+
+**Owner:** Nguyen Phuc Hau - 23120252
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Investigate the handed-off hard-rule findings, add regression
+tests before changing production logic, and rerun the configured offline
+evaluator without changing its data, labels or scorer.
+
+**Changed:** The syntax-aware checker now resolves lexically proven standard
+namespace imports and aliases, recognizes banned type references and control
+flow keywords, and ignores occurrences in comments, quoted text, raw strings
+and preprocessor definitions. An invoked macro that expands to a banned name
+remains `unsure`; an unrelated or dormant macro does not produce a verdict.
+Added trap and regression coverage for imports, aliases, macros, custom
+namespaces, multiline calls, strings, comments and prompt-like text.
+
+**Rejected:** Treating every `unsure` as a defect, treating a macro definition
+as executable code, applying deductions in the checker, adding model or network
+calls in offline mode, or changing official evaluation inputs, labels or scorer.
+
+**Validation:** The new regression set was red before the lexical changes.
+Targeted hard-rule, routing and shared-checker tests passed 15/15 after the
+change. The configured offline CLI completed successfully against evaluator
+revision `552c811db2d35a23d641bc4fdffc1ac120be1a28`; its evaluator exited 1
+because its broader recall and unsure thresholds were not met. It reported 102
+pairs: 40 pass, 13 violation and 49 unsure, with zero wrongful verdicts,
+35.1% recall and 48.0% unsure. All 30 handed-off hard-rule findings matched
+their expected evidence after the change; the remaining evaluator misses need
+separate scope triage before assigning a cause. No commit, push or merge was
+performed.
+
+## 2026-11-27 - Remediate deterministic macro hard rules
+
+**Owner:** Nguyen Phuc Hau - 23120252
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Classify every remaining offline-evaluator `unsure`, repair only
+safe deterministic hard-rule gaps, and preserve the evaluator data and scoring
+rules.
+
+**Changed:** Added syntax-aware macro expansion handling for an invoked macro
+whose replacement itself contains a banned call or loop. It reports the
+definition line from the original source as evidence. Macro aliases that need
+additional expansion or semantic interpretation still return `unsure`.
+
+**Rejected:** Marking semantic algorithm, allocation or ownership constraints
+as pass/violation from names alone; changing evaluation labels, inputs, scorer,
+CLI routing or model-off behavior; and converting remaining uncertain pairs to
+decisions without proof.
+
+**Validation:** The two new macro regressions were red before the change and
+targeted checker tests passed 17/17 afterward. The offline CLI exited 0. The
+evaluator remained exit 1 because the generic thresholds apply to its complete
+prediction file: 102 pairs, 40 pass, 15 violation, 47 unsure, zero wrongful
+deductions, 40.5% recall and 46.1% unsure. This improved from 13 violations,
+49 unsure and 35.1% recall. Full tests passed 149/149; lint, strict typecheck
+and format check passed. No commit, push or merge was performed.
+
+## 2026-11-27 - Document the PA#3 prototype and assessment
+
+**Owner:** Nguyen Phuc Hau - 23120252
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Update the project documentation from the historical PA#2 scope
+to the current PA#3 prototype, write an evidence-based architecture and demo
+guide, and assess each PA#3 rubric criterion without inventing deployment or
+evaluation success.
+
+**Changed:** Added `PA3.md`; updated the README with the PA#3 workflow,
+existing commands, API/privacy boundaries, checker CLI and current evaluator
+result; and placed a PA#3 rubric assessment ahead of the preserved PA#2
+historical assessment. The documents identify local-test evidence separately
+from public-deployment and evaluator evidence.
+
+**Rejected:** Claiming public deployment, release-tag CI, a passing official
+evaluator, production-enabled model dispatch, full rubric completion, or a
+real-model evaluation beyond the evidence already recorded in the repository.
+
+**Validation:** Command names were checked against `package.json`. The current
+official MODEL_OFF result is recorded as 102 pairs, 40 pass, 15 violation, 47
+unsure, 40.5% recall, zero wrongful deductions and evaluator exit 1. Markdown
+formatting and repository quality checks are run with the documentation change;
+their observed result is recorded in the accompanying handoff. No commit, push
+or merge was performed.
+
+## 2026-11-28 - Harden production authentication startup
+
+**Owner:** Nguyen Phuc Hau - 23120252
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Make the API entrypoint fail closed when a production or
+non-loopback server lacks a trusted authentication adapter, and prepare a
+repeatable five-account local G4 walkthrough.
+
+**Changed:** The server now requires an absolute trusted adapter outside
+loopback development. Added isolated process tests for adapter startup failures,
+demo fallback confinement, trusted-adapter authentication and authorization.
+Added a local five-account walkthrough that states the worker/deployment limits.
+
+**Rejected:** Public Admin bootstrap routes, real credentials, fallback demo
+authentication in production, changes to Publish, persistence, worker, checker,
+CI or evaluation data.
+
+**Validation:** The targeted startup/auth/API suite passed 13 tests on Node.js
+24.11.0. The full suite passed 153 tests with zero failures or skips; lint,
+format check, strict typecheck and `git diff --check` exited 0. No secrets were
+introduced into the reviewed diff. No commit, push or merge was performed.
+
+## 27 November 2026 � Persistence and review follow-up
+
+Owner: Th?nh (23120200), assisted by Codex.
+
+**Input:** C�ng's published integration handoff and assigned persistence/review
+scope. Baseline `5c0de63`; branch `feat/thinh-persistence-review` targets
+`integration/pa3`. Existing execution/checker code and test-first history remain.
+
+**Kept:** The execution worker, reviewed sandbox, hard-rule/model router, immutable
+original evaluation files, TA deductions and fail-closed Publish boundary.
+
+**Changed:** Added migration 002 for versioned admission snapshots, attempt-UUID
+cleanup quarantine/audit, trusted identity context and durable quota reservations.
+Expired sandbox leases cannot launch another container until cleanup is reconciled.
+Provider dispatch reserves before POST, rejects duplicate dispatch and retains
+uncertain usage across restart. Metadata allowlists original source hash, policy,
+snapshot version and actual provider request/response identifiers separately.
+No real model call or paid provisioning was performed in this work.
+
+**Test chronology:** Initial persistence tests were committed in `a757c43` before
+implementation; the initial run exited 1 because the ledger module did not exist.
+The existing migration-count assertion changes from one to two for the new migration.
+The old process-local quarantine test now expects no subsequent claim and also
+asserts one attempt plus a durable quarantine row. This strengthens the requested
+contract; verdict-count assertions and original labels are unchanged.
+
+**Found during verification:** One full Windows/Docker run reported retryable
+`daemon_unavailable` in an own-case check, rather than a student verdict. A second
+run's worker startup failed while migration 002 was still being edited. I froze
+the source and reproduced the startup scenario separately; all six judge outcomes
+passed. These incomplete/failed runs are retained separately from final results.
+No test assertion was weakened to reinterpret an infrastructure error as Accepted.
+
+**Additional cases:** Five PA4-preparation cases cover alias/macro disguised calls,
+compliant unusual names, bubble-sort injection and insertion sort. They are separate
+from the original five own cases. All ten compiled and passed four test inputs
+inside the real reviewed sandbox in the targeted run. H?u's independent label ACK
+is still pending; no checker predictions were used to choose labels.
+
+**Rejected:** Automatic requeue after uncertain cleanup, resetting budgets on
+restart, refunding unreported usage, relabelling Gemini response IDs as HTTP
+request IDs, rewriting the completed worker, or calling a local walkthrough a
+public-deployment sign-off. Public deployment and final tag/ZIP verification remain
+required team work.
+
+**Cleanup audit finding:** The first interrupted Docker call left a known created
+container after an empty cleanup read. I removed that exact local test container.
+Disconnected/timed-out Docker mutations now require durable operator reconciliation
+even if an immediate list reports no survivors, because a mutation can complete
+late. A regression exercises this case. The controller-timeout test now expects
+quarantine while still proving that cleanup was awaited; a separate positive test
+retains automatic retry for confirmed, explicitly retryable cancellation.
+
+**Verification scope:** The normal suite passes 152 tests with no skips. Real
+container checks prove ten Accepted own cases, killed-worker UUID cleanup and
+five HTTP actors/three sorting submissions with configured deductions and audit.
+The complete frozen-source Sandbox run and hosted PR checks are recorded in the
+follow-up evidence; earlier failed local runs are not reported as passing.
+
+The final frozen local verification completed with 152 normal tests and 54 sandbox
+tests passing, zero skips, and zero sandbox containers left. The history secret
+scan also passed. PR #22 targets `integration/pa3`. Public-deployment and release
+sign-offs are still pending; no team approval or maximum score is invented.
+
+## 2026-11-28 - Review PR #22 persistence integration candidate
+
+**Owner:** Nguyen Phuc Hau - 23120252
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Prepare an isolated integration candidate for the persistence and
+review branch, resolve its real merge conflict without losing AI-use history,
+and review migration, crash recovery, durable quotas and API privacy before any
+team merge.
+
+**Changed:** In a separate review worktree, resolved the sole `AI-LOG.md`
+append-only conflict by preserving the existing integration/G4 entries and the
+persistence entry once. No production implementation, test assertion, official
+evaluation data, labels, CI configuration, or primary working tree file was
+changed by this review.
+
+**Validation:** `npm ci`, lint, format check, strict typecheck and `git diff
+--check` passed. Full `npm test` passed 163 tests with zero failures or skips;
+targeted persistence, migration, recovery and worker-process tests passed 36/36.
+Docker CLI was installed but its daemon was unavailable, so real-container
+sandbox integration was not run and is not claimed as passing. The candidate is
+left uncommitted for owner review.
+
+## 2026-11-28 — Final correctness and integration regression
+
+Tools used were Codex, Git, Node.js, SQLite, Docker and Gitleaks.
+
+Changed the lexical checker after reproducing false positives for nested
+qualified names and false negatives for qualified type references. Added scope
+tests for imports and shadowed namespaces. Changed startup tests to observe
+listen and exit events. Extended the durable worker ledger with dispatch
+metadata and an audited operator settlement for verified usage.
+
+The official sort-merge walkthrough initially received HTTP 413 from lab creation.
+A bounded lab body limit now allows the complete official test suite. The
+walkthrough keeps the worker separate and uses MODEL_OFF. The official dataset
+and scorer were copied byte for byte and checked against all 128 manifest hashes.
+
+Rejected changing labels, automatically refunding uncertain reservations, and
+relaxing sandbox limits. The previous real-model evaluation remains historical.
+
+## 2026-11-29 — Real Worker verification and final offline evaluation
+
+Tools used were Codex, PowerShell, Git, Node.js, SQLite, Docker, Gemini and
+Gitleaks. Codex helped execute a loopback HTTP walkthrough with five synthetic
+accounts and a separate Docker-backed Worker. Two Gemini 3.1 Flash-Lite
+responses passed the schema/evidence guards and matched the synthetic
+expectations. The third call timed out with unknown usage. After restart the
+durable ledger kept the unresolved reservation and blocked further dispatches.
+The official sort-merge submissions were Accepted and the local TA review and
+Publish flow passed with semantic results still unsure.
+
+Changed the Worker to record uncertainty before logging a timed-out or
+cancelled dispatch. The new offline regression first reproduced stale
+settlement telemetry. The frozen source passed 171 regular tests and 55 sandbox
+tests, including M1–M9, with zero skips. The official dataset matched all 128
+pinned hashes and the offline runs kept the scorer and labels intact.
+
+Rejected bypassing the unresolved reservation with a separate real evaluation
+process. The earlier full model-on run remains historical. No new full
+model-on metrics, provider request IDs, actual billing, or human label approval
+are claimed.
+
+## 2026-11-29 — Final rubric and documentation review
+
+Tools used were Codex, GitHub CLI, PowerShell, Node.js, SQLite and Docker.
+Reviewed PR #25 against the official PA#3 rubric. Kept the PR's historical
+integration evidence and corrected the current documentation: PA#3 has
+no aggregate evaluation pass mark, the public walkthrough is part of R1,
+and the Sandbox CI run on the submitted tag is required for the highest R2 band.
+
+Reopened the isolated verification ledger read-only. Two completed Gemini 3.1
+Flash-Lite calls account for 765 tokens; the third call has unknown usage and
+still occupies the concurrency slot. Rejected expiring the reservation,
+assigning a guessed usage total or running a separate process to bypass it.
+No new provider calls were made.
+
+Added an offline regression for the trusted recovery path with a fake provider
+receipt. It proves that settlement reopens the provider slot after restart
+while preserving the previously charged tokens, attempt count and audit row.
+The actual timed-out reservation remains uncertain.
+
+Re-ran MODEL_OFF on the frozen checker source and matched all 102 prior
+predictions. The historical full model-on run recorded 39 requests,
+34,807 input tokens and 5,231 output tokens over 47 submissions.
+The projected paid reference for 80 submissions is
+`(34,807 × 0.25 + 5,231 × 1.50) × (80/47) / 1,000,000 ≈ USD 0.02817`.
+The owner-confirmed free-tier estimate is USD 0; actual billing and
+the remaining project quota are unavailable.
+
+Added the setup and walkthrough, the provisional rubric assessment, and the
+release evidence checklist. Public deployment, a deployment recording and tag
+CI remain pending.
+
+Prepared Azure service units, separate backend environment templates, Caddy
+configuration, and a manual workflow that packages the selected Git SHA.
+Validated the systemd units and Caddyfile in local Linux containers.
+Rejected automatic remote activation before the host and staged product
+acceptance have been verified. No Azure resources or settings were changed.
+
+## 2026-11-29 — Three-provider recovery and official model-on evaluation
+
+Tools used were Codex, GitHub CLI, PowerShell, Node.js, SQLite, Docker,
+Gitleaks, Groq and NVIDIA. Changed the semantic chain to Gemini, Groq and
+NVIDIA with a single 30-second deadline. Groq uses the GPT-OSS 120B strict
+JSON response schema and the existing source-evidence validator. NVIDIA
+Nemotron 3 Nano Omni was exercised through the existing adapter.
+
+Observed a terminal HTTP 400 on an official Groq sample. The adapter now
+uses one consistent JSON envelope in the prompt and request schema. The
+successful retest retained the earlier request's unknown-usage token bound.
+Changed NVIDIA metering after comparing the raw provider total with SQLite.
+The earlier adapter counted reasoning twice. A real retest matched
+the provider's 614-token total exactly.
+
+Rejected releasing Gemini's unresolved execution slot, refunding unknown
+usage, and using fallback after schema or evidence rejection. The Groq and
+NVIDIA probes injected only the preceding providers' 503 outcomes. Their
+final responses and durable accounting were real. The Worker also ran with
+Gemini denied by its real durable quota and Groq as the first fallback.
+
+[Run provenance, safe logs and 80-submission cost](runs/pa3-dev-groq/README.md).
+Evaluation used public source only. Official labels and scorer were preserved.
+Groq evaluated all 102 pairs in 39 requests. The scorer reported one
+wrongful verdict, 100% recall and 3.92% unsure. The paid-price reference for
+80 submissions is
+`(48,315 × 0.15 + (6,861 + 3,317) × 0.60) × (80/47) / 1,000,000 ≈ USD 0.02273`.
+The owner-confirmed Free tier estimate is USD 0. Actual billing is unavailable.
+
+## 2026-11-29 — Make Groq the default provider
+
+Tools used were Codex, Git, Node.js, SQLite and Docker. After the official
+Groq-only evaluation, changed the default configuration to Groq GPT-OSS
+120B, Gemini 3.1 Flash-Lite and NVIDIA Nemotron 3 Nano Omni. Updated the
+offline routing tests for the new priority. Kept credentials in the ignored
+environment file and preserved the recorded evaluation and its provenance.
+
+Ran one local product smoke through HTTP, the separate Worker, Docker and
+TA review with the configured provider order. The first and only model
+dispatch was Groq, HTTP 200 in 1,010 ms. The judge returned AC, the TA
+review queue received a violation with exact source evidence, and SQLite
+settled 642 tokens at USD 0. Gemini's retained reservations matched their
+pre-smoke state. The checked-in templates still start with MODEL_OFF.
+
+## 2026-11-29 — Pre-deployment acceptance
+
+Codex reviewed the PA3 point bands against the recorded local and hosted
+evidence. Updated the provisional supported score to 92 and the conditional
+post-deployment target to 99. No human label approval is claimed.
+Reviewed the vector/destructor wrongful prediction as a model interpretation
+error and retained the original run. Rejected tuning rules to its ID.
+
+The intermittent product MLE failure lacks sufficient retained OOM/cgroup
+details to establish a cause. Added persisted attempt diagnostics to future
+failures and retained the MLE assertion and sandbox limits. Prepared the
+five-minute deployment recording script and release conditions.
+
+## 2026-11-28 - Final PA#3 integration audit
+
+**Owner:** Nguyen Phuc Hau - 23120252
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Audit the merged PA#3 integration before release, reconcile stale
+status documents with implementation and recorded evidence, and identify
+release blockers without changing production behavior or evaluation data.
+
+**Changed:** Added an evidence-based integration audit and updated PA#3 status,
+self-assessment, README and handoff wording. The documentation now records that
+migration 002, durable cleanup/reconciliation, quota reservations and trusted
+redaction are integrated; it distinguishes a failing offline evaluator from
+unverified PA#3 rubric applicability.
+
+**Rejected:** Claiming a public deployment, release tag, final archive audit,
+post-merge Docker run, evaluator pass, approved production provider setup, or a
+full PA#3 score. No source, test assertion, official dataset, label, evaluator
+or CI configuration was changed.
+
+**Validation:** On integration SHA `08cac125b0d7271ae7511616eb9bb8995e9a5db4`,
+Node.js 24.11.0 `npm ci`, lint, format check, strict typecheck and the 163-test
+suite passed with zero failures or skips. Focused PA2 (26), G1/G4 (11), G5 (19)
+and persistence/recovery (36) suites passed. Docker CLI was present but its local
+daemon was unavailable. After the audit run, GitHub push workflows passed
+Quality and Sandbox directly on this merged SHA; no release-tag CI is claimed.
+No commit, push or merge was performed.
+
+## 2026-11-28 - Correct final-audit scope
+
+**Owner:** Nguyen Phuc Hau - 23120252
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Correct the final integration audit so it reports PA#3
+implementation evidence without treating deployment, release packaging or PA4
+evaluator thresholds as PA#3 blockers without an authoritative requirement.
+
+**Changed:** Reclassified R1--R6 as `NOT VERIFIED` against the unavailable
+original PA#3 rubric while retaining their passing implementation/test evidence;
+R7/R8 remain local evidence with rubric status not verified. Moved deployment,
+tag, ZIP, secret-scan and live-walkthrough work to a packaging handoff for Công.
+
+**Kept:** 163/163 full tests, focused PA2/G1/G5/persistence results, direct
+Quality and Sandbox success on `08cac125`, and the recorded evaluator result of
+40 pass, 15 violation, 47 unsure, 40.5% recall, zero wrongful deductions and
+exit 1.
+
+**Rejected:** Claiming evaluator thresholds are PA#3 requirements, treating a
+missing public deployment as an implementation defect, or changing source,
+tests, evaluator data, labels, predictions or CI.
+
+**Validation:** After this scope correction, `npm run lint`, `npm run format:check`,
+`npm run typecheck`, `npm test` and `git diff --check` all exited 0. The full
+suite passed 163 tests with zero failures or skips. No commit, push or merge was
+performed.
+
+## PA#3 public deployment and frontend release
+
+- **Codex — Kept:** Azure systemd deployment, hashed synthetic bearer authentication,
+  Caddy HTTPS, and an automated walkthrough against the real public API.
+- **ChatGPT — Kept:** E2E debugging and frontend integration guidance.
+  **Claude — Kept:** React and TypeScript UI for the existing product endpoints.
+- **Changed:** Công updated the polling loop to wait for constraint results after
+  a judge verdict appears. The first attempt checked reviews too early. The
+  recovered submission persisted once, and a subsequent run passed the full
+  workflow against a fresh lab. Release CI checks the frontend separately.
+- **Rejected:** Seeding completed verdicts or exposing model evidence to students
+  to simplify the walkthrough. The public run created a lab and judged all
+  three submissions through the Worker.
+
+The committed Groq-only run used `openai/gpt-oss-120b` and 39 real calls for
+47 submissions. At published Developer rates used for the estimate,
+`(48,315 × 0.15 + (6,861 + 3,317) × 0.60) × (80/47) / 1,000,000`
+is about USD 0.02273 per 80 submissions. Free-tier estimated cost is USD 0.
+Actual billing was not independently verified.
+
+- **Changed in release verification:** Hosted CI reproduced a runtime OOM
+  reported as RE. The judge supervisor now reads the container cgroup OOM
+  counter after the student process exits. A normal student exit cannot
+  stand in for the reserved OOM status. The cancellation and crash tests
+  still wait for the real student process before triggering their checks.

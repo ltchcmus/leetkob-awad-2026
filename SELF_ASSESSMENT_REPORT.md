@@ -1,4 +1,36 @@
-# PA2 self-assessment — LeeTKOB
+# LeeTKOB — PA#3 self-assessment
+
+Current evidenced self-assessment is **95/100**, pending team confirmation.
+The projected target after deployment and release verification is **99/100**.
+These are team claims before the rubric's honesty or late-work adjustments.
+
+| Requirement                     | Maximum points | Supported points | Evidence                                                                                                                                                                                                         | Remaining requirements                                                                                                        |
+| ------------------------------- | -------------: | ---------------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| R1 Public end-to-end flow       |             15 |               15 | [Public HTTPS walkthrough](runs/pa3-public-e2e/report.json), five accounts, official fixtures, TA review, replay and cross-class denial                                                                          | Attach the recording                                                                                                          |
+| R2 Queue and sandbox            |             20 |               16 | [Azure 55/55](runs/pa3-public-e2e/sandbox-host.txt), [stop/restart and one verdict set](runs/pa3-public-e2e/persistence.json)                                                                                    | Sandbox M1–M9 must pass on submitted tag                                                                                      |
+| R3 Hard rules first             |             15 |               15 | [Offline 55/55 ban-list pairs, zero wrongful](runs/pa3-dev-groq/model-off-score.json), routing/trap tests and zero model calls for terminal hard rules                                                           | Reproduce on tagged submission                                                                                                |
+| R4 Real semantic model          |             20 |               19 | [39 real requests, 102 predictions, IDs, tokens, latency, cost](runs/pa3-dev-groq/README.md), [privacy guards](test/model-guards.test.ts), [80-submission arithmetic](README.md#checker-and-official-evaluation) | Public Groq confirmed; logs omit raw prompts for privacy, sanitization verified offline; one model reasoning error documented |
+| R5 Limits and TA review         |             10 |               10 | [Fake schema/timeout guards](test/model-guards.test.ts), TA-only evidence and Publish refusal, [FAQ-08–12](PA3.md#architecture)                                                                                  | Covered by the public walkthrough                                                                                             |
+| R6 Checker and first evaluation |             10 |               10 | [MODEL_OFF image, 128-file integrity and committed real eval](runs/pa3-dev-groq/README.md), ten separate labelled/tagged own cases                                                                               | Human ACK requested separately; PA3 accepts scorer exit 0 or 1                                                                |
+| R7 Test-first history           |              5 |                5 | Sandbox ca5690b, model guards 6aeef25, preserved history in PR #26                                                                                                                                               | Final tagged history verification                                                                                             |
+| R8 AI log                       |              5 |                5 | [Actual tools, changed and rejected decisions](AI-LOG.md) across all three contributors                                                                                                                          | Final submission check                                                                                                        |
+| **Total**                       |        **100** |           **95** | Public walkthrough and hosted baseline evidence                                                                                                                                                                  | Target 99 after R2 tag verification                                                                                           |
+
+The 99-point target allocates R1 15, R2 20, R3 15, R4 19, R5 10,
+R6 10, R7 5 and R8 5. R4's reserved point is a planning judgment, not a
+rubric rule that automatically deducts one point for a semantic mistake.
+PA3 has no aggregate evaluation pass mark. Final marks require grader judgment.
+The 95 estimate includes the verified public HTTPS walkthrough and retains the pre-tag R2 claim.
+
+## What we did not manage
+
+- Official Groq MODEL_ON reported one wrongful prediction, 100% recall and
+  3.92% unsure. It meets the PA#4 recall/unsure thresholds and misses the
+  zero-wrongful criterion. PA#3 has no aggregate pass mark.
+- The recording link, tag CI and final archive validation are pending.
+- The ten own labels await human review. No label was changed for scoring.
+
+## Historical PA#2 self-assessment
 
 - **Course:** CSC13114, Advanced Web Application Development, 2026–2027.
 - **Checkpoint:** PA#2 harness and quality gate.

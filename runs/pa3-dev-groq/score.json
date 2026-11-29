@@ -1,0 +1,19 @@
+{
+  "pairs": 102,
+  "passLabels": 65,
+  "violationLabels": 37,
+  "wrongful": 1,
+  "caught": 37,
+  "recall": 1,
+  "unsure": 4,
+  "unsureRate": 0.0392156862745098,
+  "missing": 0,
+  "thresholds": {
+    "maxWrongful": 0,
+    "minRecall": 0.9,
+    "maxUnsure": 0.2
+  },
+  "pass": false,
+  "wrongfulPairs": ["dynamic-array/s04 C3"],
+  "missedPairs": []
+}

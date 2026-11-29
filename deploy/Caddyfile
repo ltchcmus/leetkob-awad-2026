@@ -1,0 +1,20 @@
+{$LEETKOB_DOMAIN} {
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Cache-Control no-store
+		Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; form-action 'self'"
+	}
+	handle /v1/* {
+		request_body {
+			max_size 600KB
+		}
+		reverse_proxy 127.0.0.1:3000
+	}
+	handle {
+		root * /opt/leetkob/www
+		@version path /version
+		rewrite @version /version.json
+		file_server
+	}
+}

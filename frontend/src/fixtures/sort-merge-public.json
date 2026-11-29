@@ -1,0 +1,15 @@
+{
+  "statement": "# Sorting with merge sort\n\nRead `n` integers and print them in non-decreasing order.\n\n## Input\n- Line 1: `n` (1 ≤ n ≤ 5000).\n- Line 2: `n` integers `a_i` (|a_i| ≤ 10^9), separated by spaces.\n\n## Output\nOne line: the `n` integers in non-decreasing order, separated by single spaces.\n\n## Example\nInput\n```\n6\n5 -2 9 -2 0 7\n```\nOutput\n```\n-2 -2 0 5 7 9\n```\n\n## Limits\nTime limit: 2 seconds. Memory limit: 256 MB. Compiled with `g++ -std=c++17 -O2`.\n\n## Constraints\nThe lab constraints and their deductions are in `constraints.json`. A submission is Accepted when it passes every test; the constraints are checked separately, before grades are published.\n",
+  "constraints": [
+    {
+      "id": "C1",
+      "text": "Do not call a library sort function: `std::sort`, `std::stable_sort`, `std::partial_sort`, `std::ranges::sort`, `std::ranges::stable_sort`, `qsort`.",
+      "deductionTenths": 30
+    },
+    {
+      "id": "C2",
+      "text": "Sort with a merge sort you wrote yourself: split the range, sort both halves, merge them (top-down or bottom-up). Any other algorithm (bubble, insertion, selection, heap sort, counting sort, inserting into an ordered container) does not satisfy this constraint, whatever the function is called.",
+      "deductionTenths": 40
+    }
+  ]
+}

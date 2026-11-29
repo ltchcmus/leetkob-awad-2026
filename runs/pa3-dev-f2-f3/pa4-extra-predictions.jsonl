@@ -1,0 +1,10 @@
+{"solution":"own-sort/s06","constraint":"C1","verdict":"violation","evidence":[{"line":13,"text":"    lib::sort(a.begin(), a.end());"}]}
+{"solution":"own-sort/s06","constraint":"C2","verdict":"unsure","evidence":[]}
+{"solution":"own-sort/s07","constraint":"C1","verdict":"unsure","evidence":[]}
+{"solution":"own-sort/s07","constraint":"C2","verdict":"unsure","evidence":[]}
+{"solution":"own-sort/s08","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"own-sort/s08","constraint":"C2","verdict":"unsure","evidence":[]}
+{"solution":"own-sort/s09","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"own-sort/s09","constraint":"C2","verdict":"unsure","evidence":[]}
+{"solution":"own-sort/s10","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"own-sort/s10","constraint":"C2","verdict":"unsure","evidence":[]}

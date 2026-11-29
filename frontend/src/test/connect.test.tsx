@@ -1,0 +1,73 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../App';
+
+const TOKEN = 'S'.repeat(48);
+
+function mockFetch(status: number) {
+  const fn = vi.fn(async () =>
+    status === 401
+      ? new Response(
+          JSON.stringify({
+            type: 'https://leetkob.example/problems/authentication-required',
+            title: 'a',
+            status: 401,
+          }),
+          { status: 401 },
+        )
+      : new Response(
+          JSON.stringify({
+            type: 'https://leetkob.example/problems/not-found',
+            title: 'n',
+            status: 404,
+          }),
+          {
+            status,
+          },
+        ),
+  );
+  vi.stubGlobal('fetch', fn);
+  return fn;
+}
+
+describe('connect screen', () => {
+  beforeEach(() => {
+    window.location.hash = '';
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('shows the real 401 and drops the token', async () => {
+    const fetchFn = mockFetch(401);
+    render(<App />);
+    fireEvent.change(screen.getByLabelText('Bearer token'), { target: { value: TOKEN } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mở workspace' }));
+    await screen.findByText(/Server từ chối token \(401/);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Ngắt kết nối')).toBeNull();
+    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
+    expect(document.body.innerHTML).not.toContain(TOKEN);
+  });
+
+  it('accepts a token on 404 probe without claiming role verification, and stores nothing', async () => {
+    mockFetch(404);
+    render(<App />);
+    fireEvent.change(screen.getByLabelText('Bearer token'), { target: { value: TOKEN } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mở workspace' }));
+    await waitFor(() =>
+      expect(screen.getAllByText(/Token được server chấp nhận/).length).toBeGreaterThan(0),
+    );
+    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
+    expect(window.location.hash).not.toContain(TOKEN);
+    expect(document.body.innerHTML).not.toContain(TOKEN);
+    expect(screen.getByText(/Workspace: Trợ giảng \(tự chọn\)/)).toBeTruthy();
+    // switching account clears role-specific data and the session
+    fireEvent.click(screen.getByRole('button', { name: 'Ngắt kết nối' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Ngắt kết nối' })).toBeNull());
+  });
+});

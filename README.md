@@ -1,8 +1,89 @@
-# LeeTKOB — PA#2
+# LeeTKOB — PA#3 prototype
 
 **CSC13114 — Advanced Web Application Development (2026–2027)**
 
-## Team Members
+LeeTKOB helps TAs review C++ lab submissions before publishing marks. The API
+stores submissions and jobs in SQLite. A separate Worker judges code in Docker
+and sends Accepted submissions to hard rules and semantic review. The model
+returns verdicts and evidence. The TA configures deductions and reviews
+verdicts before Publish.
+
+- [Setup, official walkthrough and release evidence](PA3.md)
+- [Rubric self-assessment](SELF_ASSESSMENT_REPORT.md)
+- [Frozen official evaluation and telemetry](runs/pa3-dev-groq/README.md)
+- [Engineering decisions and AI use](AI-LOG.md)
+
+## Public PA#3 deployment
+
+Open the [React UI](https://lethanhcong.click/ui/) or [API console](https://lethanhcong.click/).
+The [PA#3 walkthrough](PA3.md#public-walkthrough) provides synthetic accounts,
+setup and expected results. The API and Worker run separately and share a
+persistent SQLite database. Docker compiles and runs student C++ in isolation.
+
+From the repository root:
+
+```sh
+npm ci --prefix frontend
+npm --prefix frontend run typecheck
+npm --prefix frontend run lint
+npm --prefix frontend test
+npm --prefix frontend run build
+```
+
+Serve `frontend/dist/` at `/ui/` under the same HTTPS origin as the API.
+For local UI development use `npm --prefix frontend run dev`.
+See [deployment verification and known limits](runs/pa3-public-e2e/README.md).
+
+## PA#3 setup and checks
+
+Use Node.js 24.11.0. The automated quality suite requires no provider key.
+Use a Linux Docker engine for the separate sandbox and product walkthrough.
+
+```powershell
+npm ci
+npm run lint
+npm run format:check
+npm run typecheck
+npm test
+```
+
+[Start the API and Worker and run the five-account walkthrough](PA3.md#local-setup-and-official-walkthrough).
+Both processes use the same explicit SQLite path. [.env.example](.env.example)
+lists settings. The entrypoints read their process environment.
+
+## Checker and official evaluation
+
+```powershell
+New-Item -ItemType Directory -Force output | Out-Null
+node test/eval-cases/verify-official.ts datasets/official-dev
+$env:MODEL_OFF = '1'
+node src/checker/cli.ts --data datasets/official-dev --predictions output/pa3-predictions.jsonl
+node datasets/official-dev/eval.mjs --data datasets/official-dev --predictions output/pa3-predictions.jsonl
+docker build --provenance=false -f Dockerfile.checker -t leetkob-checker:pa3-local .
+```
+
+The CLI reads statements, constraint definitions and source. The scorer reads
+labels after predictions are generated. PA#3 accepts offline scorer exit 0 or 1.
+The aggregate thresholds apply in PA#4. [Docker reproduction](PA3.md#checker-and-evaluation)
+
+The default semantic router uses Groq GPT-OSS 120B first, Gemini 3.1 Flash-Lite
+second and NVIDIA Nemotron 3 Nano Omni third when each is eligible. All
+attempts share one 30-second deadline and the worker reserves quota in SQLite
+before provider dispatch. [Provider profile and eligibility](src/ai/README.md)
+
+The official run used a fixed Groq-only profile. It evaluated 102 pairs in 39 calls for 47
+submissions. It measured 48,315 input, 6,861 visible output and 3,317
+reasoning tokens. Scaling by 80/47 gives about 67 calls, 82,238 input,
+11,678 visible output and 5,646 reasoning tokens. At published developer
+rates the projected cost is
+`(48,315 × 0.15 + (6,861 + 3,317) × 0.60) × (80/47) / 1,000,000 ≈ USD 0.02273`.
+Estimated cost on the owner-confirmed Free tier is USD 0. Actual billing
+was unavailable. [Groq run](runs/pa3-dev-groq/README.md) ·
+[Published rates](https://console.groq.com/docs/models)
+
+## PA#2 historical contract and release record
+
+### Team Members
 
 | Member            | Student ID | Responsibilities                                                  |
 | ----------------- | ---------- | ----------------------------------------------------------------- |

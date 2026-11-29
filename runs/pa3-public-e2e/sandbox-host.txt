@@ -1,0 +1,11 @@
+leetkob-judge@sha256:595a387818619d5a7c98f7bba132da7b0ed83ac1e4a60ea294025d7d494ef890
+✔ sandbox M9-runtime: m9-runtime.cpp (1972.168012ms)
+✔ sandbox M9-compile: m9-compile.cpp (1936.357941ms)
+ℹ tests 55
+ℹ suites 0
+ℹ pass 55
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 173598.849373

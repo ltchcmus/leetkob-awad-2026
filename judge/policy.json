@@ -1,0 +1,20 @@
+{
+  "version": "sandbox-v1",
+  "compilerProfile": "cpp17-o2",
+  "cpuQuota": 1,
+  "compile": {
+    "cpuTimeMs": 5000,
+    "wallTimeMs": 10000,
+    "memoryBytes": 536870912,
+    "pids": 32,
+    "outputBytes": 8192
+  },
+  "run": {
+    "cpuTimeMs": 5000,
+    "wallTimeMs": 15000,
+    "memoryBytes": 536870912,
+    "pids": 16,
+    "outputBytes": 1048576
+  },
+  "workBytes": 33554432
+}
