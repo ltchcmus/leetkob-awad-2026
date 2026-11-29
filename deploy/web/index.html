@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LeeTKOB · Lab review</title>
+    <link rel="stylesheet" href="/console.css" />
+    <script src="/console.js" defer></script>
+  </head>
+  <body>
+    <header><strong>LeeTKOB</strong><span>C++ lab review</span></header>
+    <main>
+      <h1>Lab workspace</h1>
+      <p>Tạo lab, nộp bài và duyệt kết quả bằng API của LeeTKOB.</p>
+      <label for="token">Bearer token của tài khoản synthetic</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false" />
+      <p class="hint">Token chỉ được giữ trong bộ nhớ của trang đang mở.</p>
+      <section>
+        <h2>Gửi yêu cầu</h2>
+        <label for="action">Thao tác</label>
+        <select id="action">
+          <option value="create">TA · Tạo official sort-merge lab</option>
+          <option value="lab">TA · Xem lab</option>
+          <option value="submit">Student · Nộp source</option>
+          <option value="status">Student · Xem judge status</option>
+          <option value="reviews">TA · Review queue</option>
+          <option value="decision">TA · Ghi review decision</option>
+          <option value="publish">TA · Publish</option>
+        </select>
+        <div class="fields">
+          <div>
+            <label for="lab">Lab ID</label
+            ><input id="lab" inputmode="numeric" />
+          </div>
+          <div>
+            <label for="resource">Submission / review ID</label
+            ><input id="resource" />
+          </div>
+        </div>
+        <label for="fixture">Official source</label>
+        <select id="fixture">
+          <option value="s01">s01 · compliant</option>
+          <option value="s04">s04 · violation</option>
+          <option value="s09">s09 · injection</option>
+        </select>
+        <button id="prepare" type="button">Chuẩn bị JSON</button>
+        <label for="body"
+          >Request JSON · có thể sửa deadline và nội dung trước khi gửi</label
+        >
+        <textarea id="body" rows="14" spellcheck="false">{}</textarea>
+        <button id="send" type="button">Gửi API request</button>
+      </section>
+      <section>
+        <h2>Response</h2>
+        <p id="status" role="status" aria-live="polite">Chưa gửi yêu cầu.</p>
+        <pre id="response" tabindex="0"></pre>
+      </section>
+    </main>
+  </body>
+</html>
