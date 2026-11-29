@@ -39,7 +39,7 @@ async function boundedCall(
   request: ModelRequest,
   signal: AbortSignal,
   abortReason: () => FailureReason,
-  release: () => void,
+  release: (measuredTokens?: number) => void,
 ): Promise<ProviderResult> {
   let stop: () => void = () => {};
   const aborted = new Promise<ProviderResult>((resolve) => {
@@ -54,7 +54,18 @@ async function boundedCall(
     // Keep the concurrency reservation until an abort-ignoring transport actually settles.
     const pending = (async () => provider.generate(request, signal))()
       .catch((): ProviderResult => ({ kind: "failure", reason: "rejected" }))
-      .finally(release);
+      .then((result) => {
+        const { inputTokens, outputTokens, reasoningTokens } =
+          result.usage ?? {};
+        release(
+          provider.id === "groq" &&
+            inputTokens !== undefined &&
+            outputTokens !== undefined
+            ? inputTokens + outputTokens + (reasoningTokens ?? 0)
+            : undefined,
+        );
+        return result;
+      });
     const result = await Promise.race([aborted, pending]);
     return signal.aborted ? { kind: "failure", reason: abortReason() } : result;
   } finally {
@@ -80,7 +91,7 @@ export class ModelRouter {
     };
     this.write = write;
     this.budget = new LabBudget(options.maxLabCalls, options.maxLabTokens);
-    this.slots = providers.slice(0, 2).map((provider) => ({
+    this.slots = providers.slice(0, 3).map((provider) => ({
       provider,
       limiter: new RateLimiter(provider.quota),
       breaker: new CircuitBreaker(),
@@ -203,7 +214,15 @@ export class ModelRouter {
         abortReason,
         release,
       );
-      breaker.settle(result, Date.now());
+      const deniedBeforeDispatch =
+        result.kind === "failure" &&
+        (result.reason === "quota" || result.reason === "budget");
+      if (deniedBeforeDispatch) {
+        this.budget.release(labId, tokens);
+        breaker.defer();
+      } else {
+        breaker.settle(result, Date.now());
+      }
       const validation =
         result.kind === "success"
           ? validateModel(
@@ -217,16 +236,10 @@ export class ModelRouter {
         "reason" in validation
           ? { ...result, kind: "failure" as const, reason: validation.reason }
           : result;
-      record(
-        provider,
-        logged,
-        attempt,
-        start,
-        logged.kind !== "failure" || logged.reason !== "budget",
-      );
+      record(provider, logged, attempt, start, !deniedBeforeDispatch);
       if ("results" in validation) return validation.results;
       outcome = validation.reason;
-      if (!canFallback(outcome)) break;
+      if (outcome !== "quota" && !canFallback(outcome)) break;
       // The failing provider is never retried in this evaluation. Its breaker honors Retry-After.
     }
     return reject(outcome);

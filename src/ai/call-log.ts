@@ -13,7 +13,7 @@ export function callLog(
   const safe = (value: string) =>
     /^[a-z0-9._:/-]{1,180}$/iu.test(value) &&
     !secrets.some((secret) => secret && value.includes(secret)) &&
-    !/^(?:AIza|nvapi-|gh[pousr]_|sk-)/u.test(value);
+    !/^(?:AIza|gsk_|nvapi-|gh[pousr]_|sk-)/u.test(value);
   const id = result.providerRequestId;
   const responseId = result.providerResponseId;
   const { httpStatus, modelActual } = result;

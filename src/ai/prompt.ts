@@ -37,7 +37,7 @@ export function makePrompt(input: SemanticInput, secrets: readonly string[]) {
     values.some(
       (value) =>
         secrets.some((secret) => secret.length > 0 && value.includes(secret)) ||
-        /(?:AIza[\w-]{30,}|nvapi-[\w-]{12,}|gh[pousr]_[\w-]{20,}|sk-[\w-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/u.test(
+        /(?:AIza[\w-]{30,}|gsk_[\w-]{20,}|nvapi-[\w-]{12,}|gh[pousr]_[\w-]{20,}|sk-[\w-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/u.test(
           value,
         ),
     )

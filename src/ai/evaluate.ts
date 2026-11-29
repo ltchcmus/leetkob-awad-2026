@@ -34,6 +34,7 @@ if (existsSync(predictions)) {
   }
 }
 let quota = false;
+let uncertainTransport = false;
 let current = "";
 const router = loadModelRouter(process.env, {
   write(entry) {
@@ -46,6 +47,12 @@ const router = loadModelRouter(process.env, {
       }) + "\n",
     );
     if (entry.outcome === "rate_limit") quota = true;
+    if (
+      entry.provider === "groq" &&
+      entry.dispatched &&
+      ["timeout", "cancelled", "connection"].includes(entry.outcome)
+    )
+      uncertainTransport = true;
   },
 });
 let processed = 0;
@@ -55,10 +62,21 @@ for (const input of inputs) {
   );
   if (!pending.length) continue;
   current = input.solution;
-  const result = await checkSubmission(
-    { ...input, constraints: pending },
-    router,
-  );
+  const submission = { ...input, constraints: pending };
+  let result = await checkSubmission(submission, router);
+  // A single-provider Groq evaluation can wait for its local rolling window.
+  // A provider 429 or any dispatched failure still stops or fails closed.
+  if (
+    process.env.LLM_PRIMARY === "groq" &&
+    !process.env.LLM_FALLBACK &&
+    !process.env.LLM_FALLBACK_2 &&
+    !quota &&
+    !uncertainTransport &&
+    result.evaluations.some((row) => row.reason === "quota")
+  ) {
+    await new Promise((resolve) => setTimeout(resolve, 61_000));
+    result = await checkSubmission(submission, router);
+  }
   const blocked = result.evaluations.some(
     (row) =>
       row.reason === "quota" ||
@@ -78,12 +96,17 @@ for (const input of inputs) {
     );
   }
   processed++;
+  if (uncertainTransport) break;
   await new Promise((resolve) => setTimeout(resolve, 6500));
 }
 writeFileSync(
   join(output, "progress.json"),
   JSON.stringify(
-    { processedThisProcess: processed, quotaStopped: quota },
+    {
+      processedThisProcess: processed,
+      quotaStopped: quota,
+      uncertainTransport,
+    },
     null,
     2,
   ) + "\n",

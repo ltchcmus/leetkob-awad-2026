@@ -22,7 +22,13 @@ export function withDurableQuota(
             Buffer.byteLength(request.prompt) + 64 + request.maxOutputTokens,
           now: Date.now(),
         });
-        if (!reservation.allowed || !reservation.dispatchAllowed)
+        if (!reservation.allowed)
+          return {
+            kind: "failure",
+            reason:
+              reservation.reason === "provider_quota" ? "quota" : "budget",
+          };
+        if (!reservation.dispatchAllowed)
           return { kind: "failure", reason: "budget" };
         try {
           if (signal.aborted) {
@@ -78,13 +84,14 @@ export function withDurableQuota(
           const requestId = result.providerRequestId;
           const secrets = [
             process.env.GEMINI_API_KEY,
+            process.env.GROQ_API_KEY,
             process.env.NVIDIA_API_KEY,
           ].filter((value): value is string => Boolean(value));
           const safe = (value: string) =>
             value.length <= 200 &&
             /^[\w./:-]+$/.test(value) &&
             !secrets.some((secret) => value.includes(secret)) &&
-            !/(?:AIza|nvapi-|gh[pousr]_|sk-)/.test(value);
+            !/(?:AIza|gsk_|nvapi-|gh[pousr]_|sk-)/.test(value);
           const responseId = result.providerResponseId;
           const safeRequest = requestId && safe(requestId) ? requestId : null;
           const safeResponse =

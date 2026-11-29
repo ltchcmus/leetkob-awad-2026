@@ -10,7 +10,10 @@ export class RateLimiter {
   }
   private readonly quota: Quota;
 
-  reserve(tokens: number, now: number): (() => void) | undefined {
+  reserve(
+    tokens: number,
+    now: number,
+  ): ((measuredTokens?: number) => void) | undefined {
     this.minute = this.minute.filter((entry) => now - entry.at < 60_000);
     this.day = this.day.filter((at) => now - at < 86_400_000);
     if (
@@ -21,10 +24,12 @@ export class RateLimiter {
         this.quota.tokensPerMinute
     )
       return;
-    this.minute.push({ at: now, tokens });
+    const entry = { at: now, tokens };
+    this.minute.push(entry);
     if (this.quota.requestsPerDay !== undefined) this.day.push(now);
     this.active++;
-    return () => {
+    return (measuredTokens) => {
+      if (measuredTokens !== undefined) entry.tokens = measuredTokens;
       this.active--;
     };
   }
