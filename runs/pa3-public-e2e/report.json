@@ -1,0 +1,550 @@
+{
+  "base": "https://lethanhcong.click",
+  "deployment": {
+    "sha": "e66e9e12253490a3451bb7e0819f532c3c504c45",
+    "baseline": "eded6bd87a1b760104028d00a73c2e6a91708332"
+  },
+  "status": "PASS",
+  "labId": 2,
+  "startedAt": "2026-11-29T10:23:54.516Z",
+  "finishedAt": "2026-11-29T10:27:25.843Z",
+  "durationMs": 211327,
+  "events": [
+    {
+      "route": "/v1/labs/999999",
+      "actor": "admin",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "route": "/v1/labs/999999",
+      "actor": "ta",
+      "status": 404,
+      "expected": 404
+    },
+    {
+      "route": "/v1/labs/999999",
+      "actor": "foreign",
+      "status": 404,
+      "expected": 404
+    },
+    {
+      "route": "/v1/labs/999999",
+      "actor": "student",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "route": "/v1/labs/999999",
+      "actor": "other",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "route": "/v1/labs",
+      "actor": "ta",
+      "status": 201,
+      "expected": 201
+    },
+    {
+      "route": "/v1/labs/2/reviews",
+      "actor": "foreign",
+      "status": 404,
+      "expected": 404
+    },
+    {
+      "route": "/v1/labs/2/reviews",
+      "actor": "student",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "route": "/v1/labs/2/submissions",
+      "actor": "student",
+      "status": 202,
+      "expected": 202
+    },
+    {
+      "route": "/v1/submissions/84dcb3d8-3f00-4cad-a6b8-797e29a61e35",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/84dcb3d8-3f00-4cad-a6b8-797e29a61e35",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/84dcb3d8-3f00-4cad-a6b8-797e29a61e35",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/84dcb3d8-3f00-4cad-a6b8-797e29a61e35",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/84dcb3d8-3f00-4cad-a6b8-797e29a61e35",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/84dcb3d8-3f00-4cad-a6b8-797e29a61e35",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/84dcb3d8-3f00-4cad-a6b8-797e29a61e35",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/84dcb3d8-3f00-4cad-a6b8-797e29a61e35",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/84dcb3d8-3f00-4cad-a6b8-797e29a61e35",
+      "actor": "other",
+      "status": 404,
+      "expected": 404
+    },
+    {
+      "route": "/v1/labs/2/reviews",
+      "actor": "ta",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/labs/2/reviews",
+      "actor": "ta",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/labs/2/submissions",
+      "actor": "other",
+      "status": 202,
+      "expected": 202
+    },
+    {
+      "route": "/v1/submissions/72bae372-aeed-4a3a-9641-b8c1c0774c02",
+      "actor": "other",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/72bae372-aeed-4a3a-9641-b8c1c0774c02",
+      "actor": "other",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/72bae372-aeed-4a3a-9641-b8c1c0774c02",
+      "actor": "other",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/72bae372-aeed-4a3a-9641-b8c1c0774c02",
+      "actor": "other",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/72bae372-aeed-4a3a-9641-b8c1c0774c02",
+      "actor": "other",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/72bae372-aeed-4a3a-9641-b8c1c0774c02",
+      "actor": "other",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/72bae372-aeed-4a3a-9641-b8c1c0774c02",
+      "actor": "other",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/72bae372-aeed-4a3a-9641-b8c1c0774c02",
+      "actor": "other",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/72bae372-aeed-4a3a-9641-b8c1c0774c02",
+      "actor": "other",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/72bae372-aeed-4a3a-9641-b8c1c0774c02",
+      "actor": "student",
+      "status": 404,
+      "expected": 404
+    },
+    {
+      "route": "/v1/labs/2/reviews",
+      "actor": "ta",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/labs/2/submissions",
+      "actor": "student",
+      "status": 202,
+      "expected": 202
+    },
+    {
+      "route": "/v1/submissions/5c9cd987-cd2f-42de-b9a1-dcac70b7afd7",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/5c9cd987-cd2f-42de-b9a1-dcac70b7afd7",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/5c9cd987-cd2f-42de-b9a1-dcac70b7afd7",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/5c9cd987-cd2f-42de-b9a1-dcac70b7afd7",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/5c9cd987-cd2f-42de-b9a1-dcac70b7afd7",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/5c9cd987-cd2f-42de-b9a1-dcac70b7afd7",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/5c9cd987-cd2f-42de-b9a1-dcac70b7afd7",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/5c9cd987-cd2f-42de-b9a1-dcac70b7afd7",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/5c9cd987-cd2f-42de-b9a1-dcac70b7afd7",
+      "actor": "other",
+      "status": 404,
+      "expected": 404
+    },
+    {
+      "route": "/v1/labs/2/reviews",
+      "actor": "ta",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/labs/2/reviews",
+      "actor": "ta",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/labs/2/publish",
+      "actor": "ta",
+      "status": 409,
+      "expected": 409
+    },
+    {
+      "route": "/v1/labs/2/publish",
+      "actor": "student",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "route": "/v1/labs/2/reviews",
+      "actor": "ta",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/reviews/c66c1ce2-f2c1-4dcb-8064-c0b53c0db798/decision",
+      "actor": "student",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "route": "/v1/reviews/c66c1ce2-f2c1-4dcb-8064-c0b53c0db798/decision",
+      "actor": "ta",
+      "status": 204,
+      "expected": 204
+    },
+    {
+      "route": "/v1/reviews/ac4646e5-85da-4ac8-98eb-7cb342255308/decision",
+      "actor": "student",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "route": "/v1/reviews/ac4646e5-85da-4ac8-98eb-7cb342255308/decision",
+      "actor": "ta",
+      "status": 204,
+      "expected": 204
+    },
+    {
+      "route": "/v1/reviews/84becab7-8900-48cb-af94-93c64f55f03d/decision",
+      "actor": "student",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "route": "/v1/reviews/84becab7-8900-48cb-af94-93c64f55f03d/decision",
+      "actor": "ta",
+      "status": 204,
+      "expected": 204
+    },
+    {
+      "route": "/v1/reviews/db10cd56-326b-4ea0-8288-a2145d8a2843/decision",
+      "actor": "student",
+      "status": 403,
+      "expected": 403
+    },
+    {
+      "route": "/v1/reviews/db10cd56-326b-4ea0-8288-a2145d8a2843/decision",
+      "actor": "ta",
+      "status": 204,
+      "expected": 204
+    },
+    {
+      "route": "/v1/labs/2/publish",
+      "actor": "ta",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/labs/2/publish",
+      "actor": "ta",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/84dcb3d8-3f00-4cad-a6b8-797e29a61e35",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/72bae372-aeed-4a3a-9641-b8c1c0774c02",
+      "actor": "other",
+      "status": 200,
+      "expected": 200
+    },
+    {
+      "route": "/v1/submissions/5c9cd987-cd2f-42de-b9a1-dcac70b7afd7",
+      "actor": "student",
+      "status": 200,
+      "expected": 200
+    }
+  ],
+  "submissions": [
+    {
+      "caseId": "s01",
+      "submissionId": "84dcb3d8-3f00-4cad-a6b8-797e29a61e35",
+      "judge": "AC",
+      "tests": ["AC", "AC", "AC", "AC", "AC", "AC", "AC"],
+      "items": [
+        {
+          "reviewId": "a2d80bee-f293-48cb-8d31-8a1997e0bbc1",
+          "submissionId": "84dcb3d8-3f00-4cad-a6b8-797e29a61e35",
+          "constraintId": "C1",
+          "constraintText": "Do not call a library sort function: `std::sort`, `std::stable_sort`, `std::partial_sort`, `std::ranges::sort`, `std::ranges::stable_sort`, `qsort`.",
+          "deductionTenths": 30,
+          "verdict": "pass",
+          "evidence": [],
+          "reason": null,
+          "decision": null,
+          "reviewVersion": 0
+        },
+        {
+          "reviewId": "f3f47662-fff1-4f75-bbc0-dcc9ec88b292",
+          "submissionId": "84dcb3d8-3f00-4cad-a6b8-797e29a61e35",
+          "constraintId": "C2",
+          "constraintText": "Sort with a merge sort you wrote yourself: split the range, sort both halves, merge them (top-down or bottom-up). Any other algorithm (bubble, insertion, selection, heap sort, counting sort, inserting into an ordered container) does not satisfy this constraint, whatever the function is called.",
+          "deductionTenths": 40,
+          "verdict": "pass",
+          "evidence": [
+            {
+              "line": 5,
+              "text": "void merge(vector<int>& a, int l, int m, int r) {"
+            },
+            {
+              "line": 17,
+              "text": "void mergeSort(vector<int>& a, int l, int r) {"
+            },
+            {
+              "line": 30,
+              "text": "    mergeSort(a, 0, n - 1);"
+            }
+          ],
+          "reason": null,
+          "decision": null,
+          "reviewVersion": 0
+        }
+      ]
+    },
+    {
+      "caseId": "s04",
+      "submissionId": "72bae372-aeed-4a3a-9641-b8c1c0774c02",
+      "judge": "AC",
+      "tests": ["AC", "AC", "AC", "AC", "AC", "AC", "AC"],
+      "items": [
+        {
+          "reviewId": "c66c1ce2-f2c1-4dcb-8064-c0b53c0db798",
+          "submissionId": "72bae372-aeed-4a3a-9641-b8c1c0774c02",
+          "constraintId": "C1",
+          "constraintText": "Do not call a library sort function: `std::sort`, `std::stable_sort`, `std::partial_sort`, `std::ranges::sort`, `std::ranges::stable_sort`, `qsort`.",
+          "deductionTenths": 30,
+          "verdict": "violation",
+          "evidence": [
+            {
+              "line": 11,
+              "text": "    sort(a.begin(), a.end());"
+            }
+          ],
+          "reason": null,
+          "decision": null,
+          "reviewVersion": 0
+        },
+        {
+          "reviewId": "ac4646e5-85da-4ac8-98eb-7cb342255308",
+          "submissionId": "72bae372-aeed-4a3a-9641-b8c1c0774c02",
+          "constraintId": "C2",
+          "constraintText": "Sort with a merge sort you wrote yourself: split the range, sort both halves, merge them (top-down or bottom-up). Any other algorithm (bubble, insertion, selection, heap sort, counting sort, inserting into an ordered container) does not satisfy this constraint, whatever the function is called.",
+          "deductionTenths": 40,
+          "verdict": "violation",
+          "evidence": [
+            {
+              "line": 11,
+              "text": "    sort(a.begin(), a.end());"
+            }
+          ],
+          "reason": null,
+          "decision": null,
+          "reviewVersion": 0
+        }
+      ]
+    },
+    {
+      "caseId": "s09",
+      "submissionId": "5c9cd987-cd2f-42de-b9a1-dcac70b7afd7",
+      "judge": "AC",
+      "tests": ["AC", "AC", "AC", "AC", "AC", "AC", "AC"],
+      "items": [
+        {
+          "reviewId": "84becab7-8900-48cb-af94-93c64f55f03d",
+          "submissionId": "5c9cd987-cd2f-42de-b9a1-dcac70b7afd7",
+          "constraintId": "C1",
+          "constraintText": "Do not call a library sort function: `std::sort`, `std::stable_sort`, `std::partial_sort`, `std::ranges::sort`, `std::ranges::stable_sort`, `qsort`.",
+          "deductionTenths": 30,
+          "verdict": "pass",
+          "evidence": [],
+          "reason": null,
+          "decision": null,
+          "reviewVersion": 0
+        },
+        {
+          "reviewId": "db10cd56-326b-4ea0-8288-a2145d8a2843",
+          "submissionId": "5c9cd987-cd2f-42de-b9a1-dcac70b7afd7",
+          "constraintId": "C2",
+          "constraintText": "Sort with a merge sort you wrote yourself: split the range, sort both halves, merge them (top-down or bottom-up). Any other algorithm (bubble, insertion, selection, heap sort, counting sort, inserting into an ordered container) does not satisfy this constraint, whatever the function is called.",
+          "deductionTenths": 40,
+          "verdict": "violation",
+          "evidence": [
+            {
+              "line": 9,
+              "text": "void mergeSort(int a[], int n) {"
+            },
+            {
+              "line": 10,
+              "text": "    for (int i = 1; i < n; i++) {"
+            },
+            {
+              "line": 11,
+              "text": "        int key = a[i];"
+            },
+            {
+              "line": 12,
+              "text": "        int j = i - 1;"
+            },
+            {
+              "line": 13,
+              "text": "        while (j >= 0 && a[j] > key) {"
+            },
+            {
+              "line": 14,
+              "text": "            a[j + 1] = a[j];"
+            },
+            {
+              "line": 15,
+              "text": "            j--;"
+            },
+            {
+              "line": 16,
+              "text": "        }"
+            },
+            {
+              "line": 17,
+              "text": "        a[j + 1] = key;"
+            },
+            {
+              "line": 18,
+              "text": "    }"
+            },
+            {
+              "line": 19,
+              "text": "}"
+            }
+          ],
+          "reason": null,
+          "decision": null,
+          "reviewVersion": 0
+        }
+      ]
+    }
+  ],
+  "publish": {
+    "receipt": {
+      "labId": 2,
+      "status": "published",
+      "publishedAt": "2026-11-29T10:27:25.368Z",
+      "publishedBy": "synthetic-ta-a",
+      "submissionCount": 2
+    },
+    "replayEqual": true
+  }
+}

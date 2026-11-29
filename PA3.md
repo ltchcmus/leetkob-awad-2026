@@ -1,5 +1,9 @@
 # PA#3 evidence guide — LeeTKOB
 
+LeeTKOB · CSC13114 · PA#3 · [Repository](https://github.com/ltchcmus/leetkob-awad-2026).
+
+Team: Nguyễn Hưng Thịnh (23120200), Lê Thành Công (23120222), Nguyễn Phúc Hậu (23120252).
+
 ## Candidate and submission status
 
 Frozen official Groq evaluation source: `e2b5e5359612636ac66499684d202d15160039e2`.
@@ -7,15 +11,15 @@ Effective three-provider runtime includes the NVIDIA accounting fix `9b9d7ad`.
 [Candidate evidence and provenance](runs/pa3-dev-groq/README.md) ·
 [Rubric self-assessment](SELF_ASSESSMENT_REPORT.md)
 
-| Submission item                                       | Status                                                                                                                     |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Public URL and deployment verification                | **PENDING**                                                                                                                |
-| Public synthetic accounts                             | **PENDING**. One admin, two TAs in separate classes and two students in the first TA's class                               |
-| Candidate hosted CI                                   | [PR #26 checks](https://github.com/ltchcmus/leetkob-awad-2026/pull/26/checks)                                              |
-| Pushed `pa3` tag and its Sandbox CI URL               | **PENDING**                                                                                                                |
-| Deployment walkthrough recording (up to five minutes) | **PENDING**                                                                                                                |
-| Final ZIP including `.git`                            | **PENDING**                                                                                                                |
-| Predictions, scorer reports and call logs             | [Current MODEL_OFF and MODEL_ON](runs/pa3-dev-groq/README.md) and [historical Gemini run](runs/pa3-dev-numbered/README.md) |
+| Submission item                                       | Status                                                                                                                                                                                          |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public URL and deployment verification                | [React UI](https://lethanhcong.click/ui/) · [API console](https://lethanhcong.click/) · [Backend version](https://lethanhcong.click/version) · [Deploy evidence](runs/pa3-public-e2e/README.md) |
+| Public synthetic accounts                             | See the five marking accounts below                                                                                                                                                             |
+| Candidate hosted CI                                   | [PR #26 checks](https://github.com/ltchcmus/leetkob-awad-2026/pull/26/checks)                                                                                                                   |
+| Pushed `pa3` tag and its Sandbox CI URL               | [CI runs for pa3](https://github.com/ltchcmus/leetkob-awad-2026/actions?query=branch%3Apa3), pending final tag                                                                                  |
+| Deployment walkthrough recording (up to five minutes) | VIDEO_LINK_PENDING                                                                                                                                                                              |
+| Final ZIP including `.git`                            | **PENDING**                                                                                                                                                                                     |
+| Predictions, scorer reports and call logs             | [Current MODEL_OFF and MODEL_ON](runs/pa3-dev-groq/README.md) and [historical Gemini run](runs/pa3-dev-numbered/README.md)                                                                      |
 
 The PA#3 rubric marks the public walkthrough in R1 and requires Sandbox CI
 on the submitted tag for the highest R2 band. PA#3 has no aggregate evaluation
@@ -31,6 +35,41 @@ evidence and confirms decisions. Students see judge progress, final status
 and per-test results before Publish. The model cannot set a deduction.
 [Interfaces](docs/pa3-interfaces.md) · [Publish contract](docs/contract/publish-lab.md) ·
 [FAQ-08 through FAQ-12](https://github.com/tkob-team/LeeTKOB-FAQ/blob/2b82b90ca3696fa81c68464f8a51ceb86406fef6/FAQ.md#faq-08)
+
+## Public walkthrough
+
+Open the [UI](https://lethanhcong.click/ui/) and choose the workspace for the
+account. Paste the bearer token in the connection form. These five credentials
+are intentionally public and scoped to synthetic marking data.
+
+| Workspace           | Demo bearer token                                               |
+| ------------------- | --------------------------------------------------------------- |
+| Admin               | `leetkob-demo-f13c8dc9d3dda72489429a3ab622b1a7ba14008dda3e11c0` |
+| TA class A          | `leetkob-demo-95b26d660fe7e4bd8a6019fe13ee38d1d0dddbf687c11b2d` |
+| TA class B          | `leetkob-demo-b7d2e016b5c5b9ec7e59948fdac1437b2f137db6a4882f85` |
+| Student A (class A) | `leetkob-demo-d74681c874e5f038c987ad272466aab57bd4726563e1ad1d` |
+| Student B (class A) | `leetkob-demo-49d88e5de435fb5182e7120fa1fba79c5e88326c9ff15720` |
+
+1. Connect as TA A. Create a fresh lab in class 1 with the official sort-merge
+   template and a future deadline. The template includes the statement, seven
+   tests, and deductions of 30 tenths for C1 and 40 tenths for C2.
+2. Connect as Student A for s01, Student B for s04, then Student A for s09.
+   Use the official source in each submission. Poll for AC and seven AC tests.
+3. As TA A, inspect C1/C2 verdicts and the original-source evidence. After the
+   deadline, Publish returns 409 until the TA confirms required decisions.
+   Confirm the decisions, publish, and replay to verify the receipt is stable.
+4. Connect as TA B and check the same lab and review queue return 404.
+   Students receive 403 for review or Publish and see only judge status.
+
+| Fixture | Judge  | C1        | C2        |
+| ------- | ------ | --------- | --------- |
+| s01     | AC 7/7 | pass      | pass      |
+| s04     | AC 7/7 | violation | violation |
+| s09     | AC 7/7 | pass      | violation |
+
+Set `E2E_ACCOUNTS_PATH` to a local JSON file containing the five demo account
+objects with a `token` field, in the order shown above, and run
+`npm run e2e:public`. [Sanitized report](runs/pa3-public-e2e/report.json).
 
 ## Local setup and official walkthrough
 
@@ -132,9 +171,11 @@ Publish gates were exercised through the product API. [Worker evidence](runs/pa3
 [Pre-deployment acceptance and five-minute recording script](docs/pre-deployment-freeze.md)
 · [Own-case review queue](test/eval-cases/human-review.md)
 
-The selected future host is an Azure VM. The
-[Azure profile and staging preparation](docs/deployment/azure.md) list the
-configuration and prerequisites. The public endpoint remains pending.
+The [Azure profile](docs/deployment/azure.md) describes the host. Runtime
+limitations include the unresolved Gemini reservation, historical intermittent
+M4 attribution, and the lack of admin management and student published-score
+read endpoints. The official Groq run made 39 real calls and had one wrongful
+prediction on dynamic-array/s04 C3.
 
 For the submission, attach the public HTTPS URL, five synthetic accounts,
 deployed recording, and Sandbox CI URL for the pushed `pa3` tag. Check

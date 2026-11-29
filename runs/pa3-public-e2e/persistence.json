@@ -1,0 +1,53 @@
+{
+  "labId": 2,
+  "verdictSetCounts": [
+    {
+      "id": "5c9cd987-cd2f-42de-b9a1-dcac70b7afd7",
+      "verdict_sets": 1,
+      "reviews": 2
+    },
+    {
+      "id": "72bae372-aeed-4a3a-9641-b8c1c0774c02",
+      "verdict_sets": 1,
+      "reviews": 2
+    },
+    {
+      "id": "84dcb3d8-3f00-4cad-a6b8-797e29a61e35",
+      "verdict_sets": 1,
+      "reviews": 2
+    }
+  ],
+  "modelCallMetadata": [
+    {
+      "submission_id": "84dcb3d8-3f00-4cad-a6b8-797e29a61e35",
+      "model": "openai/gpt-oss-120b",
+      "input_tokens": 1484,
+      "output_tokens": 151,
+      "duration_ms": 917,
+      "cost_microusd": 0
+    },
+    {
+      "submission_id": "72bae372-aeed-4a3a-9641-b8c1c0774c02",
+      "model": "openai/gpt-oss-120b",
+      "input_tokens": 1009,
+      "output_tokens": 77,
+      "duration_ms": 821,
+      "cost_microusd": 0
+    },
+    {
+      "submission_id": "5c9cd987-cd2f-42de-b9a1-dcac70b7afd7",
+      "model": "openai/gpt-oss-120b",
+      "input_tokens": 1323,
+      "output_tokens": 322,
+      "duration_ms": 1411,
+      "cost_microusd": 0
+    }
+  ],
+  "workerRestart": {
+    "labId": 1,
+    "submissionId": "17f665bd-9e9b-4b0f-99fb-9b278cba13e6",
+    "queuedWhileStopped": true,
+    "persistedVerdictSetsAfterRestart": 1,
+    "fullWalkthroughStatusOnThatAttempt": "FAIL"
+  }
+}
