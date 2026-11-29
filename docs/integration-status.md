@@ -1,5 +1,23 @@
 # Integration verification
 
+## Frozen local candidate
+
+PR #26 contains the current integration candidate. It has 185 offline
+regressions and 55 Docker sandbox tests, including M1–M9, the official HTTP
+walkthrough and restart recovery. The default provider order is Groq,
+Gemini, NVIDIA. The [official eval](../runs/pa3-dev-groq/README.md) has
+102 pairs, 100% recall, 3.92% unsure and one wrongful prediction.
+[Current PR checks](https://github.com/ltchcmus/leetkob-awad-2026/pull/26/checks)
+record hosted evidence. Public verification and tag CI remain pending.
+The sections below describe the historical baseline.
+
+[PR #25](https://github.com/ltchcmus/leetkob-awad-2026/pull/25) reviewed
+the earlier integration state. Its green checks are associated with PR head `82f9b42`.
+The official rubric confirms that R1 includes the deployed walkthrough,
+the highest R2 band requires the tag's Sandbox CI, and PA#3 aggregate
+evaluation has no pass mark. The current [self-assessment](../SELF_ASSESSMENT_REPORT.md)
+uses those criteria and links to the matching evidence.
+
 ## Dependency baseline
 
 The integration candidate extends `650b82d` with the checker image and eval

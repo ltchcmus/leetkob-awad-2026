@@ -39,7 +39,7 @@ async function boundedCall(
   request: ModelRequest,
   signal: AbortSignal,
   abortReason: () => FailureReason,
-  release: () => void,
+  release: (measuredTokens?: number) => void,
 ): Promise<ProviderResult> {
   let stop: () => void = () => {};
   const aborted = new Promise<ProviderResult>((resolve) => {
@@ -54,7 +54,18 @@ async function boundedCall(
     // Keep the concurrency reservation until an abort-ignoring transport actually settles.
     const pending = (async () => provider.generate(request, signal))()
       .catch((): ProviderResult => ({ kind: "failure", reason: "rejected" }))
-      .finally(release);
+      .then((result) => {
+        const { inputTokens, outputTokens, reasoningTokens } =
+          result.usage ?? {};
+        release(
+          provider.id === "groq" &&
+            inputTokens !== undefined &&
+            outputTokens !== undefined
+            ? inputTokens + outputTokens + (reasoningTokens ?? 0)
+            : undefined,
+        );
+        return result;
+      });
     const result = await Promise.race([aborted, pending]);
     return signal.aborted ? { kind: "failure", reason: abortReason() } : result;
   } finally {
@@ -80,7 +91,7 @@ export class ModelRouter {
     };
     this.write = write;
     this.budget = new LabBudget(options.maxLabCalls, options.maxLabTokens);
-    this.slots = providers.slice(0, 2).map((provider) => ({
+    this.slots = providers.slice(0, 3).map((provider) => ({
       provider,
       limiter: new RateLimiter(provider.quota),
       breaker: new CircuitBreaker(),
@@ -126,20 +137,68 @@ export class ModelRouter {
     const tokens =
       Buffer.byteLength(prepared.prompt) + 64 + this.options.maxOutputTokens;
     const correlationId = randomUUID();
+    const record = (
+      provider: ModelProvider,
+      result: ProviderResult,
+      attempt: number,
+      start: number,
+      dispatched: boolean,
+    ) => {
+      try {
+        this.write({
+          ...callLog(
+            correlationId,
+            attempt,
+            provider,
+            result,
+            performance.now() - start,
+            this.options.verifiedFreeProviders?.includes(provider.id) ?? false,
+            this.options.sensitiveValues ?? [],
+          ),
+          timestamp: new Date().toISOString(),
+          dispatched,
+        });
+      } catch {
+        // An audit sink failure never triggers another dispatch.
+      }
+    };
     let outcome: FailureReason = "unavailable";
     let attempt = 0;
     for (const { provider, limiter, breaker } of this.slots) {
       if (attempt >= this.options.maxAttempts) break;
       if (signal.aborted) return reject(abortReason());
-      if (!this.budget.allows(labId, tokens)) return reject("budget");
+      if (!this.budget.allows(labId, tokens)) {
+        record(
+          provider,
+          { kind: "failure", reason: "budget" },
+          attempt + 1,
+          performance.now(),
+          false,
+        );
+        return reject("budget");
+      }
       if (!breaker.acquire(Date.now())) {
         outcome = "circuit_open";
+        record(
+          provider,
+          { kind: "failure", reason: outcome },
+          attempt + 1,
+          performance.now(),
+          false,
+        );
         continue;
       }
       const release = limiter.reserve(tokens, Date.now());
       if (!release) {
         breaker.defer();
         outcome = "quota";
+        record(
+          provider,
+          { kind: "failure", reason: outcome },
+          attempt + 1,
+          performance.now(),
+          false,
+        );
         continue;
       }
       this.budget.charge(labId, tokens);
@@ -155,7 +214,15 @@ export class ModelRouter {
         abortReason,
         release,
       );
-      breaker.settle(result, Date.now());
+      const deniedBeforeDispatch =
+        result.kind === "failure" &&
+        (result.reason === "quota" || result.reason === "budget");
+      if (deniedBeforeDispatch) {
+        this.budget.release(labId, tokens);
+        breaker.defer();
+      } else {
+        breaker.settle(result, Date.now());
+      }
       const validation =
         result.kind === "success"
           ? validateModel(
@@ -169,24 +236,10 @@ export class ModelRouter {
         "reason" in validation
           ? { ...result, kind: "failure" as const, reason: validation.reason }
           : result;
-      try {
-        this.write(
-          callLog(
-            correlationId,
-            attempt,
-            provider,
-            logged,
-            performance.now() - start,
-            this.options.verifiedFreeProviders?.includes(provider.id) ?? false,
-            this.options.sensitiveValues ?? [],
-          ),
-        );
-      } catch {
-        /* A log sink cannot trigger another dispatch. */
-      }
+      record(provider, logged, attempt, start, !deniedBeforeDispatch);
       if ("results" in validation) return validation.results;
       outcome = validation.reason;
-      if (!canFallback(outcome)) break;
+      if (outcome !== "quota" && !canFallback(outcome)) break;
       // The failing provider is never retried in this evaluation. Its breaker honors Retry-After.
     }
     return reject(outcome);

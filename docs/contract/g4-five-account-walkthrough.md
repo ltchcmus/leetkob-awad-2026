@@ -65,3 +65,28 @@ without that adapter. The local `DEMO_AUTH_TOKEN` fallback is limited to
 `127.0.0.1` or `::1` development.
 
 External deployment, a separately running worker, Docker and public account
+
+## Run the official dataset locally
+
+Run `node scripts/synthetic-accounts.ts` to initialize the isolated database at
+`data/pa3-synthetic/app.db`. It creates two classes and five synthetic accounts.
+It preserves existing fixture tokens on rerun and creates no lab. Tokens are
+read locally from the ignored `data/pa3-synthetic/accounts.json` file.
+
+Set `DATABASE_PATH` to that database's absolute path for API and worker.
+Set `AUTH_ADAPTER_MODULE` to the absolute path of
+`scripts/synthetic-auth-adapter.ts`. Start `node src/server.ts` in loopback
+development. Run the existing worker with `MODEL_OFF=1`, the same database and
+the approved judge digest. Use the bundled `datasets/official-dev` sort-merge
+statement and all tests. The regression creates the lab through HTTP and submits
+s01, s04 and s09. The third submission replaces the first in the counted queue.
+The worker judges all three. Semantic results remain unsure when the model is
+off. TA decisions use source evidence and the lab's configured deductions.
+
+For reconciliation, run `node src/worker/reconcile-quota-main.ts --list` against
+the intended existing database. The command also accepts reservation ID,
+operator, verified total tokens, a private evidence reference identifier and a
+reason. Use a trusted server shell and only settle when trusted evidence confirms
+the provider call ended and its exact usage. Unknown usage retains the
+reservation and concurrency slot. Keep credentials, source and response bodies
+out of command arguments.

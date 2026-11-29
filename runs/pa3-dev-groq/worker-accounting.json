@@ -1,0 +1,43 @@
+{
+  "providerStates": [
+    {
+      "provider": "gemini",
+      "state": "settled",
+      "requests": 2,
+      "reservedTokens": 7236,
+      "knownTokens": 765
+    },
+    {
+      "provider": "gemini",
+      "state": "uncertain",
+      "requests": 1,
+      "reservedTokens": 3818,
+      "knownTokens": null
+    },
+    {
+      "provider": "groq",
+      "state": "settled",
+      "requests": 9,
+      "reservedTokens": 34008,
+      "knownTokens": 9843
+    },
+    {
+      "provider": "groq",
+      "state": "uncertain",
+      "requests": 1,
+      "reservedTokens": 5612,
+      "knownTokens": null
+    }
+  ],
+  "uncertainGemini": [
+    {
+      "state": "uncertain",
+      "reserved_tokens": 3818,
+      "usage_tokens": null,
+      "transport_outcome": "cancelled"
+    }
+  ],
+  "reservedBeforeDispatch": 0,
+  "duplicateVerdictSets": 0,
+  "quotaReconciliations": 0
+}

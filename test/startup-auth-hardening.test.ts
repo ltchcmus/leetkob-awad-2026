@@ -30,52 +30,83 @@ function startServer(env: NodeJS.ProcessEnv) {
   });
 }
 
-async function expectStartupFailure(
-  env: NodeJS.ProcessEnv,
-  expected: RegExp,
-): Promise<void> {
-  const child = startServer(env);
-  let stderr = "";
-  child.stderr.setEncoding("utf8");
-  child.stderr.on("data", (chunk: string) => {
-    stderr += chunk;
+function observeStartup(child: ReturnType<typeof startServer>) {
+  let stdout = "",
+    stderr = "";
+  const appendOut = (chunk: Buffer) => {
+    stdout += String(chunk);
+  };
+  const appendErr = (chunk: Buffer) => {
+    stderr += String(chunk);
+  };
+  let timer: ReturnType<typeof setTimeout>;
+  return new Promise<
+    { ready: true } | { ready: false; code: number | null; stderr: string }
+  >((resolve, reject) => {
+    const cleanup = () => {
+      clearTimeout(timer);
+      child.stdout.off("data", readOut);
+      child.stderr.off("data", appendErr);
+      child.off("error", error);
+      child.off("close", closed);
+    };
+    const readOut = (chunk: Buffer) => {
+      appendOut(chunk);
+      if (/LeeTKOB demo listening on /u.test(stdout)) {
+        cleanup();
+        resolve({ ready: true });
+      }
+    };
+    const closed = (code: number | null) => {
+      cleanup();
+      resolve({ ready: false, code, stderr });
+    };
+    const error = (err: Error) => {
+      cleanup();
+      reject(err);
+    };
+    child.stdout.on("data", readOut);
+    child.stderr.on("data", appendErr);
+    child.once("error", error);
+    child.once("close", closed);
+    timer = setTimeout(
+      () => error(new Error("Startup event timeout: " + stderr)),
+      15000,
+    );
   });
-  const result = await Promise.race([
-    once(child, "exit").then(([code]) => ({ code: code as number | null })),
-    new Promise<{ timedOut: true }>((resolve) =>
-      setTimeout(() => resolve({ timedOut: true }), 2000),
-    ),
-  ]);
-  if ("timedOut" in result) {
-    child.kill();
-    await once(child, "exit");
-    assert.fail("server listened when startup configuration should fail");
+}
+
+async function expectStartupFailure(env: NodeJS.ProcessEnv, expected: RegExp) {
+  const child = startServer(env);
+  try {
+    const result = await observeStartup(child);
+    assert.equal(result.ready, false, "server reported listening");
+    assert.notEqual(result.code, 0);
+    assert.match(result.stderr, expected);
+  } finally {
+    await stopServer(child);
   }
-  assert.notEqual(result.code, 0);
-  assert.match(stderr, expected);
 }
 
 async function startReadyServer(env: NodeJS.ProcessEnv) {
   const child = startServer(env);
-  let stderr = "";
-  child.stderr.setEncoding("utf8");
-  child.stderr.on("data", (chunk: string) => {
-    stderr += chunk;
-  });
-  await Promise.race([
-    once(child.stdout, "data"),
-    once(child, "exit").then(([code]) => {
-      throw new Error(`server exited before listen (${code}): ${stderr}`);
-    }),
-  ]);
-  return child;
+  try {
+    const result = await observeStartup(child);
+    if (!result.ready)
+      throw new Error("Server exited before listen: " + result.stderr);
+    return child;
+  } catch (error) {
+    await stopServer(child);
+    throw error;
+  }
 }
 
-async function stopServer(
-  child: ReturnType<typeof startServer>,
-): Promise<void> {
+async function stopServer(child: ReturnType<typeof startServer>) {
+  if (child.exitCode !== null || child.signalCode !== null || !child.pid)
+    return;
+  const exited = once(child, "exit");
   child.kill();
-  await once(child, "exit");
+  await exited;
 }
 
 test("startup keeps demo authentication for loopback development", async () => {

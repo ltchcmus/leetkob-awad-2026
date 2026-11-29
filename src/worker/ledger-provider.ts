@@ -1,6 +1,6 @@
 import { WorkflowRepository } from "../db/workflow-repository.ts";
 import { DurableLedger } from "../db/durable-ledger.ts";
-import type { ModelProvider } from "../ai/types.ts";
+import type { CallLog, ModelProvider } from "../ai/types.ts";
 
 /** Reserve durably before POST; a duplicate reservation never authorizes another POST. */
 export function withDurableQuota(
@@ -22,11 +22,44 @@ export function withDurableQuota(
             Buffer.byteLength(request.prompt) + 64 + request.maxOutputTokens,
           now: Date.now(),
         });
-        if (!reservation.allowed || !reservation.dispatchAllowed)
+        if (!reservation.allowed)
+          return {
+            kind: "failure",
+            reason:
+              reservation.reason === "provider_quota" ? "quota" : "budget",
+          };
+        if (!reservation.dispatchAllowed)
           return { kind: "failure", reason: "budget" };
         try {
+          if (signal.aborted) {
+            ledger.settleAttempt({
+              reservationId: reservation.reservationId,
+              outcome: "uncertain",
+            });
+            return { kind: "failure", reason: "cancelled" };
+          }
+          repo.db
+            .prepare(
+              "INSERT INTO model_dispatches(attempt_id,provider,reservation_id,started_at,requested_model) VALUES (?,?,?,?,?) ON CONFLICT(attempt_id,provider) DO UPDATE SET reservation_id=excluded.reservation_id, started_at=excluded.started_at",
+            )
+            .run(
+              context.attemptId,
+              provider.id,
+              reservation.reservationId,
+              Date.now(),
+              provider.model,
+            );
           const started = performance.now();
           const result = await provider.generate(request, signal);
+          repo.db
+            .prepare(
+              "UPDATE model_dispatches SET transport_outcome=? WHERE attempt_id=? AND provider=?",
+            )
+            .run(
+              result.kind === "success" ? "success" : result.reason,
+              context.attemptId,
+              provider.id,
+            );
           const usage = result.usage;
           const known =
             usage?.inputTokens !== undefined &&
@@ -51,13 +84,14 @@ export function withDurableQuota(
           const requestId = result.providerRequestId;
           const secrets = [
             process.env.GEMINI_API_KEY,
+            process.env.GROQ_API_KEY,
             process.env.NVIDIA_API_KEY,
           ].filter((value): value is string => Boolean(value));
           const safe = (value: string) =>
             value.length <= 200 &&
             /^[\w./:-]+$/.test(value) &&
             !secrets.some((secret) => value.includes(secret)) &&
-            !/(?:AIza|nvapi-|gh[pousr]_|sk-)/.test(value);
+            !/(?:AIza|gsk_|nvapi-|gh[pousr]_|sk-)/.test(value);
           const responseId = result.providerResponseId;
           const safeRequest = requestId && safe(requestId) ? requestId : null;
           const safeResponse =
@@ -108,4 +142,54 @@ export function withDurableQuota(
       }
     },
   };
+}
+
+/** Record the router's final validated outcome, including decisions before dispatch. */
+export function persistModelOutcome(
+  databasePath: string,
+  attemptId: string,
+  entry: CallLog,
+): void {
+  const repo = new WorkflowRepository(databasePath);
+  try {
+    // The router can finish before the aborted transport returns. Keep usage
+    // charged as uncertain until the transport or an operator can verify it.
+    if (entry.outcome === "timeout" || entry.outcome === "cancelled") {
+      repo.db
+        .prepare(
+          `UPDATE quota_reservations SET state='uncertain', outcome='uncertain'
+          WHERE state='reserved' AND id=(
+            SELECT reservation_id FROM model_dispatches WHERE attempt_id=? AND provider=?
+          )`,
+        )
+        .run(attemptId, entry.provider);
+    }
+    const dispatch = repo.db
+      .prepare(
+        `SELECT d.reservation_id, q.state
+      FROM model_dispatches d LEFT JOIN quota_reservations q ON q.id=d.reservation_id
+      WHERE d.attempt_id=? AND d.provider=?`,
+      )
+      .get(attemptId, entry.provider);
+    const audit = {
+      ...entry,
+      dispatched: Boolean(dispatch?.reservation_id),
+      reservationId: dispatch?.reservation_id ?? null,
+      settlement: dispatch?.state ?? null,
+    };
+    repo.db
+      .prepare(
+        `INSERT INTO model_dispatches(attempt_id,provider,started_at,requested_model,final_log)
+      VALUES (?,?,?,?,?) ON CONFLICT(attempt_id,provider) DO UPDATE SET final_log=excluded.final_log`,
+      )
+      .run(
+        attemptId,
+        entry.provider,
+        Date.now(),
+        entry.model,
+        JSON.stringify(audit),
+      );
+  } finally {
+    repo.close();
+  }
 }

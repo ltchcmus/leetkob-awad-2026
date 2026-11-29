@@ -23,4 +23,15 @@ export class LabBudget {
       tokens: used.tokens + tokens,
     });
   }
+
+  /** Called only when the durable gate denied the attempt before dispatch. */
+  release(labId: string, tokens: number) {
+    const used = this.labs.get(labId)!;
+    if (used.calls === 1) this.labs.delete(labId);
+    else
+      this.labs.set(labId, {
+        calls: used.calls - 1,
+        tokens: used.tokens - tokens,
+      });
+  }
 }

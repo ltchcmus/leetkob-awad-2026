@@ -73,7 +73,8 @@ No old PR needs a separate merge to assemble this baseline.
 
 ## Readiness
 
-Local integration and hosted baseline checks support continued team
-development. Release readiness still needs public VPS E2E, durable
-cleanup/budget work, checker quality improvements and release-tag CI.
-Semantic model quality and hard-rule correctness have separate findings.
+Durable cleanup, quota settlement and redaction are integrated in the frozen
+local candidate. A real timeout retains its reservation until usage can be
+verified. The final official model-on run, public HTTPS walkthrough and
+release-tag CI remain pending. See the [current candidate and release evidence](../PA3.md)
+for verified status. The owner task lists above describe the historical handoff.

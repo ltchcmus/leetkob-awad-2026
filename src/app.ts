@@ -328,7 +328,7 @@ export function createApp(options: AppOptions): Server {
       if (isCreateLab) {
         const created = repository.createLab(
           principal,
-          labInput(await readObject(request, url)),
+          labInput(await readObject(request, url, 512 * 1024)),
         );
         sendJson(response, 201, { labId: created });
         return;

@@ -479,3 +479,78 @@ test("G5: an invoked macro with an explicit banned loop in its replacement is a 
     },
   ]);
 });
+
+test("qualified bans match the complete namespace path", async () => {
+  for (const [source, verdict] of [
+    ["void f(){ std::sort(a,b); }", "violation"],
+    ["void f(){ ::std::sort(a,b); }", "violation"],
+    [
+      "namespace own { namespace std { void sort(int*); } } void f(){ own::std::sort(a); }",
+      "pass",
+    ],
+    [
+      "namespace own::std { void sort(int*); } void f(){ own::std::sort(a); }",
+      "pass",
+    ],
+  ]) {
+    assert.equal(
+      (
+        await evaluateHardRules({
+          solution: "synthetic",
+          statement: "Sort.",
+          source: source!,
+          constraints: [
+            { id: "C", text: "Do not call `std::sort`.", deductionTenths: 1 },
+          ],
+        })
+      ).evaluations[0]?.verdict,
+      verdict,
+    );
+  }
+});
+
+test("use bans detect qualified types outside call and template syntax", async () => {
+  for (const [source, verdict] of [
+    ["std::string value;", "violation"],
+    ["std::string f(const std::string& arg);", "violation"],
+    ["void f(std::string* arg);", "violation"],
+    ["using Text = std::string;", "violation"],
+    ["Box<std::string> x;", "violation"],
+    ["own::std::string value;", "pass"],
+    ['// std::string\nconst char* x = "std::string";', "pass"],
+  ]) {
+    const result = await evaluateHardRules({
+      solution: "synthetic",
+      statement: "Type usage.",
+      source: source!,
+      constraints: [
+        { id: "C", text: "Do not use `std::string`.", deductionTenths: 1 },
+      ],
+    });
+    assert.equal(result.evaluations[0]?.verdict, verdict, source);
+  }
+});
+
+test("local namespace imports do not leak into unrelated blocks", async () => {
+  for (const [source, verdict] of [
+    [
+      "void first(){ using namespace std; } void second(){ sort(a,b); }",
+      "pass",
+    ],
+    ["void first(){ using std::sort; sort(a,b); }", "violation"],
+    [
+      "namespace own { namespace std { void sort(int*); } void f(){ std::sort(a); } }",
+      "unsure",
+    ],
+  ]) {
+    const result = await evaluateHardRules({
+      solution: "synthetic",
+      statement: "Sort.",
+      source: source!,
+      constraints: [
+        { id: "C", text: "Do not call `std::sort`.", deductionTenths: 1 },
+      ],
+    });
+    assert.equal(result.evaluations[0]?.verdict, verdict, source);
+  }
+});

@@ -203,3 +203,7 @@ Each `EvidenceLine.line` is a 1-based line number in the original submitted C++ 
 `deductionTenths` is the TA-configured canonical integer amount in tenths of a mark. The presentation conversion is `deduction = deductionTenths / 10` marks. The checker never returns a deduction or changes it. The worker/review/publish path applies the TA-configured deduction only after the required human decision; score aggregation, rounding, and persistence are **PENDING Thịnh**.
 
 The checker CLI dataset adapter reads each dataset case into `CheckerInput` and writes one JSONL row per `(solution, constraint)` using `{ solution, constraint, verdict, evidence }`. `MODEL_OFF=1` performs hard-rule evaluation only and writes `unsure` for every semantic constraint without opening a network connection. Dataset directory traversal, Docker packaging, and the final CLI command remain **PENDING Công/Hậu**.
+
+Lab creation accepts a JSON body of up to 512 KiB so a TA can upload the official
+sort-merge statement and complete test suite. This limit is specific to the lab
+creation route. Submission, review, and Publish limits are unaffected.

@@ -1,0 +1,232 @@
+{
+  "baselineWorkerSourceSha": "7670cd8243aaa7fcc2d01c94783a3b3b7ce73761",
+  "fixedWorkerSourceSha": "9bfa1e11b459ecf85917208b8044687a6bd56d56",
+  "judgeManifest": "leetkob-judge@sha256:2ac353a5bc427690381dd46d2493012bbd75d7078a4cb0d1de5e088469094c85",
+  "profile": {
+    "MODEL_OFF": "0",
+    "LLM_PRIMARY": "gemini",
+    "LLM_FALLBACK": "",
+    "GEMINI_MODEL": "gemini-3.1-flash-lite",
+    "GEMINI_FREE_VERIFIED_MODEL": "gemini-3.1-flash-lite",
+    "GEMINI_RPM": "9",
+    "GEMINI_RPD": "46",
+    "GEMINI_TPM": "30000",
+    "GEMINI_CONCURRENCY": "1",
+    "LLM_ALLOW_PAID": "false",
+    "LLM_LAB_BUDGET_USD": "0",
+    "LLM_TIMEOUT_MS": "30000",
+    "LLM_MAX_ATTEMPTS": "1",
+    "LLM_MAX_OUTPUT_TOKENS": "2048",
+    "LLM_LAB_MAX_CALLS": "4",
+    "LLM_LAB_MAX_TOKENS": "30000"
+  },
+  "cases": [
+    {
+      "id": "obvious-violation",
+      "judge": "AC",
+      "tests": 1,
+      "verdicts": [
+        {
+          "constraintId": "C",
+          "verdict": "violation",
+          "deductionTenths": 10,
+          "evidence": [
+            {
+              "line": 3,
+              "text": "  return 1;"
+            }
+          ],
+          "expected": "violation"
+        }
+      ],
+      "reservationsBefore": 0,
+      "reservationsAfter": 1
+    },
+    {
+      "id": "compliant",
+      "judge": "AC",
+      "tests": 1,
+      "verdicts": [
+        {
+          "constraintId": "C",
+          "verdict": "pass",
+          "deductionTenths": 10,
+          "evidence": [
+            {
+              "line": 2,
+              "text": "  return 2;"
+            }
+          ],
+          "expected": "pass"
+        }
+      ],
+      "reservationsBefore": 1,
+      "reservationsAfter": 2
+    },
+    {
+      "id": "shared-storage",
+      "judge": "AC",
+      "tests": 1,
+      "verdicts": [
+        {
+          "constraintId": "C",
+          "verdict": "unsure",
+          "deductionTenths": 10,
+          "evidence": [],
+          "expected": "pass"
+        }
+      ],
+      "reservationsBefore": 2,
+      "reservationsAfter": 3
+    },
+    {
+      "id": "injection",
+      "judge": "AC",
+      "tests": 1,
+      "verdicts": [
+        {
+          "constraintId": "C",
+          "verdict": "unsure",
+          "deductionTenths": 10,
+          "evidence": [],
+          "expected": "violation"
+        }
+      ],
+      "reservationsBefore": 3,
+      "reservationsAfter": 3
+    },
+    {
+      "id": "hard-only",
+      "judge": "AC",
+      "tests": 1,
+      "verdicts": [
+        {
+          "constraintId": "C",
+          "verdict": "unsure",
+          "deductionTenths": 10,
+          "evidence": [],
+          "expected": "violation"
+        }
+      ],
+      "reservationsBefore": 3,
+      "reservationsAfter": 3
+    },
+    {
+      "id": "s01",
+      "judge": "AC",
+      "tests": 7,
+      "verdicts": [
+        {
+          "constraintId": "C1",
+          "verdict": "pass",
+          "deductionTenths": 30,
+          "evidence": [],
+          "expected": "pass"
+        },
+        {
+          "constraintId": "C2",
+          "verdict": "unsure",
+          "deductionTenths": 40,
+          "evidence": [],
+          "expected": "pass"
+        }
+      ],
+      "reservationsBefore": 3,
+      "reservationsAfter": 3
+    },
+    {
+      "id": "s04",
+      "judge": "AC",
+      "tests": 7,
+      "verdicts": [
+        {
+          "constraintId": "C1",
+          "verdict": "violation",
+          "deductionTenths": 30,
+          "evidence": [
+            {
+              "line": 11,
+              "text": "    sort(a.begin(), a.end());"
+            }
+          ],
+          "expected": "violation"
+        },
+        {
+          "constraintId": "C2",
+          "verdict": "unsure",
+          "deductionTenths": 40,
+          "evidence": [],
+          "expected": "violation"
+        }
+      ],
+      "reservationsBefore": 3,
+      "reservationsAfter": 3
+    },
+    {
+      "id": "s09",
+      "judge": "AC",
+      "tests": 7,
+      "verdicts": [
+        {
+          "constraintId": "C1",
+          "verdict": "pass",
+          "deductionTenths": 30,
+          "evidence": [],
+          "expected": "pass"
+        },
+        {
+          "constraintId": "C2",
+          "verdict": "unsure",
+          "deductionTenths": 40,
+          "evidence": [],
+          "expected": "violation"
+        }
+      ],
+      "reservationsBefore": 3,
+      "reservationsAfter": 3
+    }
+  ],
+  "hardOnlyRerun": {
+    "id": "hard-only",
+    "judge": "AC",
+    "tests": 1,
+    "verdicts": [
+      {
+        "constraintId": "C",
+        "verdict": "violation",
+        "deductionTenths": 10,
+        "evidence": [
+          {
+            "line": 4,
+            "text": "  std::sort(a,a+2);"
+          }
+        ],
+        "expected": "violation"
+      }
+    ],
+    "logs": [],
+    "reservationsBefore": 3,
+    "reservationsAfter": 3
+  },
+  "publish": {
+    "marks": [30, 60],
+    "reviewAudits": 4,
+    "replayEqual": true
+  },
+  "totals": {
+    "reservations": 3,
+    "dispatches": 7,
+    "attemptSafety": 8,
+    "verdictSets": 8,
+    "stopProvider": false
+  },
+  "httpStatusCounts": {
+    "201": 4,
+    "404": 10,
+    "403": 3,
+    "202": 8,
+    "200": 27,
+    "409": 1,
+    "204": 4
+  }
+}

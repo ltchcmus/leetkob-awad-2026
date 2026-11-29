@@ -14,17 +14,21 @@ environment or secret store. Start from this disabled configuration.
 
 ```dotenv
 MODEL_OFF=1
-LLM_PRIMARY=gemini
-LLM_FALLBACK=
+LLM_PRIMARY=groq
+LLM_FALLBACK=gemini
+LLM_FALLBACK_2=nvidia
 GEMINI_MODEL=gemini-3.1-flash-lite
 GEMINI_API_KEY=
-NVIDIA_MODEL=moonshotai/kimi-k3.1-pro
+GROQ_MODEL=openai/gpt-oss-120b
+GROQ_API_KEY=
+GROQ_BASE_URL=https://api.groq.com/openai/v1
+NVIDIA_MODEL=nvidia/nemotron-3-nano-omni-30b-a3b-reasoning
 NVIDIA_API_KEY=
 NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
 LLM_ALLOW_PAID=false
 LLM_LAB_BUDGET_USD=0
 LLM_TIMEOUT_MS=30000
-LLM_MAX_ATTEMPTS=2
+LLM_MAX_ATTEMPTS=3
 LLM_MAX_OUTPUT_TOKENS=2048
 LLM_LAB_MAX_CALLS=
 LLM_LAB_MAX_TOKENS=
@@ -33,6 +37,11 @@ GEMINI_RPM=
 GEMINI_RPD=
 GEMINI_TPM=
 GEMINI_CONCURRENCY=
+GROQ_FREE_VERIFIED_MODEL=
+GROQ_RPM=
+GROQ_RPD=
+GROQ_TPM=
+GROQ_CONCURRENCY=
 NVIDIA_FREE_VERIFIED_MODEL=
 NVIDIA_RPM=
 NVIDIA_RPD=
@@ -50,10 +59,15 @@ provider is unavailable for routing. Recheck on a change of credential, model,
 account, or tier. Rotate credentials for normal credential management within
 the same quota policy.
 
-Gemini 3.1 Flash-Lite passed two real semantic smoke runs. The selected
-profile leaves fallback empty until a second model passes an independent
-check. The run uses the standard text free tier confirmed by the owner.
+Groq GPT-OSS 120B is the primary. Gemini 3.1 Flash-Lite (MINIMAL) is the first
+fallback. Groq uses a strict JSON envelope and the shared original-line
+validator. The NVIDIA second fallback was verified with Nemotron 3 Nano Omni
+using a synthetic prompt after two injected outages. The example leaves the
+verified-model fields and quotas blank for explicit operator configuration.
+Provider endpoint overrides must match the configured HTTPS endpoints.
+Keep per-provider reservations in the Worker database.
 [Pricing](https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite)
+· [Groq rate limits](https://console.groq.com/docs/rate-limits)
 · [Recovery evidence](recovery-evidence.json)
 
 ## Worker and checker integration
@@ -74,8 +88,11 @@ The returned `ConstraintResult[]` carries a verdict and evidence. Deductions
 stay with the deterministic scoring or review code.
 
 Rate limits and lab budgets reserve a conservative token estimate before
-each dispatch. A single deadline covers primary and fallback. Outage,
-connection failure, and rate limiting can use a distinct eligible fallback.
+each dispatch. A single deadline of at most 30 seconds covers the entire
+chain. Outage, connection failure, rate limiting and provider-specific
+quota denial can use a distinct eligible fallback. Lab-wide budget denial
+ends routing. An uncertain Gemini reservation still counts against Gemini
+and the lab budget while Groq uses its own provider quota.
 The same provider is attempted once per evaluation. `Retry-After` controls
 when it can be used again. Timeouts, cancellation, safety refusals, and
 invalid output become `unsure`.

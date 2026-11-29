@@ -3,7 +3,7 @@ import type { SandboxPolicy } from "../sandbox/contract.ts";
 import { createExecutionAdapters } from "./execution.ts";
 import { loadModelRouter } from "../ai/config.ts";
 import { checkSubmission } from "../checker/orchestrator.ts";
-import { withDurableQuota } from "./ledger-provider.ts";
+import { persistModelOutcome, withDurableQuota } from "./ledger-provider.ts";
 
 const image = process.env.SANDBOX_JUDGE_IMAGE;
 if (!image || !/^[a-zA-Z0-9./:_-]+@sha256:[a-f0-9]{64}$/u.test(image)) {
@@ -21,6 +21,8 @@ if (process.env.MODEL_OFF === "0") {
     if (!input.attemptId || input.labId === undefined)
       throw new Error("Trusted attempt context required");
     const router = loadModelRouter(process.env, {
+      write: (entry) =>
+        persistModelOutcome(databasePath, input.attemptId!, entry),
       wrapProvider: (provider) =>
         withDurableQuota(provider, {
           databasePath,

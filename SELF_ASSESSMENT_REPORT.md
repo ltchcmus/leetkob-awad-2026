@@ -1,74 +1,36 @@
-# PA#3 self-assessment — LeeTKOB
+# LeeTKOB — PA#3 self-assessment
 
-## Evidence-based assessment
+Current evidenced self-assessment is **92/100**, pending team confirmation.
+The projected target after deployment and release verification is **99/100**.
+These are team claims before the rubric's honesty or late-work adjustments.
 
-- **Course:** CSC13114, Advanced Web Application Development, 2026–2027.
-- **Checkpoint:** PA#3 prototype with the LLM feature running.
-- **Repository:** [ltchcmus/leetkob-awad-2026](https://github.com/ltchcmus/leetkob-awad-2026).
-- **Assessment status:** provisional and evidence-based; this is not a claimed
-  full-rubric pass or release assessment.
+| Requirement                     | Maximum points | Supported points | Evidence                                                                                                                                                                                                         | Remaining requirements                                                                                                              |
+| ------------------------------- | -------------: | ---------------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| R1 Public end-to-end flow       |             15 |               12 | [Real local five-account HTTP walkthrough](runs/pa3-dev-groq/worker-retests.json), official s01/s04/s09 AC, real C2 verdicts, TA review/Publish and cross-class denial                                           | Public HTTPS walkthrough, five public synthetic accounts and recording for 15                                                       |
+| R2 Queue and sandbox            |             20 |               16 | [Hosted M1–M9, compile/run and restart](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46247287799), 55/55 tests, zero leftovers; durable one-verdict-set and quarantine recovery                    | Submitted tag CI and deployed attacks for 20; intermittent MLE attribution under investigation                                      |
+| R3 Hard rules first             |             15 |               15 | [Offline 55/55 ban-list pairs, zero wrongful](runs/pa3-dev-groq/model-off-score.json), routing/trap tests and zero model calls for terminal hard rules                                                           | Reproduce on tagged submission                                                                                                      |
+| R4 Real semantic model          |             20 |               19 | [39 real requests, 102 predictions, IDs, tokens, latency, cost](runs/pa3-dev-groq/README.md), [privacy guards](test/model-guards.test.ts), [80-submission arithmetic](README.md#checker-and-official-evaluation) | Public backend confirmation; logs omit raw prompts for privacy, sanitization verified offline; one model reasoning error documented |
+| R5 Limits and TA review         |             10 |               10 | [Fake schema/timeout guards](test/model-guards.test.ts), TA-only evidence and Publish refusal, [FAQ-08–12](PA3.md#architecture)                                                                                  | Repeat on public instance                                                                                                           |
+| R6 Checker and first evaluation |             10 |               10 | [MODEL_OFF image, 128-file integrity and committed real eval](runs/pa3-dev-groq/README.md), ten separate labelled/tagged own cases                                                                               | Human ACK requested separately; PA3 accepts scorer exit 0 or 1                                                                      |
+| R7 Test-first history           |              5 |                5 | Sandbox ca5690b, model guards 6aeef25, preserved history in PR #26                                                                                                                                               | Final tagged history verification                                                                                                   |
+| R8 AI log                       |              5 |                5 | [Actual tools, changed and rejected decisions](AI-LOG.md) across all three contributors                                                                                                                          | Final submission check                                                                                                              |
+| **Total**                       |        **100** |           **92** | Supported local/hosted evidence                                                                                                                                                                                  | Target 99 after R1 +3 and R2 +4                                                                                                     |
 
-The PA#3 rubric is marked from the public deployment, repository and repeatable
-runs. This branch has local integration evidence, but it does not have public
-deployment evidence or a passing official evaluator. The statuses below state
-only what the repository currently supports.
+The 99-point target allocates R1 15, R2 20, R3 15, R4 19, R5 10,
+R6 10, R7 5 and R8 5. R4's reserved point is a planning judgment, not a
+rubric rule that automatically deducts one point for a semantic mistake.
+PA3 has no aggregate evaluation pass mark. Final marks require grader judgment.
+The 92 estimate uses the top local-only R1 band and the pre-tag R2 band;
+neither public deployment nor tag evidence is claimed.
 
-| Rubric criterion                    | Status     | Evidence and gap                                                                                                                                                                                                                                                                                                                 |
-| ----------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R1 — End-to-end deployment flow     | PARTIAL    | Local HTTP/SQLite/worker tests cover lab creation, submission, status, TA review and ownership. A public deployment, five-account walkthrough and independently reachable product flow are not verified.                                                                                                                         |
-| R2 — Queue and sandbox              | PARTIAL    | Durable job/worker and sandbox tests exist, including restart and policy cases. Public operational proof, durable cleanup reconciliation after an uncertain attempt, and release-tag CI remain open.                                                                                                                             |
-| R3 — Hard rules first               | PARTIAL    | Token-aware hard rules run before semantic routing; tests cover comments, strings, raw strings, custom namespaces, imports, aliases, macros, multiline calls and injections. MODEL_OFF has zero wrongful deductions and all current ban-list pairs are decided, but the evaluator as a whole fails its recall/unsure thresholds. |
-| R4 — Semantic model constraints     | PARTIAL    | The repository contains provider, schema, timeout, redaction and call-log boundaries, plus recorded limited real-model evidence. Production dispatch remains disabled pending durable quota and redaction-context work. The official real-model evaluation is not a passing run.                                                 |
-| R5 — Limits and TA review queue     | PARTIAL    | Schema/timeout guards and TA-only review/publish fail-closed paths have local tests. Public workflow verification and final FAQ/deployment review remain open.                                                                                                                                                                   |
-| R6 — Checker command and first eval | PARTIAL    | `src/checker/cli.ts` accepts dataset and prediction paths and writes JSONL. The latest MODEL_OFF CLI run exits 0, but official evaluator exit is 1: 40.5% recall and 46.1% unsure miss the 90%/20% thresholds.                                                                                                                   |
-| R7 — Test-first history             | PASS local | Repository history retains test-first work; the current suite passes 149/149 locally. Hosted/release verification is not asserted here.                                                                                                                                                                                          |
-| R8 — AI log                         | PARTIAL    | [AI-LOG.md](AI-LOG.md) retains historical records and records current changes, rejected alternatives and validation. A final submission audit remains necessary.                                                                                                                                                                 |
+## What remains open
 
-## Measured checker evidence
-
-The latest official MODEL_OFF evaluation used evaluator revision
-`552c811db2d35a23d641bc4fdffc1ac120be1a28`.
-
-| Metric              |      Observed | Rubric threshold |
-| ------------------- | ------------: | ---------------: |
-| Pairs               |           102 |                — |
-| Pass                |            40 |                — |
-| Violation           |            15 |                — |
-| Unsure              |            47 |      at most 20% |
-| Wrongful deductions |             0 |                0 |
-| Recall              | 40.5% (15/37) |     at least 90% |
-| CLI exit            |             0 |                0 |
-| Evaluator exit      |             1 |                0 |
-
-The checker does not claim an evaluation pass. It deliberately leaves semantic
-constraints `unsure` in MODEL_OFF mode rather than inventing a deduction. The
-remaining evaluator gap must be addressed through evidence-backed semantic
-evaluation or another reviewed mechanism.
-
-## Security and privacy evidence
-
-- Authentication is separate from class/resource ownership.
-- Cross-class TA requests and cross-student status reads receive non-disclosing
-  failures in HTTP tests.
-- Before Publish, students do not receive constraint verdicts, deductions or
-  evidence; only status and judge verdict information is exposed.
-- Submitted C++ is handled by the worker/sandbox boundary, not the HTTP handler.
-- No model credential belongs in the judge container, source fixture or log.
-
-## What is not claimed
-
-- A production deployment, public uptime, or deployment authentication setup.
-- A release/tag, completed CI gate, or full PA#3 score.
-- A passing official MODEL_OFF or real-model evaluation.
-- Durable multi-process model billing/quota enforcement or a production-enabled
-  model worker.
-- An 80-submission load result, appeal workflow, or final operations evidence.
-
-Detailed architecture and reproducible commands are in [PA3.md](PA3.md).
-The existing PA#2 assessment below is retained as a historical record and must
-not be read as a PA#3 score.
-
----
+- Official Groq MODEL_ON reported one wrongful prediction, 100% recall and
+  3.92% unsure. It meets the PA#4 recall/unsure thresholds and misses the
+  zero-wrongful criterion. PA#3 has no aggregate pass mark.
+- Public HTTPS walkthrough and recording, five public test accounts,
+  tag CI, and final archive validation are pending.
+- The ten own labels await human review. No label was changed for scoring.
 
 ## Historical PA#2 self-assessment
 

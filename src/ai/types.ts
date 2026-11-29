@@ -59,6 +59,8 @@ export interface ModelProvider {
   generate(request: ModelRequest, signal: AbortSignal): Promise<ProviderResult>;
 }
 export type CallLog = {
+  timestamp?: string;
+  dispatched?: boolean;
   correlationId: string;
   attempt: number;
   provider: string;

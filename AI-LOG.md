@@ -1498,3 +1498,195 @@ targeted persistence, migration, recovery and worker-process tests passed 36/36.
 Docker CLI was installed but its daemon was unavailable, so real-container
 sandbox integration was not run and is not claimed as passing. The candidate is
 left uncommitted for owner review.
+
+## 2026-11-28 — Final correctness and integration regression
+
+Tools used were Codex, Git, Node.js, SQLite, Docker and Gitleaks.
+
+Changed the lexical checker after reproducing false positives for nested
+qualified names and false negatives for qualified type references. Added scope
+tests for imports and shadowed namespaces. Changed startup tests to observe
+listen and exit events. Extended the durable worker ledger with dispatch
+metadata and an audited operator settlement for verified usage.
+
+The official sort-merge walkthrough initially received HTTP 413 from lab creation.
+A bounded lab body limit now allows the complete official test suite. The
+walkthrough keeps the worker separate and uses MODEL_OFF. The official dataset
+and scorer were copied byte for byte and checked against all 128 manifest hashes.
+
+Rejected changing labels, automatically refunding uncertain reservations, and
+relaxing sandbox limits. The previous real-model evaluation remains historical.
+
+## 2026-11-29 — Real Worker verification and final offline evaluation
+
+Tools used were Codex, PowerShell, Git, Node.js, SQLite, Docker, Gemini and
+Gitleaks. Codex helped execute a loopback HTTP walkthrough with five synthetic
+accounts and a separate Docker-backed Worker. Two Gemini 3.1 Flash-Lite
+responses passed the schema/evidence guards and matched the synthetic
+expectations. The third call timed out with unknown usage. After restart the
+durable ledger kept the unresolved reservation and blocked further dispatches.
+The official sort-merge submissions were Accepted and the local TA review and
+Publish flow passed with semantic results still unsure.
+
+Changed the Worker to record uncertainty before logging a timed-out or
+cancelled dispatch. The new offline regression first reproduced stale
+settlement telemetry. The frozen source passed 171 regular tests and 55 sandbox
+tests, including M1–M9, with zero skips. The official dataset matched all 128
+pinned hashes and the offline runs kept the scorer and labels intact.
+
+Rejected bypassing the unresolved reservation with a separate real evaluation
+process. The earlier full model-on run remains historical. No new full
+model-on metrics, provider request IDs, actual billing, or human label approval
+are claimed.
+
+## 2026-11-29 — Final rubric and documentation review
+
+Tools used were Codex, GitHub CLI, PowerShell, Node.js, SQLite and Docker.
+Reviewed PR #25 against the official PA#3 rubric. Kept the PR's historical
+integration evidence and corrected the current documentation: PA#3 has
+no aggregate evaluation pass mark, the public walkthrough is part of R1,
+and the Sandbox CI run on the submitted tag is required for the highest R2 band.
+
+Reopened the isolated verification ledger read-only. Two completed Gemini 3.1
+Flash-Lite calls account for 765 tokens; the third call has unknown usage and
+still occupies the concurrency slot. Rejected expiring the reservation,
+assigning a guessed usage total or running a separate process to bypass it.
+No new provider calls were made.
+
+Added an offline regression for the trusted recovery path with a fake provider
+receipt. It proves that settlement reopens the provider slot after restart
+while preserving the previously charged tokens, attempt count and audit row.
+The actual timed-out reservation remains uncertain.
+
+Re-ran MODEL_OFF on the frozen checker source and matched all 102 prior
+predictions. The historical full model-on run recorded 39 requests,
+34,807 input tokens and 5,231 output tokens over 47 submissions.
+The projected paid reference for 80 submissions is
+`(34,807 × 0.25 + 5,231 × 1.50) × (80/47) / 1,000,000 ≈ USD 0.02817`.
+The owner-confirmed free-tier estimate is USD 0; actual billing and
+the remaining project quota are unavailable.
+
+Added the setup and walkthrough, the provisional rubric assessment, and the
+release evidence checklist. Public deployment, a deployment recording and tag
+CI remain pending.
+
+Prepared Azure service units, separate backend environment templates, Caddy
+configuration, and a manual workflow that packages the selected Git SHA.
+Validated the systemd units and Caddyfile in local Linux containers.
+Rejected automatic remote activation before the host and staged product
+acceptance have been verified. No Azure resources or settings were changed.
+
+## 2026-11-29 — Three-provider recovery and official model-on evaluation
+
+Tools used were Codex, GitHub CLI, PowerShell, Node.js, SQLite, Docker,
+Gitleaks, Groq and NVIDIA. Changed the semantic chain to Gemini, Groq and
+NVIDIA with a single 30-second deadline. Groq uses the GPT-OSS 120B strict
+JSON response schema and the existing source-evidence validator. NVIDIA
+Nemotron 3 Nano Omni was exercised through the existing adapter.
+
+Observed a terminal HTTP 400 on an official Groq sample. The adapter now
+uses one consistent JSON envelope in the prompt and request schema. The
+successful retest retained the earlier request's unknown-usage token bound.
+Changed NVIDIA metering after comparing the raw provider total with SQLite.
+The earlier adapter counted reasoning twice. A real retest matched
+the provider's 614-token total exactly.
+
+Rejected releasing Gemini's unresolved execution slot, refunding unknown
+usage, and using fallback after schema or evidence rejection. The Groq and
+NVIDIA probes injected only the preceding providers' 503 outcomes. Their
+final responses and durable accounting were real. The Worker also ran with
+Gemini denied by its real durable quota and Groq as the first fallback.
+
+[Run provenance, safe logs and 80-submission cost](runs/pa3-dev-groq/README.md).
+Evaluation used public source only. Official labels and scorer were preserved.
+Groq evaluated all 102 pairs in 39 requests. The scorer reported one
+wrongful verdict, 100% recall and 3.92% unsure. The paid-price reference for
+80 submissions is
+`(48,315 × 0.15 + (6,861 + 3,317) × 0.60) × (80/47) / 1,000,000 ≈ USD 0.02273`.
+The owner-confirmed Free tier estimate is USD 0. Actual billing is unavailable.
+
+## 2026-11-29 — Make Groq the default provider
+
+Tools used were Codex, Git, Node.js, SQLite and Docker. After the official
+Groq-only evaluation, changed the default configuration to Groq GPT-OSS
+120B, Gemini 3.1 Flash-Lite and NVIDIA Nemotron 3 Nano Omni. Updated the
+offline routing tests for the new priority. Kept credentials in the ignored
+environment file and preserved the recorded evaluation and its provenance.
+
+Ran one local product smoke through HTTP, the separate Worker, Docker and
+TA review with the configured provider order. The first and only model
+dispatch was Groq, HTTP 200 in 1,010 ms. The judge returned AC, the TA
+review queue received a violation with exact source evidence, and SQLite
+settled 642 tokens at USD 0. Gemini's retained reservations matched their
+pre-smoke state. The checked-in templates still start with MODEL_OFF.
+
+## 2026-11-29 — Pre-deployment acceptance
+
+Codex reviewed the PA3 point bands against the recorded local and hosted
+evidence. Updated the provisional supported score to 92 and the conditional
+post-deployment target to 99. No human label approval is claimed.
+Reviewed the vector/destructor wrongful prediction as a model interpretation
+error and retained the original run. Rejected tuning rules to its ID.
+
+The intermittent product MLE failure lacks sufficient retained OOM/cgroup
+details to establish a cause. Added persisted attempt diagnostics to future
+failures and retained the MLE assertion and sandbox limits. Prepared the
+five-minute deployment recording script and release conditions.
+
+## 2026-11-28 - Final PA#3 integration audit
+
+**Owner:** Nguyen Phuc Hau - 23120252
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Audit the merged PA#3 integration before release, reconcile stale
+status documents with implementation and recorded evidence, and identify
+release blockers without changing production behavior or evaluation data.
+
+**Changed:** Added an evidence-based integration audit and updated PA#3 status,
+self-assessment, README and handoff wording. The documentation now records that
+migration 002, durable cleanup/reconciliation, quota reservations and trusted
+redaction are integrated; it distinguishes a failing offline evaluator from
+unverified PA#3 rubric applicability.
+
+**Rejected:** Claiming a public deployment, release tag, final archive audit,
+post-merge Docker run, evaluator pass, approved production provider setup, or a
+full PA#3 score. No source, test assertion, official dataset, label, evaluator
+or CI configuration was changed.
+
+**Validation:** On integration SHA `08cac125b0d7271ae7511616eb9bb8995e9a5db4`,
+Node.js 24.11.0 `npm ci`, lint, format check, strict typecheck and the 163-test
+suite passed with zero failures or skips. Focused PA2 (26), G1/G4 (11), G5 (19)
+and persistence/recovery (36) suites passed. Docker CLI was present but its local
+daemon was unavailable. After the audit run, GitHub push workflows passed
+Quality and Sandbox directly on this merged SHA; no release-tag CI is claimed.
+No commit, push or merge was performed.
+
+## 2026-11-28 - Correct final-audit scope
+
+**Owner:** Nguyen Phuc Hau - 23120252
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Correct the final integration audit so it reports PA#3
+implementation evidence without treating deployment, release packaging or PA4
+evaluator thresholds as PA#3 blockers without an authoritative requirement.
+
+**Changed:** Reclassified R1--R6 as `NOT VERIFIED` against the unavailable
+original PA#3 rubric while retaining their passing implementation/test evidence;
+R7/R8 remain local evidence with rubric status not verified. Moved deployment,
+tag, ZIP, secret-scan and live-walkthrough work to a packaging handoff for Công.
+
+**Kept:** 163/163 full tests, focused PA2/G1/G5/persistence results, direct
+Quality and Sandbox success on `08cac125`, and the recorded evaluator result of
+40 pass, 15 violation, 47 unsure, 40.5% recall, zero wrongful deductions and
+exit 1.
+
+**Rejected:** Claiming evaluator thresholds are PA#3 requirements, treating a
+missing public deployment as an implementation defect, or changing source,
+tests, evaluator data, labels, predictions or CI.
+
+**Validation:** After this scope correction, `npm run lint`, `npm run format:check`,
+`npm run typecheck`, `npm test` and `git diff --check` all exited 0. The full
+suite passed 163 tests with zero failures or skips. No commit, push or merge was
+performed.

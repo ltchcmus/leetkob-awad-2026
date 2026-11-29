@@ -1,4 +1,4 @@
-import { first, object, post, usage } from "./http.ts";
+import { count, first, object, post, usage } from "./http.ts";
 import type { ModelProvider, Quota } from "../types.ts";
 
 export const NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1";
@@ -30,13 +30,21 @@ export function nvidia(
           const choice = first(data.choices);
           const message = object(choice.message);
           const measured = object(data.usage);
+          const completion = count(measured.completion_tokens);
+          const reasoning = count(
+            object(measured.completion_tokens_details).reasoning_tokens,
+          );
+          const knownBreakdown =
+            completion !== undefined &&
+            reasoning !== undefined &&
+            reasoning <= completion;
           const meta = {
             ...(typeof data.model === "string" && { modelActual: data.model }),
             ...(typeof data.id === "string" && { providerResponseId: data.id }),
             usage: usage(
               measured.prompt_tokens,
-              measured.completion_tokens,
-              object(measured.completion_tokens_details).reasoning_tokens,
+              knownBreakdown ? completion - reasoning : completion,
+              knownBreakdown ? reasoning : undefined,
             ),
           };
           if (choice.finish_reason === "content_filter" || message.refusal)

@@ -103,10 +103,26 @@ test(
           "/v1/submissions/" + submissionId,
           "public-synthetic-student",
         );
-        assert.equal(
-          ((await result.json()) as { judgeVerdict: string }).judgeVerdict,
-          expected,
-        );
+        const visible = (await result.json()) as { judgeVerdict: string };
+        if (expected === "MLE" && visible.judgeVerdict !== expected) {
+          // Keep the assertion strict and capture only controller measurements.
+          // Exit 137 alone is insufficient to attribute an OOM.
+          console.error(
+            "MLE_DIAGNOSTICS=" +
+              JSON.stringify({
+                judgeVerdict: visible.judgeVerdict,
+                attempts: repo.db
+                  .prepare(
+                    `SELECT a.outcome,s.cleanup,s.reason,s.metadata
+                     FROM attempts a JOIN jobs j ON j.id=a.job_id
+                     LEFT JOIN attempt_safety s ON s.attempt_id=a.id
+                     WHERE j.submission_id=?`,
+                  )
+                  .all(submissionId),
+              }),
+          );
+        }
+        assert.equal(visible.judgeVerdict, expected);
         console.log("PRODUCT_JUDGE=" + expected);
       }
       assert.equal(

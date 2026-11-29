@@ -1,0 +1,21 @@
+{
+  "sourceSha": "9bfa1e11b459ecf85917208b8044687a6bd56d56",
+  "datasetSha": "552c811db2d35a23d641bc4fdffc1ac120be1a28",
+  "node": "24.11.0",
+  "checkerManifest": "leetkob-checker@sha256:f50a49bd3cb4e545ad69c1a99644b0296234be226fdf4ea738aeb04ce02a8432",
+  "checkerConfigDigest": "sha256:d00c9285ba866ff0ca9c5eafecc5fbd9731c47215c172bdf34476cef70fc5bc6",
+  "promptSha256": "f76af84440dae1a55c72925378737b0f989de636fc0f2441e44c85590318cf9a",
+  "modelOff": {
+    "network": "none",
+    "apiKeysPassed": false,
+    "checkerExit": 0,
+    "scorerExit": 1,
+    "missingPairs": 0
+  },
+  "modelOn": {
+    "status": "blocked_before_start",
+    "dispatches": 0,
+    "estimatedCallsNeeded": 39,
+    "reason": "worker provider usage remains unverified after timeout"
+  }
+}
