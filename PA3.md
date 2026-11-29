@@ -131,7 +131,17 @@ node src/worker/main.ts
 
 ## Checker and evaluation
 
-Build the checker and create the output folder using the [README commands](README.md#checker-and-official-evaluation).
+From the repository root, verify the dataset and reproduce the offline scorer:
+
+```powershell
+New-Item -ItemType Directory -Force output | Out-Null
+node test/eval-cases/verify-official.ts datasets/official-dev
+$env:MODEL_OFF = '1'
+node src/checker/cli.ts --data datasets/official-dev --predictions output/pa3-predictions.jsonl
+node datasets/official-dev/eval.mjs --data datasets/official-dev --predictions output/pa3-predictions.jsonl
+docker build --provenance=false -f Dockerfile.checker -t leetkob-checker:pa3-local .
+```
+
 The offline Docker variant uses a read-only public dataset and a tmpfs for the
 prediction file. Run under a host watchdog when collecting release evidence.
 

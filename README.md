@@ -10,7 +10,7 @@ verdicts before Publish.
 
 - [Setup, official walkthrough and release evidence](PA3.md)
 - [Rubric self-assessment](SELF_ASSESSMENT_REPORT.md)
-- [Frozen local evaluation and telemetry](runs/pa3-dev-f2-f3/README.md)
+- [Frozen official evaluation and telemetry](runs/pa3-dev-groq/README.md)
 - [Engineering decisions and AI use](AI-LOG.md)
 
 ## Public PA#3 deployment
