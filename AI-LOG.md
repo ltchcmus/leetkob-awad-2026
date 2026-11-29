@@ -1569,3 +1569,9 @@ the remaining project quota are unavailable.
 Added the setup and walkthrough, the provisional rubric assessment, and the
 release evidence checklist. Public deployment, a deployment recording and tag
 CI remain pending.
+
+Prepared Azure service units, separate backend environment templates, Caddy
+configuration, and a manual workflow that packages the selected Git SHA.
+Validated the systemd units and Caddyfile in local Linux containers.
+Rejected automatic remote activation before the host and staged product
+acceptance have been verified. No Azure resources or settings were changed.

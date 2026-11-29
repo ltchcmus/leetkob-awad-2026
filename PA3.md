@@ -119,6 +119,10 @@ cases in the local walkthrough remain unsure.
 
 ## Release handoff
 
+The selected future host is an Azure VM. The
+[Azure profile and staging preparation](docs/deployment/azure.md) list the
+configuration and prerequisites. The public endpoint remains pending.
+
 For the submission, attach the public HTTPS URL, five synthetic accounts,
 deployed recording, and Sandbox CI URL for the pushed `pa3` tag. Check
 that the ZIP contains the tagged repository and `.git` and excludes secrets,
