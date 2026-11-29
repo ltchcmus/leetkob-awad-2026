@@ -19,3 +19,5 @@
   This is deployment evidence. The submitted tag has its own CI evidence.
 
 [Frontend build and DEPLOYED asset hashes](frontend.md) match the committed UI source.
+
+[Release sandbox verification](release-sandbox.md) records the subsequent runtime update and smoke checks.
