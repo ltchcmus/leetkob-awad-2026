@@ -1,7 +1,7 @@
 # LeeTKOB — PA#3 self-assessment
 
 This is a provisional team claim based on the official PA#3 rubric, not a
-grader result. The claims reflect local evidence and the committed historical
+grader result. The claims reflect local evidence and the committed official
 model-on run. Confirm the total against the final submission evidence before
 naming the archive.
 
@@ -10,21 +10,20 @@ naming the archive.
 | R1 — End-to-end on deployment   |      15 |       8 | [Five-account HTTP and Docker walkthrough](test/sandbox/review-http.integration.test.ts) creates the official sort-merge lab through the API, judges all three submissions and exercises the review and Publish gates. Public URL, accounts and deployed recording are pending.                                                                                                       |
 | R2 — Queue and sandbox          |      20 |      14 | [Sandbox suite](test/sandbox) covers M1–M9, compile/run and restart with one final persisted verdict set. [Integration Sandbox CI](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46132194574) is historical. Final hosted and tag CI and the deployed sandbox are pending.                                                                                               |
 | R3 — Hard rules first           |      15 |      13 | [Routing regression](test/checker.routing.test.ts) and [final offline predictions](runs/pa3-dev-f2-f3/model-off-predictions.jsonl). 55/55 official ban-list pairs decided, zero wrongful deductions, semantic work stays unsure offline. An own macro case remains unsure.                                                                                                            |
-| R4 — Semantic model             |      20 |      11 | [Historical real 102-pair run](runs/pa3-dev-numbered/README.md), [Worker telemetry](runs/pa3-dev-f2-f3/worker-call-log.jsonl) and [80-submission arithmetic](README.md#checker-and-official-evaluation). Provider response IDs are available on successful Worker calls, HTTP request IDs are unavailable, and the final model-on rerun is blocked on usage reconciliation.           |
+| R4 — Semantic model             |      20 |      11 | [Official 102-pair Groq run and telemetry](runs/pa3-dev-groq/README.md) and [80-submission arithmetic](README.md#checker-and-official-evaluation). All 39 real eval requests returned request IDs and usage. A wrongful prediction and two evidence rejections remain.                                                                                                                |
 | R5 — First limits and TA review |      10 |       9 | [Fake-model guards](test/model-guards.test.ts), [real HTTP review/Publish regression](test/sandbox/review-http.integration.test.ts), and [FAQ-08](https://github.com/tkob-team/LeeTKOB-FAQ/blob/2b82b90ca3696fa81c68464f8a51ceb86406fef6/FAQ.md#faq-08). Schema failure and timeout become unsure. TA confirmation precedes any deduction in Publish. Public verification is pending. |
-| R6 — Checker and first eval     |      10 |       9 | [Checker CLI and Docker](PA3.md#checker-and-evaluation), [dataset integrity manifest](test/eval-cases/official-manifest.json), [all reports](runs/pa3-dev-f2-f3/README.md), and [ten tagged own cases](test/eval-cases/README.md). Official offline scorer exit 1, no invalid pairs. Historical full real run is available for rescoring.                                             |
+| R6 — Checker and first eval     |      10 |       9 | [Checker CLI and Docker](PA3.md#checker-and-evaluation), [128-file manifest](test/eval-cases/official-manifest.json), [official scorer and predictions](runs/pa3-dev-groq/README.md) and [ten tagged own cases](test/eval-cases/README.md). Offline scorer exit 1 is accepted by the PA3 marking instructions.                                                                        |
 | R7 — Tests first                |       5 |       5 | Sandbox test-first `ca5690b`, model-guard test-first `6aeef25`, and timeout regression in `9bfa1e1`. Separate source and artifact commits preserve provenance.                                                                                                                                                                                                                        |
 | R8 — AI-LOG                     |       5 |       5 | [AI-LOG](AI-LOG.md) records tools, actual changes, rejected approaches and limitations.                                                                                                                                                                                                                                                                                               |
 | **Total**                       | **100** |  **74** | **Provisional**, verify with the team before release.                                                                                                                                                                                                                                                                                                                                 |
 
 ## What remains open
 
-- Final official MODEL_ON has no score yet. The most recent full real run
-  remains historical (one wrongful, 72.97% recall, 32.35% unsure).
-  The rubric's PA#3 aggregate has no pass mark. The PA#4 quality targets
-  apply at the later milestone.
+- Official Groq MODEL_ON reported one wrongful prediction, 100% recall and
+  3.92% unsure. It meets the PA#4 recall/unsure thresholds and misses the
+  zero-wrongful criterion. PA#3 has no aggregate pass mark.
 - Public HTTPS walkthrough and recording, five public test accounts,
-  final hosted and tag CI, and final archive validation are pending.
+  tag CI, and final archive validation are pending.
 - The ten own labels await human review. No label was changed for scoring.
 
 ## Historical PA#2 self-assessment

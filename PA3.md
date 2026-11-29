@@ -2,19 +2,20 @@
 
 ## Candidate and submission status
 
-Frozen checker/Worker source: `9bfa1e11b459ecf85917208b8044687a6bd56d56`.
-[Candidate evidence and provenance](runs/pa3-dev-f2-f3/README.md) ·
+Frozen official Groq evaluation source: `e2b5e5359612636ac66499684d202d15160039e2`.
+Effective three-provider runtime includes the NVIDIA accounting fix `9b9d7ad`.
+[Candidate evidence and provenance](runs/pa3-dev-groq/README.md) ·
 [Rubric self-assessment](SELF_ASSESSMENT_REPORT.md)
 
-| Submission item                                       | Status                                                                                                            |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Public URL and deployment verification                | **PENDING**                                                                                                       |
-| Public synthetic accounts                             | **PENDING**. One admin, two TAs in separate classes and two students in the first TA's class                      |
-| Final candidate hosted CI                             | **PENDING**                                                                                                       |
-| Pushed `pa3` tag and its Sandbox CI URL               | **PENDING**                                                                                                       |
-| Deployment walkthrough recording (up to five minutes) | **PENDING**                                                                                                       |
-| Final ZIP including `.git`                            | **PENDING**                                                                                                       |
-| Predictions, scorer reports and call logs             | [Final offline run](runs/pa3-dev-f2-f3/README.md) and [historical full real run](runs/pa3-dev-numbered/README.md) |
+| Submission item                                       | Status                                                                                                                     |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Public URL and deployment verification                | **PENDING**                                                                                                                |
+| Public synthetic accounts                             | **PENDING**. One admin, two TAs in separate classes and two students in the first TA's class                               |
+| Candidate hosted CI                                   | [PR #26 checks](https://github.com/ltchcmus/leetkob-awad-2026/pull/26/checks)                                              |
+| Pushed `pa3` tag and its Sandbox CI URL               | **PENDING**                                                                                                                |
+| Deployment walkthrough recording (up to five minutes) | **PENDING**                                                                                                                |
+| Final ZIP including `.git`                            | **PENDING**                                                                                                                |
+| Predictions, scorer reports and call logs             | [Current MODEL_OFF and MODEL_ON](runs/pa3-dev-groq/README.md) and [historical Gemini run](runs/pa3-dev-numbered/README.md) |
 
 The PA#3 rubric marks the public walkthrough in R1 and requires Sandbox CI
 on the submitted tag for the highest R2 band. PA#3 has no aggregate evaluation
@@ -104,19 +105,26 @@ The checker image runs as a non-root user. Model credentials belong only to
 the trusted backend. The public dataset mount is separate from the student
 C++ sandbox.
 
-| Run                                         |   Pairs | Wrongful | Recall | Unsure |
-| ------------------------------------------- | ------: | -------: | -----: | -----: |
-| Final official MODEL_OFF                    |     102 |        0 | 40.54% | 46.08% |
-| Historical full MODEL_ON, checker `1c5549f` |     102 |        1 | 72.97% | 32.35% |
-| Final MODEL_ON                              | PENDING |        — |      — |      — |
+| Run                                         | Pairs | Wrongful |  Recall | Unsure |
+| ------------------------------------------- | ----: | -------: | ------: | -----: |
+| Final official MODEL_OFF                    |   102 |        0 |  40.54% | 46.08% |
+| Historical full MODEL_ON, checker `1c5549f` |   102 |        1 |  72.97% | 32.35% |
+| Final MODEL_ON, Groq GPT-OSS 120B           |   102 |        1 | 100.00% |  3.92% |
 
 MODEL_OFF produced 40 pass, 15 violation and 47 semantic unsure. All 55
-ban-list pairs were decided. The scorer exits 1 under its PA#4 thresholds.
+ban-list pairs were decided. Both scorer runs exit 1 under the PA#4 thresholds. Groq caught 37/37
+violations, with one wrongful verdict on dynamic-array/s04 C3. Two
+responses with invalid evidence became unsure. See the committed score
+and per-call telemetry for the exact results.
 Earlier Gemini Worker smoke produced two validated verdicts and one timeout.
 Gemini retains the unresolved reservation. The Worker can now use an eligible
 provider with independent capacity while enforcing the shared lab budget.
 The production order is Gemini, then Groq, then NVIDIA under one 30-second
 deadline. [Model configuration and eligibility](src/ai/README.md)
+
+The recovered local official walkthrough judged all three submissions AC.
+Groq returned C2 pass for s01 and violation for s04 and s09. TA review and
+Publish gates were exercised through the product API. [Worker evidence](runs/pa3-dev-groq/worker-retests.json)
 
 ## Release handoff
 

@@ -50,16 +50,15 @@ second and NVIDIA Nemotron 3 Nano Omni third when each is eligible. All
 attempts share one 30-second deadline and the worker reserves quota in SQLite
 before provider dispatch. [Provider profile and eligibility](src/ai/README.md)
 
-The historical model was Gemini 3.1 Flash-Lite with MINIMAL thinking.
-The historical full run used 39 calls for 47 submissions and measured 34,807
-input and 5,231 output tokens. Scaling by 80/47 gives about 67 calls, 59,246
-input and 8,904 output tokens. Free-tier estimate is USD 0. At USD 0.25 per
-million input tokens and USD 1.50 per million output tokens, the same usage
-projects to USD 0.02817 for 80 submissions. Unknown usage is excluded and
-actual billing is unavailable. The final official MODEL_ON rerun is pending
-verified settlement of a timed-out Worker request.
-[Historical run](runs/pa3-dev-numbered/README.md) ·
-[Provider pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite)
+The official Groq 120B run evaluated 102 pairs in 39 calls for 47
+submissions. It measured 48,315 input, 6,861 visible output and 3,317
+reasoning tokens. Scaling by 80/47 gives about 67 calls, 82,238 input,
+11,678 visible output and 5,646 reasoning tokens. At published developer
+rates the projected cost is
+`(48,315 × 0.15 + (6,861 + 3,317) × 0.60) × (80/47) / 1,000,000 ≈ USD 0.02273`.
+Estimated cost on the owner-confirmed Free tier is USD 0. Actual billing
+was unavailable. [Groq run](runs/pa3-dev-groq/README.md) ·
+[Published rates](https://console.groq.com/docs/models)
 
 ## PA#2 historical contract and release record
 

@@ -1,0 +1,28 @@
+{
+  "sha": "e2b5e5359612636ac66499684d202d15160039e2",
+  "config": {
+    "MODEL_OFF": "0",
+    "LLM_PRIMARY": "groq",
+    "LLM_FALLBACK": "",
+    "LLM_FALLBACK_2": "",
+    "GROQ_BASE_URL": "https://api.groq.com/openai/v1",
+    "GROQ_MODEL": "openai/gpt-oss-120b",
+    "GROQ_FREE_VERIFIED_MODEL": "openai/gpt-oss-120b",
+    "GROQ_RPM": "20",
+    "GROQ_RPD": "100",
+    "GROQ_TPM": "8000",
+    "GROQ_CONCURRENCY": "1",
+    "LLM_MAX_ATTEMPTS": "1",
+    "LLM_TIMEOUT_MS": "30000",
+    "LLM_MAX_OUTPUT_TOKENS": "1024",
+    "LLM_LAB_MAX_CALLS": "39",
+    "LLM_LAB_MAX_TOKENS": "300000",
+    "LLM_ALLOW_PAID": "false",
+    "LLM_LAB_BUDGET_USD": "0"
+  },
+  "startedAt": "2026-11-29T08:49:44.003Z",
+  "datasetSha": "552c811db2d35a23d641bc4fdffc1ac120be1a28",
+  "node": "24.11.0",
+  "promptSha256": "f2c20a77649d69fbcdf159e5e5e5711fdb559eba4032586370804314a8ca83c8",
+  "groqAdapterSha256": "4efe18e7a0ed2f672afaec57554dbe506526a25665a29f24bb15280c8685ada4"
+}

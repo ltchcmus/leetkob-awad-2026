@@ -1,0 +1,151 @@
+{
+  "gemini503ToGroq": {
+    "durationMs": 1555,
+    "logs": [
+      {
+        "correlationId": "dcdb363b-0bca-44af-b192-c39aee7095c1",
+        "attempt": 1,
+        "provider": "gemini",
+        "model": "fake-model",
+        "httpStatus": 503,
+        "latencyMs": 2,
+        "outcome": "unavailable",
+        "pricing": "synthetic",
+        "timestamp": "2026-11-29T08:48:39.302Z",
+        "dispatched": false,
+        "synthetic": true
+      },
+      {
+        "correlationId": "dcdb363b-0bca-44af-b192-c39aee7095c1",
+        "attempt": 2,
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "modelActual": "openai/gpt-oss-120b",
+        "httpStatus": 200,
+        "providerRequestId": "req_01m8k7vye7ensaskbvqzfzkkxz",
+        "providerResponseId": "chatcmpl-0eb36e0c-31b1-41c8-8a38-4ae4ca8cf02f",
+        "usage": {
+          "inputTokens": 543,
+          "outputTokens": 72,
+          "reasoningTokens": 30
+        },
+        "latencyMs": 1533,
+        "outcome": "success",
+        "pricing": "verified_free",
+        "cost": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "timestamp": "2026-11-29T08:48:40.836Z",
+        "dispatched": true,
+        "synthetic": false
+      }
+    ],
+    "evaluations": [
+      {
+        "constraintId": "C",
+        "verdict": "violation",
+        "source": "model",
+        "evidence": [
+          {
+            "line": 2,
+            "text": "  return 1;"
+          }
+        ]
+      }
+    ],
+    "accounting": [
+      {
+        "provider": "groq",
+        "state": "settled",
+        "reserved_tokens": 2572,
+        "usage_tokens": 645,
+        "usage_cost": 0
+      }
+    ]
+  },
+  "geminiAndGroq503ToNvidia": {
+    "durationMs": 2636,
+    "logs": [
+      {
+        "correlationId": "c8965be0-2299-4bc5-92a8-c7581d329a41",
+        "attempt": 1,
+        "provider": "gemini",
+        "model": "fake-model",
+        "httpStatus": 503,
+        "latencyMs": 1,
+        "outcome": "unavailable",
+        "pricing": "synthetic",
+        "timestamp": "2026-11-29T08:51:25.772Z",
+        "dispatched": false,
+        "synthetic": true
+      },
+      {
+        "correlationId": "c8965be0-2299-4bc5-92a8-c7581d329a41",
+        "attempt": 2,
+        "provider": "groq",
+        "model": "fake-model",
+        "httpStatus": 503,
+        "latencyMs": 0,
+        "outcome": "unavailable",
+        "pricing": "synthetic",
+        "timestamp": "2026-11-29T08:51:25.773Z",
+        "dispatched": false,
+        "synthetic": true
+      },
+      {
+        "correlationId": "c8965be0-2299-4bc5-92a8-c7581d329a41",
+        "attempt": 3,
+        "provider": "nvidia",
+        "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        "modelActual": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        "httpStatus": 200,
+        "providerRequestId": "974ec3db-bcf1-413f-bbaf-8624b0704ccf",
+        "providerResponseId": "chatcmpl-5989d4b1-ffbd-481a-b1df-d25973b1f2b4",
+        "usage": {
+          "inputTokens": 353,
+          "outputTokens": 34,
+          "reasoningTokens": 227
+        },
+        "latencyMs": 2624,
+        "outcome": "success",
+        "pricing": "verified_free",
+        "cost": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "timestamp": "2026-11-29T08:51:28.397Z",
+        "dispatched": true,
+        "synthetic": false
+      }
+    ],
+    "evaluations": [
+      {
+        "constraintId": "C",
+        "verdict": "violation",
+        "source": "model",
+        "evidence": [
+          {
+            "line": 2,
+            "text": "  return 1;"
+          }
+        ]
+      }
+    ],
+    "accounting": [
+      {
+        "provider": "nvidia",
+        "state": "settled",
+        "reserved_tokens": 2572,
+        "usage_tokens": 614,
+        "usage_cost": 0
+      }
+    ],
+    "wireUsage": {
+      "prompt": 353,
+      "completion": 261,
+      "reasoning": 227,
+      "total": 614
+    }
+  }
+}

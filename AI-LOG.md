@@ -1575,3 +1575,32 @@ configuration, and a manual workflow that packages the selected Git SHA.
 Validated the systemd units and Caddyfile in local Linux containers.
 Rejected automatic remote activation before the host and staged product
 acceptance have been verified. No Azure resources or settings were changed.
+
+## 2026-11-29 — Three-provider recovery and official model-on evaluation
+
+Tools used were Codex, GitHub CLI, PowerShell, Node.js, SQLite, Docker,
+Gitleaks, Groq and NVIDIA. Changed the semantic chain to Gemini, Groq and
+NVIDIA with a single 30-second deadline. Groq uses the GPT-OSS 120B strict
+JSON response schema and the existing source-evidence validator. NVIDIA
+Nemotron 3 Nano Omni was exercised through the existing adapter.
+
+Observed a terminal HTTP 400 on an official Groq sample. The adapter now
+uses one consistent JSON envelope in the prompt and request schema. The
+successful retest retained the earlier request's unknown-usage token bound.
+Changed NVIDIA metering after comparing the raw provider total with SQLite.
+The earlier adapter counted reasoning twice. A real retest matched
+the provider's 614-token total exactly.
+
+Rejected releasing Gemini's unresolved execution slot, refunding unknown
+usage, and using fallback after schema or evidence rejection. The Groq and
+NVIDIA probes injected only the preceding providers' 503 outcomes. Their
+final responses and durable accounting were real. The Worker also ran with
+Gemini denied by its real durable quota and Groq as the first fallback.
+
+[Run provenance, safe logs and 80-submission cost](runs/pa3-dev-groq/README.md).
+Evaluation used public source only. Official labels and scorer were preserved.
+Groq evaluated all 102 pairs in 39 requests. The scorer reported one
+wrongful verdict, 100% recall and 3.92% unsure. The paid-price reference for
+80 submissions is
+`(48,315 × 0.15 + (6,861 + 3,317) × 0.60) × (80/47) / 1,000,000 ≈ USD 0.02273`.
+The owner-confirmed Free tier estimate is USD 0. Actual billing is unavailable.

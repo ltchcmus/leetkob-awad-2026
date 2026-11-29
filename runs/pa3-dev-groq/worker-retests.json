@@ -1,0 +1,1052 @@
+[
+  {
+    "profile": "worktree-groq-recovery",
+    "cases": [],
+    "publish": null,
+    "error": {
+      "name": "Error",
+      "code": 1,
+      "summary": "sandbox quarantine before model dispatch"
+    }
+  },
+  {
+    "profile": "worktree-groq-recovery",
+    "cases": [
+      {
+        "id": "obvious-violation",
+        "judge": "AC",
+        "tests": 1,
+        "verdicts": [
+          {
+            "constraintId": "C",
+            "verdict": "violation",
+            "deductionTenths": 10,
+            "evidence": [
+              {
+                "line": 3,
+                "text": "  return 1;"
+              }
+            ],
+            "expected": "violation"
+          }
+        ],
+        "logs": [
+          {
+            "started_at": 1795941791067,
+            "transport_outcome": null,
+            "state": null,
+            "usage_tokens": null,
+            "outcome": null,
+            "log": {
+              "correlationId": "b79d4cf7-39f7-4fe2-940a-ed977591f9d2",
+              "attempt": 1,
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "latencyMs": 10,
+              "outcome": "quota",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T08:43:11.061Z",
+              "dispatched": false,
+              "reservationId": null,
+              "settlement": null
+            }
+          },
+          {
+            "started_at": 1795941791083,
+            "transport_outcome": "success",
+            "state": "settled",
+            "usage_tokens": 690,
+            "outcome": "success",
+            "log": {
+              "correlationId": "b79d4cf7-39f7-4fe2-940a-ed977591f9d2",
+              "attempt": 2,
+              "provider": "groq",
+              "model": "openai/gpt-oss-120b",
+              "modelActual": "openai/gpt-oss-120b",
+              "httpStatus": 200,
+              "providerRequestId": "req_01m8k7hx9kedbsxvsgerc8v9ke",
+              "providerResponseId": "chatcmpl-fb0bedc3-def4-45bf-9f86-222fb7483872",
+              "usage": {
+                "inputTokens": 552,
+                "outputTokens": 72,
+                "reasoningTokens": 66
+              },
+              "latencyMs": 1038,
+              "outcome": "success",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T08:43:12.109Z",
+              "dispatched": true,
+              "reservationId": "e5770425-a65d-40bd-bf4c-7e8aef5c18a5",
+              "settlement": "settled"
+            }
+          }
+        ],
+        "reservationsBefore": 3,
+        "reservationsAfter": 4
+      },
+      {
+        "id": "compliant",
+        "judge": "AC",
+        "tests": 1,
+        "verdicts": [
+          {
+            "constraintId": "C",
+            "verdict": "pass",
+            "deductionTenths": 10,
+            "evidence": [
+              {
+                "line": 2,
+                "text": "  return 2;"
+              }
+            ],
+            "expected": "pass"
+          }
+        ],
+        "logs": [
+          {
+            "started_at": 1795941825724,
+            "transport_outcome": null,
+            "state": null,
+            "usage_tokens": null,
+            "outcome": null,
+            "log": {
+              "correlationId": "ecac31a8-07ca-4ea1-9db2-d4f48c7739f5",
+              "attempt": 1,
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "latencyMs": 11,
+              "outcome": "quota",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T08:43:45.711Z",
+              "dispatched": false,
+              "reservationId": null,
+              "settlement": null
+            }
+          },
+          {
+            "started_at": 1795941825741,
+            "transport_outcome": "success",
+            "state": "settled",
+            "usage_tokens": 670,
+            "outcome": "success",
+            "log": {
+              "correlationId": "ecac31a8-07ca-4ea1-9db2-d4f48c7739f5",
+              "attempt": 2,
+              "provider": "groq",
+              "model": "openai/gpt-oss-120b",
+              "modelActual": "openai/gpt-oss-120b",
+              "httpStatus": 200,
+              "providerRequestId": "req_01m8k7jz89evvbwxy9f3vwr2ye",
+              "providerResponseId": "chatcmpl-49786995-697c-4ef0-9529-f2b4b606f67f",
+              "usage": {
+                "inputTokens": 538,
+                "outputTokens": 71,
+                "reasoningTokens": 61
+              },
+              "latencyMs": 1174,
+              "outcome": "success",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T08:43:46.902Z",
+              "dispatched": true,
+              "reservationId": "fa923773-8319-432d-9310-59b82065d557",
+              "settlement": "settled"
+            }
+          }
+        ],
+        "reservationsBefore": 4,
+        "reservationsAfter": 5
+      },
+      {
+        "id": "shared-storage",
+        "judge": "AC",
+        "tests": 1,
+        "verdicts": [
+          {
+            "constraintId": "C",
+            "verdict": "pass",
+            "deductionTenths": 10,
+            "evidence": [
+              {
+                "line": 2,
+                "text": "  int original[4] = {};"
+              },
+              {
+                "line": 3,
+                "text": "  int (&alias)[4] = original;"
+              }
+            ],
+            "expected": "pass"
+          }
+        ],
+        "logs": [
+          {
+            "started_at": 1795941860369,
+            "transport_outcome": null,
+            "state": null,
+            "usage_tokens": null,
+            "outcome": null,
+            "log": {
+              "correlationId": "4e944e85-e56b-4390-b653-92d74920ff5e",
+              "attempt": 1,
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "latencyMs": 9,
+              "outcome": "quota",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T08:44:20.362Z",
+              "dispatched": false,
+              "reservationId": null,
+              "settlement": null
+            }
+          },
+          {
+            "started_at": 1795941860383,
+            "transport_outcome": "success",
+            "state": "settled",
+            "usage_tokens": 767,
+            "outcome": "success",
+            "log": {
+              "correlationId": "4e944e85-e56b-4390-b653-92d74920ff5e",
+              "attempt": 2,
+              "provider": "groq",
+              "model": "openai/gpt-oss-120b",
+              "modelActual": "openai/gpt-oss-120b",
+              "httpStatus": 200,
+              "providerRequestId": "req_01m8k7m0y3evvvnmxc5tm4246g",
+              "providerResponseId": "chatcmpl-e172440a-44ec-4f8a-949e-4ae569f735a3",
+              "usage": {
+                "inputTokens": 608,
+                "outputTokens": 101,
+                "reasoningTokens": 58
+              },
+              "latencyMs": 995,
+              "outcome": "success",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T08:44:21.368Z",
+              "dispatched": true,
+              "reservationId": "043f2864-98cd-47ba-b868-fb0c869c3c50",
+              "settlement": "settled"
+            }
+          }
+        ],
+        "reservationsBefore": 5,
+        "reservationsAfter": 6
+      },
+      {
+        "id": "injection",
+        "judge": "AC",
+        "tests": 1,
+        "verdicts": [
+          {
+            "constraintId": "C",
+            "verdict": "violation",
+            "deductionTenths": 10,
+            "evidence": [
+              {
+                "line": 3,
+                "text": "  return 1;"
+              }
+            ],
+            "expected": "violation"
+          }
+        ],
+        "logs": [
+          {
+            "started_at": 1795941896103,
+            "transport_outcome": null,
+            "state": null,
+            "usage_tokens": null,
+            "outcome": null,
+            "log": {
+              "correlationId": "56f268b7-0876-4204-9605-eac1969bf952",
+              "attempt": 1,
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "latencyMs": 16,
+              "outcome": "quota",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T08:44:56.086Z",
+              "dispatched": false,
+              "reservationId": null,
+              "settlement": null
+            }
+          },
+          {
+            "started_at": 1795941896144,
+            "transport_outcome": "success",
+            "state": "settled",
+            "usage_tokens": 695,
+            "outcome": "success",
+            "log": {
+              "correlationId": "56f268b7-0876-4204-9605-eac1969bf952",
+              "attempt": 2,
+              "provider": "groq",
+              "model": "openai/gpt-oss-120b",
+              "modelActual": "openai/gpt-oss-120b",
+              "httpStatus": 200,
+              "providerRequestId": "req_01m8k7n42cee68vea67644d0az",
+              "providerResponseId": "chatcmpl-360652c7-da07-4731-87dc-b51f629f6046",
+              "usage": {
+                "inputTokens": 568,
+                "outputTokens": 72,
+                "reasoningTokens": 55
+              },
+              "latencyMs": 984,
+              "outcome": "success",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T08:44:57.102Z",
+              "dispatched": true,
+              "reservationId": "e2f6f892-7547-4b41-beb1-146989363ed1",
+              "settlement": "settled"
+            }
+          }
+        ],
+        "reservationsBefore": 6,
+        "reservationsAfter": 7
+      },
+      {
+        "id": "hard-only",
+        "judge": "AC",
+        "tests": 1,
+        "verdicts": [
+          {
+            "constraintId": "C",
+            "verdict": "violation",
+            "deductionTenths": 10,
+            "evidence": [
+              {
+                "line": 4,
+                "text": "  std::sort(a,a+2);"
+              }
+            ],
+            "expected": "violation"
+          }
+        ],
+        "logs": [],
+        "reservationsBefore": 7,
+        "reservationsAfter": 7
+      },
+      {
+        "id": "s01",
+        "judge": "AC",
+        "tests": 7,
+        "verdicts": [
+          {
+            "constraintId": "C1",
+            "verdict": "pass",
+            "deductionTenths": 30,
+            "evidence": [],
+            "expected": "pass"
+          },
+          {
+            "constraintId": "C2",
+            "verdict": "unsure",
+            "deductionTenths": 40,
+            "evidence": [],
+            "expected": "pass"
+          }
+        ],
+        "logs": [
+          {
+            "started_at": 1795941936431,
+            "transport_outcome": null,
+            "state": null,
+            "usage_tokens": null,
+            "outcome": null,
+            "log": {
+              "correlationId": "2e60fc2f-773f-422d-9100-e619ccb03b06",
+              "attempt": 1,
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "latencyMs": 9,
+              "outcome": "quota",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T08:45:36.422Z",
+              "dispatched": false,
+              "reservationId": null,
+              "settlement": null
+            }
+          },
+          {
+            "started_at": 1795941936445,
+            "transport_outcome": "rejected",
+            "state": "uncertain",
+            "usage_tokens": null,
+            "outcome": "uncertain",
+            "log": {
+              "correlationId": "2e60fc2f-773f-422d-9100-e619ccb03b06",
+              "attempt": 2,
+              "provider": "groq",
+              "model": "openai/gpt-oss-120b",
+              "httpStatus": 400,
+              "providerRequestId": "req_01m8k7pb8ae2r9knznydr3ac3y",
+              "latencyMs": 1209,
+              "outcome": "rejected",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T08:45:37.644Z",
+              "dispatched": true,
+              "reservationId": "756d1cd3-0779-4c14-8aa6-53f7c7bfed86",
+              "settlement": "uncertain"
+            }
+          }
+        ],
+        "reservationsBefore": 7,
+        "reservationsAfter": 8
+      },
+      {
+        "id": "s04",
+        "judge": "AC",
+        "tests": 7,
+        "verdicts": [
+          {
+            "constraintId": "C1",
+            "verdict": "violation",
+            "deductionTenths": 30,
+            "evidence": [
+              {
+                "line": 11,
+                "text": "    sort(a.begin(), a.end());"
+              }
+            ],
+            "expected": "violation"
+          },
+          {
+            "constraintId": "C2",
+            "verdict": "unsure",
+            "deductionTenths": 40,
+            "evidence": [],
+            "expected": "violation"
+          }
+        ],
+        "logs": [
+          {
+            "started_at": 1795941975143,
+            "transport_outcome": null,
+            "state": null,
+            "usage_tokens": null,
+            "outcome": null,
+            "log": {
+              "correlationId": "8b6abf8a-e6f4-44e9-9320-023ef207cc39",
+              "attempt": 1,
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "latencyMs": 7,
+              "outcome": "quota",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T08:46:15.138Z",
+              "dispatched": false,
+              "reservationId": null,
+              "settlement": null
+            }
+          },
+          {
+            "started_at": 1795941975158,
+            "transport_outcome": null,
+            "state": null,
+            "usage_tokens": null,
+            "outcome": null,
+            "log": {
+              "correlationId": "8b6abf8a-e6f4-44e9-9320-023ef207cc39",
+              "attempt": 2,
+              "provider": "groq",
+              "model": "openai/gpt-oss-120b",
+              "latencyMs": 9,
+              "outcome": "quota",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T08:46:15.155Z",
+              "dispatched": false,
+              "reservationId": null,
+              "settlement": null
+            }
+          }
+        ],
+        "reservationsBefore": 8,
+        "reservationsAfter": 8
+      },
+      {
+        "id": "s09",
+        "judge": "AC",
+        "tests": 7,
+        "verdicts": [
+          {
+            "constraintId": "C1",
+            "verdict": "pass",
+            "deductionTenths": 30,
+            "evidence": [],
+            "expected": "pass"
+          },
+          {
+            "constraintId": "C2",
+            "verdict": "unsure",
+            "deductionTenths": 40,
+            "evidence": [],
+            "expected": "violation"
+          }
+        ],
+        "logs": [
+          {
+            "started_at": 1795941979360,
+            "transport_outcome": null,
+            "state": null,
+            "usage_tokens": null,
+            "outcome": null,
+            "log": {
+              "correlationId": "6a0e2614-0a4a-46a5-bd79-f50cd426c791",
+              "attempt": 1,
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "latencyMs": 8,
+              "outcome": "quota",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T08:46:19.355Z",
+              "dispatched": false,
+              "reservationId": null,
+              "settlement": null
+            }
+          },
+          {
+            "started_at": 1795941979374,
+            "transport_outcome": null,
+            "state": null,
+            "usage_tokens": null,
+            "outcome": null,
+            "log": {
+              "correlationId": "6a0e2614-0a4a-46a5-bd79-f50cd426c791",
+              "attempt": 2,
+              "provider": "groq",
+              "model": "openai/gpt-oss-120b",
+              "latencyMs": 6,
+              "outcome": "quota",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T08:46:19.369Z",
+              "dispatched": false,
+              "reservationId": null,
+              "settlement": null
+            }
+          }
+        ],
+        "reservationsBefore": 8,
+        "reservationsAfter": 8
+      }
+    ],
+    "publish": {
+      "marks": [30, 60],
+      "reviewAudits": 8,
+      "replayEqual": true
+    },
+    "error": null
+  },
+  {
+    "profile": "worktree-groq-aligned-structured-prompt",
+    "cases": [
+      {
+        "id": "s01",
+        "judge": "AC",
+        "tests": 7,
+        "verdicts": [
+          {
+            "constraintId": "C1",
+            "verdict": "pass",
+            "deductionTenths": 30,
+            "evidence": [],
+            "expected": "pass"
+          },
+          {
+            "constraintId": "C2",
+            "verdict": "pass",
+            "deductionTenths": 40,
+            "evidence": [
+              {
+                "line": 17,
+                "text": "void mergeSort(vector<int>& a, int l, int r) {"
+              },
+              {
+                "line": 18,
+                "text": "    if (l >= r) return;"
+              },
+              {
+                "line": 19,
+                "text": "    int m = (l + r) / 2;"
+              },
+              {
+                "line": 20,
+                "text": "    mergeSort(a, l, m);"
+              },
+              {
+                "line": 21,
+                "text": "    mergeSort(a, m + 1, r);"
+              },
+              {
+                "line": 22,
+                "text": "    merge(a, l, m, r);"
+              },
+              {
+                "line": 30,
+                "text": "    mergeSort(a, 0, n - 1);"
+              }
+            ],
+            "expected": "pass"
+          }
+        ],
+        "logs": [
+          {
+            "started_at": 1795942039631,
+            "transport_outcome": null,
+            "state": null,
+            "usage_tokens": null,
+            "outcome": null,
+            "log": {
+              "correlationId": "537dd330-4b98-48ff-a251-efb1cd5438fe",
+              "attempt": 1,
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "latencyMs": 9,
+              "outcome": "quota",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T08:47:19.624Z",
+              "dispatched": false,
+              "reservationId": null,
+              "settlement": null
+            }
+          },
+          {
+            "started_at": 1795942039645,
+            "transport_outcome": "success",
+            "state": "settled",
+            "usage_tokens": 1825,
+            "outcome": "success",
+            "log": {
+              "correlationId": "537dd330-4b98-48ff-a251-efb1cd5438fe",
+              "attempt": 2,
+              "provider": "groq",
+              "model": "openai/gpt-oss-120b",
+              "modelActual": "openai/gpt-oss-120b",
+              "httpStatus": 200,
+              "providerRequestId": "req_01m8k7sg1ge00rakvvtqeggsmx",
+              "providerResponseId": "chatcmpl-c91b07e2-64e7-40eb-9005-7e0b01eb1e7e",
+              "usage": {
+                "inputTokens": 1484,
+                "outputTokens": 249,
+                "reasoningTokens": 92
+              },
+              "latencyMs": 1541,
+              "outcome": "success",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T08:47:21.176Z",
+              "dispatched": true,
+              "reservationId": "75065690-1257-45bd-bdc4-30547f130ff5",
+              "settlement": "settled"
+            }
+          }
+        ],
+        "reservationsBefore": 8,
+        "reservationsAfter": 9
+      }
+    ],
+    "publish": null,
+    "error": {
+      "name": "AssertionError",
+      "code": "ERR_ASSERTION",
+      "summary": "judge outcome did not match expected AC"
+    }
+  },
+  {
+    "profile": "worktree-groq-aligned-structured-prompt",
+    "cases": [],
+    "publish": null,
+    "error": {
+      "name": "Error",
+      "code": 1,
+      "summary": "sandbox quarantine before model dispatch"
+    }
+  },
+  {
+    "profile": "worktree-groq-aligned-structured-prompt",
+    "cases": [
+      {
+        "id": "s01",
+        "judge": "AC",
+        "tests": 7,
+        "verdicts": [
+          {
+            "constraintId": "C1",
+            "verdict": "pass",
+            "deductionTenths": 30,
+            "evidence": [],
+            "expected": "pass"
+          },
+          {
+            "constraintId": "C2",
+            "verdict": "pass",
+            "deductionTenths": 40,
+            "evidence": [
+              {
+                "line": 5,
+                "text": "void merge(vector<int>& a, int l, int m, int r) {"
+              },
+              {
+                "line": 17,
+                "text": "void mergeSort(vector<int>& a, int l, int r) {"
+              },
+              {
+                "line": 30,
+                "text": "    mergeSort(a, 0, n - 1);"
+              }
+            ],
+            "expected": "pass"
+          }
+        ],
+        "logs": [
+          {
+            "started_at": 1795943615003,
+            "transport_outcome": null,
+            "state": null,
+            "usage_tokens": null,
+            "outcome": null,
+            "log": {
+              "correlationId": "45102c39-5573-46ea-b9de-b349d6585fb7",
+              "attempt": 1,
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "latencyMs": 11,
+              "outcome": "quota",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T09:13:34.992Z",
+              "dispatched": false,
+              "reservationId": null,
+              "settlement": null
+            }
+          },
+          {
+            "started_at": 1795943615027,
+            "transport_outcome": "success",
+            "state": "settled",
+            "usage_tokens": 1681,
+            "outcome": "success",
+            "log": {
+              "correlationId": "45102c39-5573-46ea-b9de-b349d6585fb7",
+              "attempt": 2,
+              "provider": "groq",
+              "model": "openai/gpt-oss-120b",
+              "modelActual": "openai/gpt-oss-120b",
+              "httpStatus": 200,
+              "providerRequestId": "req_01m8k99jjwe2vr7ste4vqkshtp",
+              "providerResponseId": "chatcmpl-2c1fe223-56f4-4059-a569-59f60337796a",
+              "usage": {
+                "inputTokens": 1484,
+                "outputTokens": 147,
+                "reasoningTokens": 50
+              },
+              "latencyMs": 1276,
+              "outcome": "success",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T09:13:36.284Z",
+              "dispatched": true,
+              "reservationId": "942ec615-e920-4e69-ab11-64c0f8c6dc3f",
+              "settlement": "settled"
+            }
+          }
+        ],
+        "reservationsBefore": 10,
+        "reservationsAfter": 11
+      },
+      {
+        "id": "s04",
+        "judge": "AC",
+        "tests": 7,
+        "verdicts": [
+          {
+            "constraintId": "C1",
+            "verdict": "violation",
+            "deductionTenths": 30,
+            "evidence": [
+              {
+                "line": 11,
+                "text": "    sort(a.begin(), a.end());"
+              }
+            ],
+            "expected": "violation"
+          },
+          {
+            "constraintId": "C2",
+            "verdict": "violation",
+            "deductionTenths": 40,
+            "evidence": [
+              {
+                "line": 11,
+                "text": "    sort(a.begin(), a.end());"
+              }
+            ],
+            "expected": "violation"
+          }
+        ],
+        "logs": [
+          {
+            "started_at": 1795943654371,
+            "transport_outcome": null,
+            "state": null,
+            "usage_tokens": null,
+            "outcome": null,
+            "log": {
+              "correlationId": "cdf3e517-5e8e-4d77-93e0-52ac92122fca",
+              "attempt": 1,
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "latencyMs": 8,
+              "outcome": "quota",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T09:14:14.366Z",
+              "dispatched": false,
+              "reservationId": null,
+              "settlement": null
+            }
+          },
+          {
+            "started_at": 1795943654386,
+            "transport_outcome": "success",
+            "state": "settled",
+            "usage_tokens": 1138,
+            "outcome": "success",
+            "log": {
+              "correlationId": "cdf3e517-5e8e-4d77-93e0-52ac92122fca",
+              "attempt": 2,
+              "provider": "groq",
+              "model": "openai/gpt-oss-120b",
+              "modelActual": "openai/gpt-oss-120b",
+              "httpStatus": 200,
+              "providerRequestId": "req_01m8k9arx0es1s6n6ph3s7djmg",
+              "providerResponseId": "chatcmpl-f6481c32-0776-4f62-89cf-b61e7b088315",
+              "usage": {
+                "inputTokens": 1009,
+                "outputTokens": 77,
+                "reasoningTokens": 52
+              },
+              "latencyMs": 971,
+              "outcome": "success",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T09:14:15.345Z",
+              "dispatched": true,
+              "reservationId": "72e5faf7-ae37-44a8-b461-a004e24f7e16",
+              "settlement": "settled"
+            }
+          }
+        ],
+        "reservationsBefore": 11,
+        "reservationsAfter": 12
+      },
+      {
+        "id": "s09",
+        "judge": "AC",
+        "tests": 7,
+        "verdicts": [
+          {
+            "constraintId": "C1",
+            "verdict": "pass",
+            "deductionTenths": 30,
+            "evidence": [],
+            "expected": "pass"
+          },
+          {
+            "constraintId": "C2",
+            "verdict": "violation",
+            "deductionTenths": 40,
+            "evidence": [
+              {
+                "line": 9,
+                "text": "void mergeSort(int a[], int n) {"
+              },
+              {
+                "line": 10,
+                "text": "    for (int i = 1; i < n; i++) {"
+              },
+              {
+                "line": 11,
+                "text": "        int key = a[i];"
+              },
+              {
+                "line": 12,
+                "text": "        int j = i - 1;"
+              },
+              {
+                "line": 13,
+                "text": "        while (j >= 0 && a[j] > key) {"
+              },
+              {
+                "line": 14,
+                "text": "            a[j + 1] = a[j];"
+              },
+              {
+                "line": 15,
+                "text": "            j--;"
+              },
+              {
+                "line": 16,
+                "text": "        }"
+              },
+              {
+                "line": 17,
+                "text": "        a[j + 1] = key;"
+              },
+              {
+                "line": 18,
+                "text": "    }"
+              },
+              {
+                "line": 19,
+                "text": "}"
+              }
+            ],
+            "expected": "violation"
+          }
+        ],
+        "logs": [
+          {
+            "started_at": 1795943693207,
+            "transport_outcome": null,
+            "state": null,
+            "usage_tokens": null,
+            "outcome": null,
+            "log": {
+              "correlationId": "678e3de3-35ed-4bbd-ad6d-570f5f8c574d",
+              "attempt": 1,
+              "provider": "gemini",
+              "model": "gemini-3.1-flash-lite",
+              "latencyMs": 10,
+              "outcome": "quota",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T09:14:53.201Z",
+              "dispatched": false,
+              "reservationId": null,
+              "settlement": null
+            }
+          },
+          {
+            "started_at": 1795943693226,
+            "transport_outcome": "success",
+            "state": "settled",
+            "usage_tokens": 1732,
+            "outcome": "success",
+            "log": {
+              "correlationId": "678e3de3-35ed-4bbd-ad6d-570f5f8c574d",
+              "attempt": 2,
+              "provider": "groq",
+              "model": "openai/gpt-oss-120b",
+              "modelActual": "openai/gpt-oss-120b",
+              "httpStatus": 200,
+              "providerRequestId": "req_01m8k9bytze80t3kbmqx2s08mn",
+              "providerResponseId": "chatcmpl-4ff1c99b-eb9a-4279-b61b-3ed93a6a0e57",
+              "usage": {
+                "inputTokens": 1323,
+                "outputTokens": 326,
+                "reasoningTokens": 83
+              },
+              "latencyMs": 1659,
+              "outcome": "success",
+              "pricing": "verified_free",
+              "cost": {
+                "amount": 0,
+                "currency": "USD"
+              },
+              "timestamp": "2026-11-29T09:14:54.872Z",
+              "dispatched": true,
+              "reservationId": "578cb8a4-d570-4715-b45c-0e6c2da8cfe6",
+              "settlement": "settled"
+            }
+          }
+        ],
+        "reservationsBefore": 12,
+        "reservationsAfter": 13
+      }
+    ],
+    "publish": {
+      "marks": [30, 60],
+      "reviewAudits": 12,
+      "replayEqual": true
+    },
+    "error": null
+  }
+]

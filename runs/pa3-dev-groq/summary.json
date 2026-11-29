@@ -1,0 +1,43 @@
+{
+  "predictedPairs": 102,
+  "missing": 0,
+  "counts": {
+    "pass": 60,
+    "violation": 38,
+    "unsure": 4
+  },
+  "partial": false,
+  "dispatched": 39,
+  "guardOutcomes": {
+    "success": 37,
+    "invalid_evidence": 2
+  },
+  "providerHttpStatuses": {
+    "200": 39
+  },
+  "nonDispatch": {
+    "quota": 15
+  },
+  "requestIDs": 39,
+  "responseIDs": 39,
+  "usageAvailable": 39,
+  "usage": {
+    "inputTokens": 48315,
+    "outputTokens": 6861,
+    "reasoningTokens": 3317
+  },
+  "latencyMs": {
+    "p50": 1217,
+    "p95": 1696
+  },
+  "freeTierEstimateUsd": 0,
+  "actualBilling": "unavailable",
+  "developerRateObservedUsageUsd": 0.01335405,
+  "developerRateProjected80Usd": 0.022730297872340426,
+  "projected80Calls": 66.38297872340425,
+  "projected80Usage": {
+    "inputTokens": 82238,
+    "outputTokens": 11678,
+    "reasoningTokens": 5646
+  }
+}
