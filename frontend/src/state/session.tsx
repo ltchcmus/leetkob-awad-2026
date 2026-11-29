@@ -1,0 +1,223 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  ApiError,
+  createClient,
+  describeError,
+  isAbort,
+  type ApiClient,
+  type InspectorEntry,
+} from '../api/client';
+
+export type Workspace = 'ta' | 'student' | 'admin';
+export type ConnState = 'idle' | 'checking' | 'accepted' | 'rejected' | 'expired' | 'error';
+
+interface SessionState {
+  epoch: number;
+  workspace: Workspace | null;
+  conn: ConnState;
+  note: string;
+  probeStatus: number | null;
+}
+
+export interface SessionApi extends SessionState {
+  /** null until a token has been accepted by the server. The token itself is never exposed. */
+  client: ApiClient | null;
+  connect: (workspace: Workspace, token: string) => Promise<boolean>;
+  logout: () => void;
+  inspector: InspectorEntry[];
+  setDirty: (id: string, dirty: boolean) => void;
+  isDirty: () => boolean;
+  /** Client for public static routes only (/version): never carries a token. */
+  publicClient: ApiClient;
+}
+
+const SessionContext = createContext<SessionApi | null>(null);
+
+const INITIAL: SessionState = {
+  epoch: 0,
+  workspace: null,
+  conn: 'idle',
+  note: '',
+  probeStatus: null,
+};
+
+const MAX_INSPECTOR = 40;
+
+function tokenProblem(token: string): string | null {
+  if (token === '') return 'Nhập bearer token.';
+  if (!/^[\x21-\x7e]+$/.test(token)) {
+    return 'Token chỉ được gồm ký tự ASCII in được, không có khoảng trắng.';
+  }
+  return null;
+}
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<SessionState>(INITIAL);
+  const [client, setClient] = useState<ApiClient | null>(null);
+  const [inspector, setInspector] = useState<InspectorEntry[]>([]);
+  const epochRef = useRef(0);
+  const controllerRef = useRef<AbortController | null>(null);
+  const dirtyRef = useRef<Set<string>>(new Set());
+  const entryId = useRef(0);
+
+  const publicClient = useMemo(
+    () =>
+      createClient({
+        getToken: () => null,
+        onUnauthorized: () => undefined,
+        onInspect: () => undefined,
+        sessionSignal: new AbortController().signal,
+      }),
+    [],
+  );
+
+  const reset = useCallback((next: Partial<SessionState>) => {
+    controllerRef.current?.abort();
+    controllerRef.current = null;
+    dirtyRef.current = new Set();
+    epochRef.current += 1;
+    setClient(null);
+    setInspector([]);
+    setState({ ...INITIAL, epoch: epochRef.current, ...next });
+    return epochRef.current;
+  }, []);
+
+  const logout = useCallback(() => {
+    reset({});
+  }, [reset]);
+
+  const connect = useCallback(
+    async (workspace: Workspace, rawToken: string): Promise<boolean> => {
+      const token = rawToken.trim();
+      const problem = tokenProblem(token);
+      if (problem) {
+        reset({ workspace, conn: 'error', note: problem });
+        return false;
+      }
+      const controller = new AbortController();
+      const epoch = reset({ workspace, conn: 'checking', note: 'Đang kiểm tra token với server…' });
+      controllerRef.current = controller;
+      let alive = true;
+      const next = createClient({
+        getToken: () => (alive ? token : null),
+        onUnauthorized: () => {
+          if (epochRef.current !== epoch || !alive) return;
+          alive = false;
+          controller.abort();
+          setClient(null);
+          setState((s) =>
+            s.epoch === epoch
+              ? { ...s, conn: 'expired', note: 'Server từ chối token (401). Hãy nhập lại.' }
+              : s,
+          );
+        },
+        onInspect: (entry) => {
+          if (epochRef.current !== epoch) return;
+          entryId.current += 1;
+          const full: InspectorEntry = { ...entry, id: entryId.current };
+          setInspector((prev) => [full, ...prev].slice(0, MAX_INSPECTOR));
+        },
+        sessionSignal: controller.signal,
+      });
+      try {
+        await next.probe();
+        // The probe route is not a real resource, a 2xx would be unexpected but still "accepted".
+        if (epochRef.current !== epoch) return false;
+        setClient(next);
+        setState((s) => ({
+          ...s,
+          conn: 'accepted',
+          probeStatus: 200,
+          note: 'Server chấp nhận token. Quyền thật vẫn do server quyết định từng thao tác.',
+        }));
+        return true;
+      } catch (error) {
+        if (isAbort(error) || epochRef.current !== epoch) return false;
+        if (error instanceof ApiError && (error.status === 404 || error.status === 403)) {
+          setClient(next);
+          setState((s) => ({
+            ...s,
+            conn: 'accepted',
+            probeStatus: error.status,
+            note: `Server chấp nhận token (probe trả ${error.status}). Điều này không xác nhận role của tài khoản.`,
+          }));
+          return true;
+        }
+        alive = false;
+        if (error instanceof ApiError && error.status === 401) {
+          setState((s) => ({
+            ...s,
+            conn: 'rejected',
+            probeStatus: 401,
+            note: 'Server từ chối token (401 · authentication-required). Token đã bị xoá khỏi bộ nhớ.',
+          }));
+          return false;
+        }
+        setState((s) => ({ ...s, conn: 'error', note: describeError(error) }));
+        return false;
+      }
+    },
+    [reset],
+  );
+
+  const setDirty = useCallback((id: string, dirty: boolean) => {
+    if (dirty) dirtyRef.current.add(id);
+    else dirtyRef.current.delete(id);
+  }, []);
+  const isDirty = useCallback(() => dirtyRef.current.size > 0, []);
+
+  useEffect(() => {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (dirtyRef.current.size > 0) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, []);
+
+  useEffect(
+    () => () => {
+      controllerRef.current?.abort();
+    },
+    [],
+  );
+
+  const value = useMemo<SessionApi>(
+    () => ({ ...state, client, connect, logout, inspector, setDirty, isDirty, publicClient }),
+    [state, client, connect, logout, inspector, setDirty, isDirty, publicClient],
+  );
+  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}
+
+export function useSession(): SessionApi {
+  const ctx = useContext(SessionContext);
+  if (!ctx) throw new Error('SessionProvider missing');
+  return ctx;
+}
+
+/** Register unsaved-work state with the session (beforeunload + account switch guard). */
+export function useDirtyFlag(id: string, dirty: boolean) {
+  const { setDirty } = useSession();
+  useEffect(() => {
+    setDirty(id, dirty);
+    return () => setDirty(id, false);
+  }, [id, dirty, setDirty]);
+}
+
+/** Client for the active session; throws if used before connecting. */
+export function useClient(): ApiClient {
+  const { client } = useSession();
+  if (!client) throw new Error('Chưa kết nối');
+  return client;
+}
