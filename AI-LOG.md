@@ -1604,3 +1604,18 @@ wrongful verdict, 100% recall and 3.92% unsure. The paid-price reference for
 80 submissions is
 `(48,315 × 0.15 + (6,861 + 3,317) × 0.60) × (80/47) / 1,000,000 ≈ USD 0.02273`.
 The owner-confirmed Free tier estimate is USD 0. Actual billing is unavailable.
+
+## 2026-11-29 — Make Groq the default provider
+
+Tools used were Codex, Git, Node.js, SQLite and Docker. After the official
+Groq-only evaluation, changed the default configuration to Groq GPT-OSS
+120B, Gemini 3.1 Flash-Lite and NVIDIA Nemotron 3 Nano Omni. Updated the
+offline routing tests for the new priority. Kept credentials in the ignored
+environment file and preserved the recorded evaluation and its provenance.
+
+Ran one local product smoke through HTTP, the separate Worker, Docker and
+TA review with the configured provider order. The first and only model
+dispatch was Groq, HTTP 200 in 1,010 ms. The judge returned AC, the TA
+review queue received a violation with exact source evidence, and SQLite
+settled 642 tokens at USD 0. Gemini's retained reservations matched their
+pre-smoke state. The checked-in templates still start with MODEL_OFF.

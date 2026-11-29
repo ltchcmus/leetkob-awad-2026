@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { parseEnv } from "node:util";
 import { ModelRouter } from "../src/ai/router.ts";
 import { FakeProvider } from "../src/ai/providers/fake.ts";
 import { groq } from "../src/ai/providers/groq.ts";
@@ -71,24 +73,24 @@ test("NVIDIA completion token total includes reasoning tokens only once", async 
 });
 
 for (const [name, chain, expected, verdict] of [
-  ["primary success", [ok, ok, ok], ["gemini"], "violation"],
-  ["429 fallback", [throttled, ok, ok], ["gemini", "groq"], "violation"],
+  ["primary success", [ok, ok, ok], ["groq"], "violation"],
+  ["429 fallback", [throttled, ok, ok], ["groq", "gemini"], "violation"],
   [
     "unavailable fallback",
     [unavailable, ok, ok],
-    ["gemini", "groq"],
+    ["groq", "gemini"],
     "violation",
   ],
   [
     "third provider",
     [unavailable, unavailable, ok],
-    ["gemini", "groq", "nvidia"],
+    ["groq", "gemini", "nvidia"],
     "violation",
   ],
   [
     "all unavailable",
     [unavailable, unavailable, unavailable],
-    ["gemini", "groq", "nvidia"],
+    ["groq", "gemini", "nvidia"],
     "unsure",
   ],
   [
@@ -103,13 +105,19 @@ for (const [name, chain, expected, verdict] of [
       ok,
       ok,
     ],
-    ["gemini"],
+    ["groq"],
+    "unsure",
+  ],
+  [
+    "invalid schema",
+    [{ kind: "success", text: "{}" }, ok, ok],
+    ["groq"],
     "unsure",
   ],
 ] as const) {
   test("three-provider routing: " + name, async () => {
     const logs: CallLog[] = [];
-    const slots = ["gemini", "groq", "nvidia"].map(
+    const slots = ["groq", "gemini", "nvidia"].map(
       (id, i) => new FakeProvider(id, quota, [chain[i]!]),
     );
     const router = new ModelRouter(slots, opts, (entry) => logs.push(entry));
@@ -118,13 +126,17 @@ for (const [name, chain, expected, verdict] of [
       logs.map((entry) => entry.provider),
       expected,
     );
+    assert.deepEqual(
+      slots.filter((slot) => slot.calls.length).map((slot) => slot.id),
+      expected,
+    );
     assert.equal(new Set(logs.map((entry) => entry.correlationId)).size, 1);
   });
 }
 
 test("exhausted budget, global deadline, hard rules and MODEL_OFF prevent further dispatch", async () => {
-  const primary = new FakeProvider("gemini", quota, [unavailable]);
-  const fallback = new FakeProvider("groq", quota, [ok]);
+  const primary = new FakeProvider("groq", quota, [unavailable]);
+  const fallback = new FakeProvider("gemini", quota, [ok]);
   const third = new FakeProvider("nvidia", quota, [ok]);
   const chain = [primary, fallback, third];
   const capped = new ModelRouter(chain, { ...opts, maxLabCalls: 1 });
@@ -208,24 +220,33 @@ test("Groq transport enforces strict JSON, counts reasoning once and separates p
   });
 });
 
-test("configuration preserves order, marks only eligible models and suppresses Groq secrets", async () => {
+test("both default templates configure Groq before Gemini and NVIDIA without enabling live calls", async () => {
+  const defaults = parseEnv(readFileSync(".env.example", "utf8"));
+  const workerDefaults = parseEnv(
+    readFileSync("deploy/worker.env.example", "utf8"),
+  );
+  const settings = ["LLM_PRIMARY", "LLM_FALLBACK", "LLM_FALLBACK_2"] as const;
+  const names = ["groq", "gemini", "nvidia"];
+  assert.deepEqual(
+    settings.map((key) => defaults[key]),
+    names,
+  );
+  assert.deepEqual(
+    settings.map((key) => workerDefaults[key]),
+    names,
+  );
+  assert.equal(defaults.MODEL_OFF, "1");
+  assert.equal(workerDefaults.MODEL_OFF, "1");
   const env: Record<string, string> = {
+    ...defaults,
     MODEL_OFF: "0",
-    LLM_PRIMARY: "gemini",
-    LLM_FALLBACK: "groq",
-    LLM_FALLBACK_2: "nvidia",
-    LLM_ALLOW_PAID: "false",
-    LLM_LAB_BUDGET_USD: "0",
     LLM_LAB_MAX_CALLS: "3",
     LLM_LAB_MAX_TOKENS: "20000",
   };
-  const names = ["gemini", "groq", "nvidia"];
-  const models = ["primary", "openai/gpt-oss-120b", "third"];
-  for (const [i, id] of names.entries()) {
+  for (const id of names) {
     const p = id.toUpperCase();
     Object.assign(env, {
-      [p + "_MODEL"]: models[i],
-      [p + "_FREE_VERIFIED_MODEL"]: models[i],
+      [p + "_FREE_VERIFIED_MODEL"]: defaults[p + "_MODEL"],
       [p + "_API_KEY"]: id + "-secret-fixture",
       [p + "_RPM"]: "10",
       [p + "_RPD"]: "10",

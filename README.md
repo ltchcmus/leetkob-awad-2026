@@ -45,12 +45,12 @@ The CLI reads statements, constraint definitions and source. The scorer reads
 labels after predictions are generated. PA#3 accepts offline scorer exit 0 or 1.
 The aggregate thresholds apply in PA#4. [Docker reproduction](PA3.md#checker-and-evaluation)
 
-The semantic router uses Gemini 3.1 Flash-Lite first, Groq GPT-OSS 120B
+The default semantic router uses Groq GPT-OSS 120B first, Gemini 3.1 Flash-Lite
 second and NVIDIA Nemotron 3 Nano Omni third when each is eligible. All
 attempts share one 30-second deadline and the worker reserves quota in SQLite
 before provider dispatch. [Provider profile and eligibility](src/ai/README.md)
 
-The official Groq 120B run evaluated 102 pairs in 39 calls for 47
+The official run used a fixed Groq-only profile. It evaluated 102 pairs in 39 calls for 47
 submissions. It measured 48,315 input, 6,861 visible output and 3,317
 reasoning tokens. Scaling by 80/47 gives about 67 calls, 82,238 input,
 11,678 visible output and 5,646 reasoning tokens. At published developer

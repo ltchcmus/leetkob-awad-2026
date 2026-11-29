@@ -14,8 +14,8 @@ environment or secret store. Start from this disabled configuration.
 
 ```dotenv
 MODEL_OFF=1
-LLM_PRIMARY=gemini
-LLM_FALLBACK=groq
+LLM_PRIMARY=groq
+LLM_FALLBACK=gemini
 LLM_FALLBACK_2=nvidia
 GEMINI_MODEL=gemini-3.1-flash-lite
 GEMINI_API_KEY=
@@ -59,7 +59,7 @@ provider is unavailable for routing. Recheck on a change of credential, model,
 account, or tier. Rotate credentials for normal credential management within
 the same quota policy.
 
-Gemini 3.1 Flash-Lite remains the primary. Groq GPT-OSS 120B is the first
+Groq GPT-OSS 120B is the primary. Gemini 3.1 Flash-Lite (MINIMAL) is the first
 fallback. Groq uses a strict JSON envelope and the shared original-line
 validator. The NVIDIA second fallback was verified with Nemotron 3 Nano Omni
 using a synthetic prompt after two injected outages. The example leaves the

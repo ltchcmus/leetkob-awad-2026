@@ -119,8 +119,9 @@ and per-call telemetry for the exact results.
 Earlier Gemini Worker smoke produced two validated verdicts and one timeout.
 Gemini retains the unresolved reservation. The Worker can now use an eligible
 provider with independent capacity while enforcing the shared lab budget.
-The production order is Gemini, then Groq, then NVIDIA under one 30-second
-deadline. [Model configuration and eligibility](src/ai/README.md)
+The default order is Groq, then Gemini, then NVIDIA under one 30-second
+deadline. The recorded official run used a fixed Groq-only profile.
+[Model configuration and eligibility](src/ai/README.md)
 
 The recovered local official walkthrough judged all three submissions AC.
 Groq returned C2 pass for s01 and violation for s04 and s09. TA review and
