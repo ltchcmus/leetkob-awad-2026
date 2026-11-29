@@ -413,8 +413,7 @@ async function phase(
     if (state.Error) throw new SandboxFailure("container_start_failed");
     if (name === "compile" && state.ExitCode === 125)
       throw new SandboxFailure("compiler_unavailable");
-    const oomKilled =
-      state.OOMKilled || (name === "compile" && state.ExitCode === 124);
+    const oomKilled = state.OOMKilled || state.ExitCode === 124;
     if (oomKilled) reason = "memory";
     reason ??=
       state.ExitCode === 0
@@ -529,7 +528,7 @@ export const runInSandbox: RunInSandbox = async (
       throw error;
     }
     if (
-      image.Config.Labels?.["leetkob.judge.protocol"] !== "1" ||
+      image.Config.Labels?.["leetkob.judge.protocol"] !== "2" ||
       image.Config.User !== "65534:65534" ||
       image.Config.Env.some((v) => !allowedEnv.includes(v.split("=", 1)[0]!))
     )

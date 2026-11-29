@@ -19,6 +19,11 @@ def oom_kills():
         return None
 
 
+def oom_kill_observed(before):
+    after = oom_kills()
+    return before is not None and after is not None and after > before
+
+
 sys.stdout.write("READY\n")
 sys.stdout.flush()
 payload = json.load(sys.stdin)
@@ -41,8 +46,7 @@ if sys.argv[1] == "compile":
     except FileNotFoundError:
         sys.exit(125)
     if compiled.returncode != 0:
-        after_oom = oom_kills()
-        if before_oom is not None and after_oom is not None and after_oom > before_oom:
+        if oom_kill_observed(before_oom):
             # The kernel may kill only a compiler subprocess, leaving PID 1 alive.
             sys.exit(124)
         sys.exit(1)
@@ -63,5 +67,13 @@ else:
     input_fd = os.open("/work/input", os.O_RDONLY)
     os.dup2(input_fd, 0)
     os.close(input_fd)
-    # PID 1 becomes the submission; no trusted result marker is parsed from its output.
-    os.execve(PROGRAM, [PROGRAM], ENV)
+    # Keep the trusted init alive to read the kernel counter after the child exits.
+    # The kernel can kill the submission without publishing Docker's OOM flag.
+    before_oom = oom_kills()
+    result = subprocess.run([PROGRAM], env=ENV, check=False)
+    if oom_kill_observed(before_oom):
+        sys.exit(124)
+    if result.returncode < 0:
+        sys.exit(128 - result.returncode)
+    # Only the supervisor may report the protocol's reserved OOM result.
+    sys.exit(1 if result.returncode == 124 else result.returncode)
