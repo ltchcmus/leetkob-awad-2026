@@ -1,0 +1,98 @@
+:root {
+  color: oklch(27% 0.025 250);
+  background: oklch(98% 0.007 250);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+body {
+  margin: 0;
+}
+header {
+  padding: 1.3rem max(1rem, calc((100% - 58rem) / 2));
+  border-bottom: 1px solid oklch(88% 0.012 250);
+  display: flex;
+  gap: 2rem;
+}
+header span,
+.hint {
+  color: oklch(48% 0.02 250);
+}
+main {
+  max-width: 58rem;
+  padding: 1.5rem;
+  margin: auto;
+}
+h1 {
+  font-size: 2rem;
+  margin-bottom: 0.5rem;
+}
+h2 {
+  font-size: 1.3rem;
+}
+section {
+  margin: 2rem 0;
+  border-top: 1px solid oklch(88% 0.012 250);
+  padding-top: 1rem;
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin-top: 1rem;
+}
+input,
+select,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  padding: 0.65rem;
+  border: 1px solid oklch(72% 0.02 250);
+  border-radius: 0.3rem;
+  background: oklch(99% 0.004 250);
+}
+textarea,
+pre {
+  font-family: ui-monospace, monospace;
+  font-size: 0.875rem;
+}
+button {
+  margin: 1rem 0;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 0.3rem;
+  background: oklch(47% 0.17 255);
+  color: oklch(99% 0.004 250);
+  font: inherit;
+  cursor: pointer;
+}
+button:hover {
+  background: oklch(39% 0.16 255);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+:focus-visible {
+  outline: 3px solid oklch(64% 0.16 255);
+  outline-offset: 3px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 1rem;
+}
+pre {
+  min-height: 4rem;
+  padding: 1rem;
+  background: oklch(94% 0.01 250);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 40rem) {
+  .fields {
+    grid-template-columns: 1fr;
+  }
+  header {
+    gap: 1rem;
+  }
+}

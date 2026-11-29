@@ -8,6 +8,7 @@
     "node": ">=24.11.0 <25"
   },
   "scripts": {
+    "e2e:public": "node scripts/public-e2e.mjs",
     "start": "node src/server.ts",
     "demo:seed": "node scripts/seed-demo.ts",
     "lint": "eslint . --max-warnings=0",
