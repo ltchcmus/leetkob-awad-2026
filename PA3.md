@@ -129,6 +129,9 @@ Publish gates were exercised through the product API. [Worker evidence](runs/pa3
 
 ## Release handoff
 
+[Pre-deployment acceptance and five-minute recording script](docs/pre-deployment-freeze.md)
+· [Own-case review queue](test/eval-cases/human-review.md)
+
 The selected future host is an Azure VM. The
 [Azure profile and staging preparation](docs/deployment/azure.md) list the
 configuration and prerequisites. The public endpoint remains pending.

@@ -2,13 +2,14 @@
 
 ## Frozen local candidate
 
-The current source candidate is `9bfa1e11b459ecf85917208b8044687a6bd56d56`.
-Local Node 24.11.0 regression is 172/172 and Docker Sandbox is 55/55,
-including M1–M9, the official HTTP walkthrough and restart recovery.
-The recorded real Worker results and offline checker re-run are in the
-[candidate evidence](../runs/pa3-dev-f2-f3/README.md). Final hosted CI,
-public verification and tag CI remain pending. The sections below record
-the earlier integration baseline.
+PR #26 contains the current integration candidate. It has 185 offline
+regressions and 55 Docker sandbox tests, including M1–M9, the official HTTP
+walkthrough and restart recovery. The default provider order is Groq,
+Gemini, NVIDIA. The [official eval](../runs/pa3-dev-groq/README.md) has
+102 pairs, 100% recall, 3.92% unsure and one wrongful prediction.
+[Current PR checks](https://github.com/ltchcmus/leetkob-awad-2026/pull/26/checks)
+record hosted evidence. Public verification and tag CI remain pending.
+The sections below describe the historical baseline.
 
 [PR #25](https://github.com/ltchcmus/leetkob-awad-2026/pull/25) reviewed
 the earlier integration state. Its green checks are associated with PR head `82f9b42`.
