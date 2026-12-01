@@ -48,6 +48,11 @@ export const problems = {
     "Publication unavailable",
     "Publication is temporarily unavailable; retry later.",
   ],
+  "submission-capacity": [
+    429,
+    "Submission capacity reached",
+    "Too many pending submissions. Retry after judging progresses.",
+  ],
   internal: [500, "Internal error", "The request could not be completed."],
 } as const;
 

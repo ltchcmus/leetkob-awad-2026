@@ -284,6 +284,7 @@ export class WorkflowRepository extends PublicationRepository {
         throw new WorkflowError("deadline-passed");
       if (this.one("SELECT 1 FROM publications WHERE lab_id = ?", labId))
         throw new WorkflowError("already-published");
+      this.assertSubmissionCapacity(actor.id, labId);
       let counted = this.one<{ id: number }>(
         "SELECT id FROM counted_submissions WHERE lab_id = ? AND student_id = ?",
         labId,
@@ -354,6 +355,21 @@ export class WorkflowRepository extends PublicationRepository {
           );
       return receipt;
     });
+  }
+
+  private assertSubmissionCapacity(studentId: string, labId: number): void {
+    // Called inside the admission transaction, after receipt replay and before any write.
+    const pending = this.one<{ total: number; lab: number; student: number }>(
+      `SELECT COUNT(*) AS total,
+        COUNT(*) FILTER (WHERE s.lab_id = ?) AS lab,
+        COUNT(*) FILTER (WHERE s.student_id = ?) AS student
+       FROM jobs j JOIN submissions s ON s.id = j.submission_id
+       WHERE j.state IN ('queued','leased','retry_wait')`,
+      labId,
+      studentId,
+    )!;
+    if (pending.student >= 8 || pending.lab >= 128 || pending.total >= 512)
+      throw new Problem("submission-capacity");
   }
 
   startSandboxAttempt(claim: Claim, now: number): void {
