@@ -14,9 +14,30 @@ import { test } from "node:test";
 import type { TestContext } from "node:test";
 import { DurableLedger } from "../src/db/durable-ledger.ts";
 import { RateLimiter } from "../src/ai/rate-limiter.ts";
-import { workflowFixture } from "./helpers/workflow.ts";
+import { people, workflowFixture } from "./helpers/workflow.ts";
 
 const nowMs = 86400000 * 10;
+
+test("submission backpressure leaves admission atomic and preserves receipt replay", (t) => {
+  const { repo, labId, now } = workflowFixture(t);
+  const first = { source: "int main() {}", idempotencyKey: "first" };
+  const receipt = repo.submit(people.student, labId, first, now);
+  for (let i = 0; i < 7; i++)
+    repo.submit(people.student, labId, { source: first.source }, now);
+  assert.throws(
+    () => repo.submit(people.student, labId, { source: first.source }, now),
+    /pending submissions/i,
+  );
+  assert.deepEqual(repo.submit(people.student, labId, first, now), receipt);
+  assert.equal(repo.db.prepare("SELECT COUNT(*) n FROM jobs").get()?.n, 8);
+  const claim = repo.claimJob("queue-worker", { now, leaseMs: 1000 });
+  assert.ok(claim);
+  repo.recordJudgeResult(claim, { judgeStatus: "WA", tests: ["WA"] }, now);
+  assert.equal(
+    repo.submit(people.student, labId, { source: first.source }, now).status,
+    "queued",
+  );
+});
 const free = {
   provider: "fake",
   maxCalls: 20,
