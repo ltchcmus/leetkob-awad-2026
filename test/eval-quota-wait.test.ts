@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { RateLimiter } from "../src/ai/rate-limiter.ts";
+import { FakeProvider } from "../src/ai/providers/fake.ts";
+import { ModelRouter } from "../src/ai/router.ts";
+import { evaluateWithQuotaWait } from "../scripts/eval-quota-wait.ts";
+import type { CallLog } from "../src/ai/types.ts";
+
+test("minute quota releases only after enough requests or tokens age out", () => {
+  const limiter = new RateLimiter({
+    requestsPerMinute: 2,
+    tokensPerMinute: 100,
+    concurrency: 1,
+  });
+  limiter.reserve(40, 1000)?.();
+  limiter.reserve(50, 2000)?.();
+  assert.equal(limiter.minuteRetryDelay(45, 3000), 58_000);
+  assert.equal(limiter.minuteRetryDelay(55, 3000), 59_000);
+  assert.equal(limiter.minuteRetryDelay(101, 3000), undefined);
+});
+
+test("exhausted day budget and in-flight capacity do not offer a minute retry", () => {
+  const limiter = new RateLimiter({
+    requestsPerMinute: 1,
+    requestsPerDay: 1,
+    tokensPerMinute: 100,
+    concurrency: 1,
+  });
+  const finish = limiter.reserve(20, 1000);
+  assert.ok(finish);
+  assert.equal(limiter.minuteRetryDelay(20, 1000), undefined);
+  finish();
+  assert.equal(limiter.minuteRetryDelay(20, 1000), undefined);
+});
+
+test("fake provider dispatches exactly once after waiting out a local quota denial", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1000 });
+  const success = {
+    kind: "success" as const,
+    text: '[{"constraintId":"C1","verdict":"pass","evidence":[]}]',
+  };
+  const provider = new FakeProvider(
+    "groq",
+    { requestsPerMinute: 1, tokensPerMinute: 8000, concurrency: 1 },
+    [success, success],
+  );
+  let entry: CallLog | undefined;
+  const router = new ModelRouter(
+    [provider],
+    {
+      off: false,
+      maxAttempts: 1,
+      maxOutputTokens: 100,
+      maxLabCalls: 2,
+      maxLabTokens: 20000,
+      timeoutMs: 1000,
+    },
+    (record) => {
+      entry = record;
+    },
+  );
+  const input = {
+    labId: "synthetic",
+    statement: "Return zero.",
+    source: "int main() { return 0; }",
+    constraints: [{ id: "C1", text: "Return zero." }],
+  };
+  assert.equal((await router.evaluate(input))[0]?.verdict, "pass");
+  const waits: number[] = [];
+  const result = await evaluateWithQuotaWait(
+    async () => {
+      entry = undefined;
+      const result = await router.evaluate(input);
+      return { result, entries: entry ? [entry] : [] };
+    },
+    {
+      deadline: 120_000,
+      now: Date.now,
+      wait: async (ms) => {
+        waits.push(ms);
+        t.mock.timers.tick(ms);
+      },
+    },
+  );
+  assert.equal(result[0]?.verdict, "pass");
+  assert.equal(provider.calls.length, 2);
+  assert.equal(waits.length, 1);
+  assert.ok(waits[0]! >= 60_000);
+});
+
+test("quota retry cannot repeat a dispatched call or exceed the runner deadline", async () => {
+  const base = { outcome: "quota", quotaRetryAfterMs: 60_000 } as const;
+  let waits = 0;
+  let evaluations = 0;
+  const options = {
+    now: () => 0,
+    deadline: 30_000,
+    wait: async () => {
+      waits++;
+    },
+  };
+  for (const entry of [
+    { ...base, dispatched: false },
+    { ...base, dispatched: true },
+  ]) {
+    const result = await evaluateWithQuotaWait(
+      async () => {
+        evaluations++;
+        return { result: "unsure", entries: [entry] };
+      },
+      entry.dispatched ? { ...options, deadline: 120_000 } : options,
+    );
+    assert.equal(result, "unsure");
+  }
+  assert.equal(evaluations, 2);
+  assert.equal(waits, 0);
+});
