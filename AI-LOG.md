@@ -1745,3 +1745,21 @@ edited to make a result pass.
 
 The hosted real-model job reported a missing approved environment profile.
 This is a configuration failure. It establishes no scored real-model result.
+
+## 2 December 2026 — Hosted Eval quota pacing
+
+Thịnh used Codex to inspect the scored hosted attempt at `6818dd6`.
+The artifact showed two completed Groq calls and 47 local quota denials before
+dispatch. The runner slept only after a provider call and continued immediately
+after a local denial, so later submissions reached the same full window.
+
+**Changed.** The rate limiter now reports the next eligible minute-window slot
+when the daily limits and request size permit it. The serial Eval runner waits
+for that slot within its existing job time budget and retries the same submission.
+It records the final prediction once. A fake-provider regression checks the
+window boundary, counts dispatches and verifies the lab call budget.
+
+**Rejected.** Increasing account quotas, retrying HTTP rate limits or uncertain
+dispatches, and changing evaluation labels or thresholds. The retry path uses
+only a local pre-dispatch minute-window signal. Daily exhaustion and oversized
+requests remain visible failures.

@@ -4,6 +4,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { loadModelRouter } from "../src/ai/config.ts";
 import { readDataset } from "../src/checker/cli.ts";
 import { checkSubmission } from "../src/checker/orchestrator.ts";
+import type { CallLog } from "../src/ai/types.ts";
+import { evaluateWithQuotaWait } from "./eval-quota-wait.ts";
 
 const [root, ...datasets] = process.argv.slice(2);
 if (!root || !datasets.length)
@@ -12,8 +14,12 @@ let logPath: string;
 let dispatched = false;
 let uncertain = false;
 let solution = "";
+let entries: CallLog[] = [];
+// Leave time for the parent process to score and upload evidence within the job timeout.
+const deadline = performance.now() + 25 * 60_000;
 const router = loadModelRouter(process.env, {
   write(entry) {
+    entries.push(entry);
     appendFileSync(logPath, JSON.stringify({ ...entry, solution }) + "\n");
     if (entry.dispatched) dispatched = true;
     if (
@@ -35,7 +41,16 @@ for (const [index, dataset] of datasets.entries()) {
   for (const input of readDataset(dataset)) {
     solution = input.solution;
     const request = { ...input, labId: `${index}/${input.labId}` };
-    const result = await checkSubmission(request, router);
+    if (performance.now() >= deadline)
+      throw new Error("Eval runner deadline reached");
+    const result = await evaluateWithQuotaWait(
+      async () => {
+        entries = [];
+        const result = await checkSubmission(request, router);
+        return { result, entries };
+      },
+      { deadline, now: () => performance.now(), wait: delay },
+    );
     for (const row of result.evaluations) {
       appendFileSync(
         predictions,

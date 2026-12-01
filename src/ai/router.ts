@@ -147,6 +147,7 @@ export class ModelRouter {
       attempt: number,
       start: number,
       dispatched: boolean,
+      quotaRetryAfterMs?: number,
     ) => {
       try {
         this.write({
@@ -161,6 +162,7 @@ export class ModelRouter {
           ),
           timestamp: new Date().toISOString(),
           dispatched,
+          ...(quotaRetryAfterMs !== undefined && { quotaRetryAfterMs }),
         });
       } catch {
         // An audit sink failure never triggers another dispatch.
@@ -192,7 +194,8 @@ export class ModelRouter {
         );
         continue;
       }
-      const release = limiter.reserve(tokens, Date.now());
+      const now = Date.now();
+      const release = limiter.reserve(tokens, now);
       if (!release) {
         breaker.defer();
         outcome = "quota";
@@ -202,6 +205,7 @@ export class ModelRouter {
           attempt + 1,
           performance.now(),
           false,
+          limiter.minuteRetryDelay(tokens, now),
         );
         continue;
       }
