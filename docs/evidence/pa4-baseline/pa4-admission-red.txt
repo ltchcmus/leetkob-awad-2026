@@ -1,0 +1,189 @@
+(node:25972) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ daily provider token budget survives minute rollovers and spans labs (256.6264ms)
+✖ a paid policy cannot authorize dispatch under the approved free-only boundary (217.3413ms)
+✖ provisioned free policy rejects nonzero projected monetary cost (225.4076ms)
+✖ in-process model quota keeps daily tokens across minute boundaries (0.3676ms)
+✖ CLI refuses to overwrite input or scoring data (163.8771ms)
+✖ CLI rejects a dataset with no admitted solutions (133.9986ms)
+✖ CLI rejects deductions outside the allowed scale (154.0534ms)
+✖ explicit model-on with no usable provider fails before creating predictions (139.708ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 0
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1432.5011
+
+✖ failing tests:
+
+test at test\pa4-admission.test.ts:33:1
+✖ daily provider token budget survives minute rollovers and spans labs (256.6264ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   allowed: true,
+  +   dispatchAllowed: true,
+  +   reservationId: '318b1053-36fd-470a-b9f6-5e86e8202b58'
+  -   allowed: false,
+  -   reason: 'provider_quota'
+    }
+  
+      at TestContext.<anonymous> (file:///D:/D%20old/HCM-US/26-27_HKI/AWAD/LeeTKOB-Team/test/pa4-admission.test.ts:65:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.start (node:internal/test_runner/test:1003:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { allowed: true, reservationId: '318b1053-36fd-470a-b9f6-5e86e8202b58', dispatchAllowed: true },
+    expected: { allowed: false, reason: 'provider_quota' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test\pa4-admission.test.ts:77:1
+✖ a paid policy cannot authorize dispatch under the approved free-only boundary (217.3413ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   allowed: true,
+  +   dispatchAllowed: true,
+  +   reservationId: '80f0de1d-9328-4ab1-9946-7487fa314122'
+  -   allowed: false,
+  -   reason: 'unapproved_budget'
+    }
+  
+      at TestContext.<anonymous> (file:///D:/D%20old/HCM-US/26-27_HKI/AWAD/LeeTKOB-Team/test/pa4-admission.test.ts:86:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { allowed: true, reservationId: '80f0de1d-9328-4ab1-9946-7487fa314122', dispatchAllowed: true },
+    expected: { allowed: false, reason: 'unapproved_budget' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at test\pa4-admission.test.ts:99:1
+✖ provisioned free policy rejects nonzero projected monetary cost (225.4076ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///D:/D%20old/HCM-US/26-27_HKI/AWAD/LeeTKOB-Team/test/pa4-admission.test.ts:103:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\pa4-admission.test.ts:116:1
+✖ in-process model quota keeps daily tokens across minute boundaries (0.3676ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + [Function (anonymous)]
+  - undefined
+  
+      at TestContext.<anonymous> (file:///D:/D%20old/HCM-US/26-27_HKI/AWAD/LeeTKOB-Team/test/pa4-admission.test.ts:127:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    expected: undefined,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\pa4-admission.test.ts:146:1
+✖ CLI refuses to overwrite input or scoring data (163.8771ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///D:/D%20old/HCM-US/26-27_HKI/AWAD/LeeTKOB-Team/test/pa4-admission.test.ts:150:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at test\pa4-admission.test.ts:154:1
+✖ CLI rejects a dataset with no admitted solutions (133.9986ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///D:/D%20old/HCM-US/26-27_HKI/AWAD/LeeTKOB-Team/test/pa4-admission.test.ts:159:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at test\pa4-admission.test.ts:162:1
+✖ CLI rejects deductions outside the allowed scale (154.0534ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///D:/D%20old/HCM-US/26-27_HKI/AWAD/LeeTKOB-Team/test/pa4-admission.test.ts:168:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at test\pa4-admission.test.ts:171:1
+✖ explicit model-on with no usable provider fails before creating predictions (139.708ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///D:/D%20old/HCM-US/26-27_HKI/AWAD/LeeTKOB-Team/test/pa4-admission.test.ts:173:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }

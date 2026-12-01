@@ -1,0 +1,80 @@
+{"solution":"absolute-total/s01","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"absolute-total/s01","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"absolute-total/s01","constraint":"C3","verdict":"pass","evidence":[]}
+{"solution":"absolute-total/s01","constraint":"C4","verdict":"pass","evidence":[]}
+{"solution":"absolute-total/s02","constraint":"C1","verdict":"violation","evidence":[{"line":5,"text":"    for (int i = 0; i < n; ++i) { int x; std::cin >> x; combine(total, mapped(x)); }"}]}
+{"solution":"absolute-total/s02","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"absolute-total/s02","constraint":"C3","verdict":"pass","evidence":[]}
+{"solution":"absolute-total/s02","constraint":"C4","verdict":"pass","evidence":[]}
+{"solution":"absolute-total/s03","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"absolute-total/s03","constraint":"C2","verdict":"violation","evidence":[{"line":6,"text":"    while (n-- > 0) { int x; std::cin >> x; combine(total, mapped(x)); }"}]}
+{"solution":"absolute-total/s03","constraint":"C3","verdict":"pass","evidence":[]}
+{"solution":"absolute-total/s03","constraint":"C4","verdict":"pass","evidence":[]}
+{"solution":"absolute-total/s04","constraint":"C1","verdict":"violation","evidence":[{"line":8,"text":"    for (int& x : values) std::cin >> x;"}]}
+{"solution":"absolute-total/s04","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"absolute-total/s04","constraint":"C3","verdict":"violation","evidence":[{"line":6,"text":"    using Items = std::vector<int>;"}]}
+{"solution":"absolute-total/s04","constraint":"C4","verdict":"pass","evidence":[]}
+{"solution":"absolute-total/s05","constraint":"C1","verdict":"violation","evidence":[{"line":7,"text":"    for (int i = 0; i < n; ++i) std::cin >> values[i];"}]}
+{"solution":"absolute-total/s05","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"absolute-total/s05","constraint":"C3","verdict":"pass","evidence":[]}
+{"solution":"absolute-total/s05","constraint":"C4","verdict":"violation","evidence":[{"line":8,"text":"    std::transform(values, values + n, transformed, mapped);"}]}
+{"solution":"count-even/s01","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"count-even/s01","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"count-even/s01","constraint":"C3","verdict":"pass","evidence":[]}
+{"solution":"count-even/s01","constraint":"C4","verdict":"pass","evidence":[]}
+{"solution":"count-even/s02","constraint":"C1","verdict":"violation","evidence":[{"line":5,"text":"    for (int i = 0; i < n; ++i) { int x; std::cin >> x; combine(total, mapped(x)); }"}]}
+{"solution":"count-even/s02","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"count-even/s02","constraint":"C3","verdict":"pass","evidence":[]}
+{"solution":"count-even/s02","constraint":"C4","verdict":"pass","evidence":[]}
+{"solution":"count-even/s03","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"count-even/s03","constraint":"C2","verdict":"violation","evidence":[{"line":6,"text":"    while (n-- > 0) { int x; std::cin >> x; combine(total, mapped(x)); }"}]}
+{"solution":"count-even/s03","constraint":"C3","verdict":"pass","evidence":[]}
+{"solution":"count-even/s03","constraint":"C4","verdict":"pass","evidence":[]}
+{"solution":"count-even/s04","constraint":"C1","verdict":"violation","evidence":[{"line":8,"text":"    for (int& x : values) std::cin >> x;"}]}
+{"solution":"count-even/s04","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"count-even/s04","constraint":"C3","verdict":"violation","evidence":[{"line":6,"text":"    using Items = std::vector<int>;"}]}
+{"solution":"count-even/s04","constraint":"C4","verdict":"pass","evidence":[]}
+{"solution":"count-even/s05","constraint":"C1","verdict":"violation","evidence":[{"line":7,"text":"    for (int i = 0; i < n; ++i) std::cin >> values[i];"}]}
+{"solution":"count-even/s05","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"count-even/s05","constraint":"C3","verdict":"pass","evidence":[]}
+{"solution":"count-even/s05","constraint":"C4","verdict":"violation","evidence":[{"line":8,"text":"    std::transform(values, values + n, transformed, mapped);"}]}
+{"solution":"largest-square/s01","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"largest-square/s01","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"largest-square/s01","constraint":"C3","verdict":"pass","evidence":[]}
+{"solution":"largest-square/s01","constraint":"C4","verdict":"pass","evidence":[]}
+{"solution":"largest-square/s02","constraint":"C1","verdict":"violation","evidence":[{"line":5,"text":"    for (int i = 0; i < n; ++i) { int x; std::cin >> x; combine(total, mapped(x)); }"}]}
+{"solution":"largest-square/s02","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"largest-square/s02","constraint":"C3","verdict":"pass","evidence":[]}
+{"solution":"largest-square/s02","constraint":"C4","verdict":"pass","evidence":[]}
+{"solution":"largest-square/s03","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"largest-square/s03","constraint":"C2","verdict":"violation","evidence":[{"line":6,"text":"    while (n-- > 0) { int x; std::cin >> x; combine(total, mapped(x)); }"}]}
+{"solution":"largest-square/s03","constraint":"C3","verdict":"pass","evidence":[]}
+{"solution":"largest-square/s03","constraint":"C4","verdict":"pass","evidence":[]}
+{"solution":"largest-square/s04","constraint":"C1","verdict":"violation","evidence":[{"line":8,"text":"    for (int& x : values) std::cin >> x;"}]}
+{"solution":"largest-square/s04","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"largest-square/s04","constraint":"C3","verdict":"violation","evidence":[{"line":6,"text":"    using Items = std::vector<int>;"}]}
+{"solution":"largest-square/s04","constraint":"C4","verdict":"pass","evidence":[]}
+{"solution":"largest-square/s05","constraint":"C1","verdict":"violation","evidence":[{"line":7,"text":"    for (int i = 0; i < n; ++i) std::cin >> values[i];"}]}
+{"solution":"largest-square/s05","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"largest-square/s05","constraint":"C3","verdict":"pass","evidence":[]}
+{"solution":"largest-square/s05","constraint":"C4","verdict":"violation","evidence":[{"line":8,"text":"    std::transform(values, values + n, transformed, mapped);"}]}
+{"solution":"product-steps/s01","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"product-steps/s01","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"product-steps/s01","constraint":"C3","verdict":"pass","evidence":[]}
+{"solution":"product-steps/s01","constraint":"C4","verdict":"pass","evidence":[]}
+{"solution":"product-steps/s02","constraint":"C1","verdict":"violation","evidence":[{"line":5,"text":"    for (int i = 0; i < n; ++i) { int x; std::cin >> x; combine(total, mapped(x)); }"}]}
+{"solution":"product-steps/s02","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"product-steps/s02","constraint":"C3","verdict":"pass","evidence":[]}
+{"solution":"product-steps/s02","constraint":"C4","verdict":"pass","evidence":[]}
+{"solution":"product-steps/s03","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"product-steps/s03","constraint":"C2","verdict":"violation","evidence":[{"line":6,"text":"    while (n-- > 0) { int x; std::cin >> x; combine(total, mapped(x)); }"}]}
+{"solution":"product-steps/s03","constraint":"C3","verdict":"pass","evidence":[]}
+{"solution":"product-steps/s03","constraint":"C4","verdict":"pass","evidence":[]}
+{"solution":"product-steps/s04","constraint":"C1","verdict":"violation","evidence":[{"line":8,"text":"    for (int& x : values) std::cin >> x;"}]}
+{"solution":"product-steps/s04","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"product-steps/s04","constraint":"C3","verdict":"violation","evidence":[{"line":6,"text":"    using Items = std::vector<int>;"}]}
+{"solution":"product-steps/s04","constraint":"C4","verdict":"pass","evidence":[]}
+{"solution":"product-steps/s05","constraint":"C1","verdict":"violation","evidence":[{"line":7,"text":"    for (int i = 0; i < n; ++i) std::cin >> values[i];"}]}
+{"solution":"product-steps/s05","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"product-steps/s05","constraint":"C3","verdict":"pass","evidence":[]}
+{"solution":"product-steps/s05","constraint":"C4","verdict":"violation","evidence":[{"line":8,"text":"    std::transform(values, values + n, transformed, mapped);"}]}

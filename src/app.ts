@@ -30,6 +30,7 @@ function sendProblem(
   if (status === 401) extra["WWW-Authenticate"] = 'Bearer realm="leetkob"';
   if (status === 405) extra.Allow = allowedMethod;
   if (status === 503) extra["Retry-After"] = "1";
+  if (status === 429) extra["Retry-After"] = "5";
   res.writeHead(status, {
     ...securityHeaders,
     ...extra,

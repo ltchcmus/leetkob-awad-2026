@@ -1,0 +1,59 @@
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { loadModelRouter } from "../src/ai/config.ts";
+import { readDataset } from "../src/checker/cli.ts";
+import { checkSubmission } from "../src/checker/orchestrator.ts";
+
+const [root, ...datasets] = process.argv.slice(2);
+if (!root || !datasets.length)
+  throw new Error("Provide an output directory and datasets");
+let logPath: string;
+let dispatched = false;
+let uncertain = false;
+let solution = "";
+const router = loadModelRouter(process.env, {
+  write(entry) {
+    appendFileSync(logPath, JSON.stringify({ ...entry, solution }) + "\n");
+    if (entry.dispatched) dispatched = true;
+    if (
+      entry.outcome === "rate_limit" ||
+      (entry.dispatched &&
+        ["timeout", "connection", "cancelled"].includes(entry.outcome))
+    )
+      uncertain = true;
+  },
+});
+if (process.env.MODEL_OFF !== "0" || !router.ready)
+  throw new Error("Missing real model profile");
+for (const [index, dataset] of datasets.entries()) {
+  const output = join(root, String(index));
+  mkdirSync(output);
+  logPath = join(output, "call-log.jsonl");
+  const predictions = join(output, "predictions.jsonl");
+  writeFileSync(predictions, "", { flag: "wx" });
+  for (const input of readDataset(dataset)) {
+    solution = input.solution;
+    const request = { ...input, labId: `${index}/${input.labId}` };
+    const result = await checkSubmission(request, router);
+    for (const row of result.evaluations) {
+      appendFileSync(
+        predictions,
+        JSON.stringify({
+          solution,
+          constraint: row.constraintId,
+          verdict: row.verdict,
+          evidence: row.evidence,
+        }) + "\n",
+      );
+      if (["quota", "budget", "unconfigured"].includes(row.reason ?? ""))
+        process.exitCode = 1;
+    }
+    if (uncertain)
+      throw new Error(
+        "Provider limit or uncertain transport stopped evaluation. Preserve this run's evidence before retrying.",
+      );
+    if (dispatched) await delay(6500);
+    dispatched = false;
+  }
+}

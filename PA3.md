@@ -193,3 +193,17 @@ that the ZIP contains the tagged repository and `.git` and excludes secrets,
 local databases, dependencies and raw verification output. Name it
 `23120200-23120222-23120252_<confirmed total>.zip` using the total in the
 team-confirmed self-assessment. [Historical PA#2 evidence](PA2.md)
+
+## Post-submission evidence update
+
+The submitted annotated tag `pa3` points to commit
+`0b0763bd0b43ed95ead84aacdd2287cd113241d9`. Its
+[Quality run](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46274426174)
+and [Sandbox run](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46274426099)
+both passed on November 29, 2026. The tagged commit and its original report remain
+available from the published tag.
+
+On December 1 the deployment version endpoint reported runtime SHA
+`5c0fba132a24ce1e4ce66a560c45c61f36c36df2`. Comparing that runtime commit to
+the submitted tag showed no differences in `src/`, `deploy/`, `judge/` or
+the two Dockerfiles. The final ZIP has not been independently checked here.

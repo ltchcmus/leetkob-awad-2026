@@ -1,0 +1,5 @@
+schema: baseline=0 mutant=1 restored=0 assertion_failure=True tracked_source_unchanged=True
+original evidence: baseline=0 mutant=1 restored=0 assertion_failure=True tracked_source_unchanged=True
+timeout: baseline=0 mutant=1 restored=0 assertion_failure=True tracked_source_unchanged=True
+lab budget: baseline=0 mutant=1 restored=0 assertion_failure=True tracked_source_unchanged=True
+deductions: baseline=0 mutant=1 restored=0 assertion_failure=True tracked_source_unchanged=True
