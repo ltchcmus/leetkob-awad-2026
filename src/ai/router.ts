@@ -3,6 +3,7 @@ import { LabBudget } from "./budget.ts";
 import { callLog } from "./call-log.ts";
 import { canFallback, CircuitBreaker } from "./circuit-breaker.ts";
 import { makePrompt } from "./prompt.ts";
+import { guardOwnershipEvidence } from "./ownership-evidence.ts";
 import { RateLimiter } from "./rate-limiter.ts";
 import { validateModel } from "./schema.ts";
 import type {
@@ -121,9 +122,13 @@ export class ModelRouter {
     external?.addEventListener("abort", cancel, { once: true });
     const timer = setTimeout(cancel, this.options.timeoutMs);
     try {
-      return await this.route(input.labId, prepared, ctrl.signal, () =>
-        external?.aborted ? "cancelled" : "timeout",
+      const results = await this.route(
+        input.labId,
+        prepared,
+        ctrl.signal,
+        () => (external?.aborted ? "cancelled" : "timeout"),
       );
+      return guardOwnershipEvidence(input, results);
     } finally {
       clearTimeout(timer);
       external?.removeEventListener("abort", cancel);
