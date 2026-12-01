@@ -66,3 +66,17 @@ test("official integrity verifier catches a byte change without modifying publis
     /Invalid integrity manifest/,
   );
 });
+
+test("expanded evaluation data covers 80 labelled pairs across 20 solutions", () => {
+  const root = fileURLToPath(
+    new URL("./eval-cases/pa4-baseline/", import.meta.url),
+  );
+  const actual = validateOwnCases(root);
+  assert.equal(actual.solutions, 20);
+  assert.equal(actual.pairs, 80);
+  assert.ok(
+    ["trap", "disguised", "injection"].every((tag) =>
+      actual.tags.includes(tag),
+    ),
+  );
+});
