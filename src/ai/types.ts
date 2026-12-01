@@ -50,6 +50,7 @@ export type Quota = {
   tokensPerMinute: number;
   concurrency: number;
   requestsPerDay?: number;
+  tokensPerDay?: number;
 };
 export type ModelRequest = { prompt: string; maxOutputTokens: number };
 export interface ModelProvider {

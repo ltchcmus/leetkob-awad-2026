@@ -98,6 +98,10 @@ export class ModelRouter {
     }));
   }
 
+  get ready(): boolean {
+    return !this.options.off && this.slots.length > 0;
+  }
+
   async evaluate(
     input: SemanticInput,
     external?: AbortSignal,

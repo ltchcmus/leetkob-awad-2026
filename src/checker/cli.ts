@@ -1,5 +1,22 @@
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
+import { randomUUID } from "node:crypto";
 import { loadModelRouter } from "../ai/config.ts";
 import { checkSubmission } from "./orchestrator.ts";
 import type { CheckerConstraint, CheckerInput } from "./hard-rules.ts";
@@ -73,7 +90,11 @@ function readConstraints(path: string, official: boolean): CheckerConstraint[] {
           ? deduction * 10
           : deduction
         : NaN;
-    if (!Number.isSafeInteger(deductionTenths)) {
+    if (
+      !Number.isSafeInteger(deductionTenths) ||
+      deductionTenths < 0 ||
+      deductionTenths > 100
+    ) {
       throw new Error(`Invalid deduction at index ${index}`);
     }
     if (ids.has(item.id)) {
@@ -145,6 +166,7 @@ export function readDataset(directory: string): DatasetInput[] {
           readProblem(join(problems, id), join(solutions, id), id, true),
         )
     : readProblem(directory, solutions, "dataset", false);
+  if (!inputs.length) throw new Error("Dataset has no C++ solutions");
   const solutionIds = new Set<string>();
   for (const input of inputs) {
     if (solutionIds.has(input.solution)) {
@@ -155,11 +177,36 @@ export function readDataset(directory: string): DatasetInput[] {
   return inputs;
 }
 
+function isInside(root: string, path: string): boolean {
+  const child = relative(root, path);
+  return !isAbsolute(child) && child !== ".." && !child.startsWith(".." + sep);
+}
+
+function predictionPath(data: string, output: string): string {
+  const folder = realpathSync(dirname(resolve(output)));
+  const destination = join(folder, basename(output));
+  const official = new URL("../../datasets/official-dev/", import.meta.url);
+  const roots = [
+    realpathSync(data),
+    ...(existsSync(official) ? [realpathSync(official)] : []),
+  ];
+  if (roots.some((root) => isInside(root, destination)))
+    throw new Error(
+      "Predictions require a destination outside the input and official datasets",
+    );
+  return destination;
+}
+
 export async function runCli(arguments_: string[]): Promise<void> {
   const options = parseOptions(arguments_);
+  const destination = predictionPath(options.data, options.predictions);
   const router = loadModelRouter(process.env, {
     write: (entry) => process.stderr.write(JSON.stringify(entry) + "\n"),
   });
+  if (process.env.MODEL_OFF === "0" && !router.ready)
+    throw new Error(
+      "Model-on requires a configured free provider and explicit quotas",
+    );
   const rows: PredictionRow[] = [];
   for (const input of readDataset(options.data)) {
     const checked = await checkSubmission(input, router);
@@ -172,11 +219,20 @@ export async function runCli(arguments_: string[]): Promise<void> {
       })),
     );
   }
-  writeFileSync(
-    options.predictions,
-    rows.map((row) => JSON.stringify(row)).join("\n") +
-      (rows.length > 0 ? "\n" : ""),
+  const temp = join(
+    dirname(destination),
+    ".predictions-" + randomUUID() + ".tmp",
   );
+  try {
+    writeFileSync(
+      temp,
+      rows.map((row) => JSON.stringify(row)).join("\n") + "\n",
+      { flag: "wx", mode: 0o600 },
+    );
+    renameSync(temp, destination);
+  } finally {
+    rmSync(temp, { force: true });
+  }
 }
 
 if (import.meta.main) {

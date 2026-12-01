@@ -10,6 +10,7 @@ export type QuotaPolicy = {
   requestsPerMinute: number;
   requestsPerDay?: number;
   tokensPerMinute: number;
+  tokensPerDay?: number;
   concurrency: number;
   verifiedFree: boolean;
 };
@@ -42,6 +43,7 @@ export class DurableLedger {
       policy.requestsPerMinute,
       policy.requestsPerDay ?? policy.maxCalls,
       policy.tokensPerMinute,
+      policy.tokensPerDay ?? 0,
       policy.concurrency,
     ];
     if (
@@ -52,7 +54,7 @@ export class DurableLedger {
       throw new Error("invalid_quota_policy");
     this.db
       .prepare(
-        `INSERT INTO quota_policies VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(lab_id,provider) DO UPDATE SET max_calls=excluded.max_calls,max_tokens=excluded.max_tokens,max_cost=excluded.max_cost,rpd=excluded.rpd,rpm=excluded.rpm,tpm=excluded.tpm,concurrency=excluded.concurrency,verified_free=excluded.verified_free`,
+        `INSERT INTO quota_policies (lab_id,provider,max_calls,max_tokens,max_cost,rpd,rpm,tpm,concurrency,verified_free,tpd) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(lab_id,provider) DO UPDATE SET max_calls=excluded.max_calls,max_tokens=excluded.max_tokens,max_cost=excluded.max_cost,rpd=excluded.rpd,rpm=excluded.rpm,tpm=excluded.tpm,concurrency=excluded.concurrency,verified_free=excluded.verified_free,tpd=excluded.tpd`,
       )
       .run(
         policy.labId,
@@ -65,6 +67,7 @@ export class DurableLedger {
         policy.tokensPerMinute,
         policy.concurrency,
         Number(policy.verifiedFree),
+        policy.tokensPerDay ?? null,
       );
   }
   reserveAttempt(input: {
@@ -102,7 +105,7 @@ export class DurableLedger {
       const p = this.db
         .prepare("SELECT * FROM quota_policies WHERE lab_id=? AND provider=?")
         .get(input.labId, input.provider);
-      if (!p || (!p.verified_free && (cost === 0 || p.max_cost === 0)))
+      if (p?.verified_free !== 1 || cost !== 0)
         return { allowed: false, reason: "unapproved_budget" };
       const lab = this.db
         .prepare(
@@ -131,7 +134,7 @@ export class DurableLedger {
         .get(input.provider)!;
       const day = this.db
         .prepare(
-          "SELECT COUNT(*) n FROM quota_reservations WHERE provider=? AND created_at>?",
+          "SELECT COUNT(*) n, COALESCE(SUM(COALESCE(usage_tokens,reserved_tokens)),0) tokens FROM quota_reservations WHERE provider=? AND created_at>?",
         )
         .get(input.provider, input.now - 86400000)!;
       const labCap = this.db
@@ -141,7 +144,7 @@ export class DurableLedger {
         .get(input.labId)!;
       const providerCap = this.db
         .prepare(
-          "SELECT MIN(rpd) rpd,MIN(rpm) rpm,MIN(tpm) tpm,MIN(concurrency) concurrency FROM quota_policies WHERE provider=?",
+          "SELECT MIN(rpd) rpd,MIN(rpm) rpm,MIN(tpm) tpm,MIN(tpd) tpd,MIN(concurrency) concurrency FROM quota_policies WHERE provider=?",
         )
         .get(input.provider)!;
       if (
@@ -152,6 +155,9 @@ export class DurableLedger {
         return { allowed: false, reason: "lab_budget" };
       if (
         Number(day.n) >= Number(providerCap.rpd) ||
+        (providerCap.tpd !== null &&
+          Number(day.tokens) + input.reservedTokens >
+            Number(providerCap.tpd)) ||
         Number(window.calls) >= Number(providerCap.rpm) ||
         Number(window.tokens) + input.reservedTokens >
           Number(providerCap.tpm) ||

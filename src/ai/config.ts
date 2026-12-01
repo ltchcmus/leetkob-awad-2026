@@ -70,6 +70,7 @@ export function loadModelRouter(
     const requestsPerDay = positive(env[prefix + "_RPD"], 100_000);
     const tokensPerMinute = positive(env[prefix + "_TPM"], 100_000_000);
     const concurrency = positive(env[prefix + "_CONCURRENCY"], 32);
+    const tokensPerDay = positive(env[prefix + "_TPD"], 1_000_000_000);
     if (
       env[prefix + "_FREE_VERIFIED_MODEL"] !== model ||
       !model ||
@@ -79,6 +80,7 @@ export function loadModelRouter(
       !requestsPerMinute ||
       !requestsPerDay ||
       !tokensPerMinute ||
+      (env[prefix + "_TPD"] !== undefined && !tokensPerDay) ||
       !concurrency
     )
       continue;
@@ -98,6 +100,7 @@ export function loadModelRouter(
       requestsPerMinute,
       requestsPerDay,
       tokensPerMinute,
+      ...(tokensPerDay !== undefined && { tokensPerDay }),
       concurrency,
     };
     const factory = factories[name];
