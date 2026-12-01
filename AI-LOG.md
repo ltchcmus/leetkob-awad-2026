@@ -1763,3 +1763,22 @@ window boundary, counts dispatches and verifies the lab call budget.
 dispatches, and changing evaluation labels or thresholds. The retry path uses
 only a local pre-dispatch minute-window signal. Daily exhaustion and oversized
 requests remain visible failures.
+
+## 2 December 2026 — Cleanup evidence and Eval time budget
+
+Thịnh used Codex to review the hosted run at `79df17b`. All 39 official
+semantic requests dispatched. One compliant cleanup constraint was flagged
+with an owning container declaration as its sole evidence. Two additional
+cases hit the runner's 25-minute retry cutoff before their minute windows opened.
+
+**Changed.** Semantic guidance treats cleanup separately from manual allocation
+and accounts for destruction at scope exit. When a cleanup rule accepts
+destructors, an owning value-container declaration alone is insufficient evidence
+for a violation. A fake-provider test reproduced the false deduction before the
+guard. Separate tests verify the same declaration can still support a manual
+allocation violation and a raw allocation remains admissible leak evidence.
+
+The runner now allows 26 minutes 30 seconds for prediction generation in the
+existing 28-minute CI job. Inter-call spacing derives from the approved RPM
+and the rolling limiter still checks all configured quotas. No dataset, labels,
+evaluator thresholds or account caps were changed.

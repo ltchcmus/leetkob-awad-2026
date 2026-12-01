@@ -15,8 +15,10 @@ let dispatched = false;
 let uncertain = false;
 let solution = "";
 let entries: CallLog[] = [];
-// Leave time for the parent process to score and upload evidence within the job timeout.
-const deadline = performance.now() + 25 * 60_000;
+// Allow the final quota window and reserve 90 seconds of the 28-minute CI budget.
+const deadline = performance.now() + 26 * 60_000 + 30_000;
+// The router validates RPM and independently enforces the rolling request/token limits.
+const interCallDelay = Math.ceil(60_000 / Number(process.env.GROQ_RPM)) + 100;
 const router = loadModelRouter(process.env, {
   write(entry) {
     entries.push(entry);
@@ -68,7 +70,7 @@ for (const [index, dataset] of datasets.entries()) {
       throw new Error(
         "Provider limit or uncertain transport stopped evaluation. Preserve this run's evidence before retrying.",
       );
-    if (dispatched) await delay(6500);
+    if (dispatched) await delay(interCallDelay);
     dispatched = false;
   }
 }
