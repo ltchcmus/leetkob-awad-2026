@@ -186,13 +186,23 @@ function predictionPath(data: string, output: string): string {
   const folder = realpathSync(dirname(resolve(output)));
   const destination = join(folder, basename(output));
   const official = new URL("../../datasets/official-dev/", import.meta.url);
-  const roots = [
-    realpathSync(data),
-    ...(existsSync(official) ? [realpathSync(official)] : []),
-  ];
-  if (roots.some((root) => isInside(root, destination)))
+  const root = realpathSync(data);
+  const reserved = new Set([
+    "labels.jsonl",
+    "eval.mjs",
+    "constraints.json",
+    "statement.md",
+  ]);
+  const overwritesInput =
+    isInside(root, destination) &&
+    (relative(root, folder) !== "" ||
+      reserved.has(basename(destination).toLowerCase()));
+  if (
+    overwritesInput ||
+    (existsSync(official) && isInside(realpathSync(official), destination))
+  )
     throw new Error(
-      "Predictions require a destination outside the input and official datasets",
+      "Prediction destination overlaps protected input or official scoring data",
     );
   return destination;
 }
