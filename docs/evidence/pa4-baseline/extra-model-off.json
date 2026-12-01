@@ -1,0 +1,25 @@
+{
+  "pairs": 10,
+  "passLabels": 4,
+  "violationLabels": 6,
+  "wrongful": 0,
+  "caught": 1,
+  "recall": 0.16666666666666666,
+  "unsure": 6,
+  "unsureRate": 0.6,
+  "missing": 0,
+  "thresholds": {
+    "maxWrongful": 0,
+    "minRecall": 0.9,
+    "maxUnsure": 0.2
+  },
+  "pass": false,
+  "wrongfulPairs": [],
+  "missedPairs": [
+    "own-sort/s06 C2",
+    "own-sort/s07 C1",
+    "own-sort/s07 C2",
+    "own-sort/s09 C2",
+    "own-sort/s10 C2"
+  ]
+}

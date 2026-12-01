@@ -1,0 +1,29 @@
+(node:7824) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ submission backpressure leaves admission atomic and preserves receipt replay (348.5395ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 515.1639
+
+✖ failing tests:
+
+test at test\pa4-admission.test.ts:21:1
+✖ submission backpressure leaves admission atomic and preserves receipt replay (348.5395ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///D:/D%20old/HCM-US/26-27_HKI/AWAD/LeeTKOB-Team/test/pa4-admission.test.ts:27:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.start (node:internal/test_runner/test:1003:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /pending submissions/i,
+    operator: 'throws',
+    diff: 'simple'
+  }

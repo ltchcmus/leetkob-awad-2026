@@ -1716,3 +1716,32 @@ Actual billing was not independently verified.
   counter after the student process exits. A normal student exit cannot
   stand in for the reserved OOM status. The cancellation and crash tests
   still wait for the real student process before triggering their checks.
+
+## 1 December 2026 — Quota, queue and checker admission
+
+Thịnh (23120200) used Codex to inspect the released baseline, create red
+admission regressions, harden shared quota accounting and prepare fresh-model CI.
+
+**Changed.** Daily token limits now span labs and survive process restarts.
+The ledger denies nonzero projected charges under the approved free-only policy.
+Submission admission bounds queued, leased and retrying work in its existing
+transaction. The CLI validates deductions, refuses empty input or an unusable
+model-on profile, protects data files and writes results through an atomic rename.
+
+**Rejected.** An initial output-path guard refused all files within a dataset
+directory and failed the published legacy tests. The narrower guard preserves
+ordinary top-level predictions while protecting source and scoring data. The
+guard mutation for the timeout initially used a later deadline against a fake
+that never resolved. That still timed out. A new regression uses a finite, late
+valid result and fails when that deadline is extended in an isolated copy.
+
+**Evidence.** The published 128-file manifest verifies. Model-off official
+predictions have 102 pairs with zero wrongful deductions, 15 caught violations
+and 47 unsure. Four independent exercises add 80 labelled pairs, for 100 own
+pairs total. The new set passes model-off scoring. The offline suite has 197
+passing tests with zero skips. All five isolated guard mutations fail their
+targeted assertion and pass after restoration. No fixture labels or scorer were
+edited to make a result pass.
+
+The hosted real-model job reported a missing approved environment profile.
+This is a configuration failure. It establishes no scored real-model result.
