@@ -1782,3 +1782,13 @@ The runner now allows 26 minutes 30 seconds for prediction generation in the
 existing 28-minute CI job. Inter-call spacing derives from the approved RPM
 and the rolling limiter still checks all configured quotas. No dataset, labels,
 evaluator thresholds or account caps were changed.
+
+The hosted cleanup verification at `44d3a17` passed the official dataset
+with 0 wrongful deductions, 37/37 violations caught, 4/102 unsure, and no
+missing pairs. The [same CI run](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46709027008)
+failed its combined score because seven own-case requests reached the runner
+deadline before local quota reopened. The scorer and all 202 prediction rows
+were retained. The CI job now allows 40 minutes for the four datasets, with a
+38-minute prediction deadline. The grading CLI and published account limits
+retain their existing time and quota settings. The longer run awaits sufficient
+approved daily quota before dispatch.

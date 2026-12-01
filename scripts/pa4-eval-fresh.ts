@@ -15,8 +15,8 @@ let dispatched = false;
 let uncertain = false;
 let solution = "";
 let entries: CallLog[] = [];
-// Allow the final quota window and reserve 90 seconds of the 28-minute CI budget.
-const deadline = performance.now() + 26 * 60_000 + 30_000;
+// CI scores four datasets serially. Reserve two minutes for setup and artifacts.
+const deadline = performance.now() + 38 * 60_000;
 // The router validates RPM and independently enforces the rolling request/token limits.
 const interCallDelay = Math.ceil(60_000 / Number(process.env.GROQ_RPM)) + 100;
 const router = loadModelRouter(process.env, {
