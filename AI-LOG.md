@@ -14,7 +14,12 @@
   registration/operator flow rather than a new privileged UI shortcut.
 - **Evidence:** `test/product-api.test.ts` initially failed because the
   create-lab TA guard rejected `GET /v1/labs` for students (403); the guard was
-  constrained to POST and the test then passed. Typecheck passed after the fix.
+  constrained to POST and the test then passed. Restoring the original
+  TA-only compact `GET /labs/{id}` contract fixed three PA3/startup regressions;
+  student workspace detail uses its additive route instead. Final evidence:
+  targeted API/auth/Human Gate tests 30/30; `npm test` 226/226; backend lint,
+  format check, typecheck and diff check passed; frontend lint, format,
+  typecheck, Vitest 22/22 and production build passed.
 
 ## Project information
 
