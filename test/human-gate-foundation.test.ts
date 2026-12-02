@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -452,4 +452,151 @@ test("sampling uses ceil ten-percent membership for every required population", 
     );
   }
   assert.ok(labId > 0);
+});
+
+test("sampling is deterministic across identical persisted populations and canonical candidate order", (t) => {
+  const { repo, path } = fixture(t);
+  const classId = repo.createClass(admin, "Sampling isolation");
+  repo.assignTa(admin, classId, ta.id);
+  const labId = repo.createLab(ta, {
+    classId,
+    statement: "Return zero.",
+    deadline: new Date(now + 60_000).toISOString(),
+    tests: [{ input: "", expectedOutput: "" }],
+    constraints: [{ id: "C", text: "Return normally.", deductionTenths: 0 }],
+  });
+  for (let index = 0; index < 11; index++) {
+    const actor: Principal = { id: `random-${index}`, role: "student" };
+    repo.provisionUser(actor);
+    repo.enrollStudent(ta, classId, actor.id);
+    repo.submit(actor, labId, { source: "int main() {}" }, now);
+    const claim = repo.claimJob(`random-worker-${index}`, {
+      now,
+      leaseMs: 10_000,
+    });
+    assert.ok(claim);
+    repo.recordJudgeResult(claim, { judgeStatus: "AC", tests: ["AC"] }, now);
+    assert.equal(
+      repo.completeChecking(
+        claim,
+        [{ constraintId: "C", verdict: "pass", source: "hard-rule", evidence: [] }],
+        now,
+      ),
+      true,
+    );
+  }
+  const orderedPopulation = repo.db
+    .prepare(
+      "SELECT v.submission_id || ':' || v.constraint_id AS member FROM counted_heads h JOIN submissions s ON s.id=h.submission_id JOIN verdicts v ON v.submission_id=s.id WHERE s.lab_id=? AND v.verdict='pass' ORDER BY v.submission_id, v.constraint_id",
+    )
+    .all(labId)
+    .map((row) => row.member);
+  const copies = [join(tmpdir(), `leetkob-human-gate-copy-a-${Date.now()}.db`), join(tmpdir(), `leetkob-human-gate-copy-b-${Date.now()}.db`), join(tmpdir(), `leetkob-human-gate-copy-c-${Date.now()}.db`)];
+  for (const copy of copies) copyFileSync(path, copy);
+  const first = new WorkflowRepository(copies[0]!);
+  const second = new WorkflowRepository(copies[1]!);
+  const third = new WorkflowRepository(copies[2]!);
+  t.after(() => {
+    first.close();
+    second.close();
+    third.close();
+    copies.forEach((copy) => rmSync(copy, { force: true }));
+  });
+  const seed = Buffer.alloc(32, 4);
+  const firstSample = first.finalizeHumanGateSample(labId, now + 60_000, { seed });
+  const secondSample = second.finalizeHumanGateSample(labId, now + 60_000, { seed });
+  const thirdSample = third.finalizeHumanGateSample(labId, now + 60_000, {
+    seed: Buffer.alloc(32, 5),
+  });
+  const firstMembers = firstSample.selected.map(
+    (item) => `${item.submissionId}:${item.constraintId}`,
+  );
+  const thirdMembers = thirdSample.selected.map(
+    (item) => `${item.submissionId}:${item.constraintId}`,
+  );
+  assert.deepEqual(secondSample.selected, firstSample.selected);
+  assert.notDeepEqual(thirdMembers, firstMembers);
+  assert.notDeepEqual(firstMembers, orderedPopulation.slice(0, 2));
+  assert.equal(new Set(firstMembers).size, firstSample.requiredSampleCount);
+  assert.deepEqual(firstMembers, [...firstMembers].sort());
+  assert.ok(firstMembers.every((member) => orderedPopulation.includes(member)));
+});
+
+test("sampling isolates current accepted complete pass verdicts from mixed persisted data", (t) => {
+  const { repo } = fixture(t);
+  const classId = repo.createClass(admin, "Eligibility isolation");
+  repo.assignTa(admin, classId, ta.id);
+  const createLab = () =>
+    repo.createLab(ta, {
+      classId,
+      statement: "Return zero.",
+      deadline: new Date(now + 60_000).toISOString(),
+      tests: [{ input: "", expectedOutput: "" }],
+      constraints: [
+        { id: "pass", text: "Return normally.", deductionTenths: 0 },
+        { id: "violation", text: "No goto.", deductionTenths: 0 },
+        { id: "unsure", text: "Stable.", deductionTenths: 0 },
+      ],
+    });
+  const complete = (
+    actor: Principal,
+    labId: number,
+    prefix: string,
+    verdicts: ConstraintEvaluation[],
+  ) => {
+    const receipt = repo.submit(actor, labId, { source: "int main() {}" }, now);
+    const claim = repo.claimJob(`${prefix}-worker`, { now, leaseMs: 10_000 });
+    assert.ok(claim);
+    repo.recordJudgeResult(claim, { judgeStatus: "AC", tests: ["AC"] }, now);
+    assert.equal(repo.completeChecking(claim, verdicts, now), true);
+    return receipt.submissionId;
+  };
+  const passVerdicts: ConstraintEvaluation[] = [
+    { constraintId: "pass", verdict: "pass", source: "hard-rule", evidence: [] },
+    { constraintId: "violation", verdict: "violation", source: "hard-rule", evidence: [{ line: 1, text: "int main() {}" }] },
+    { constraintId: "unsure", verdict: "unsure", source: "guardrail", evidence: [], reason: "fixture" },
+  ];
+  const noPassVerdicts: ConstraintEvaluation[] = [
+    { constraintId: "pass", verdict: "violation", source: "hard-rule", evidence: [{ line: 1, text: "int main() {}" }] },
+    { constraintId: "violation", verdict: "violation", source: "hard-rule", evidence: [{ line: 1, text: "int main() {}" }] },
+    { constraintId: "unsure", verdict: "unsure", source: "guardrail", evidence: [], reason: "fixture" },
+  ];
+  const labId = createLab();
+  const otherLab = createLab();
+  const eligible: Principal = { id: "eligible", role: "student" };
+  const stale: Principal = { id: "stale", role: "student" };
+  const nonAccepted: Principal = { id: "non-accepted", role: "student" };
+  const mixed: Principal = { id: "mixed", role: "student" };
+  const other: Principal = { id: "other-lab", role: "student" };
+  for (const actor of [eligible, stale, nonAccepted, mixed, other]) {
+    repo.provisionUser(actor);
+    repo.enrollStudent(ta, classId, actor.id);
+  }
+  const eligibleSubmissionId = complete(eligible, labId, "eligible", passVerdicts);
+  const staleSubmissionId = complete(stale, labId, "stale-first", passVerdicts);
+  complete(stale, labId, "stale-second", noPassVerdicts);
+  const nonAcceptedReceipt = repo.submit(nonAccepted, labId, { source: "int main() {}" }, now);
+  const nonAcceptedClaim = repo.claimJob("non-accepted-worker", { now, leaseMs: 10_000 });
+  assert.ok(nonAcceptedClaim);
+  repo.recordJudgeResult(nonAcceptedClaim, { judgeStatus: "WA", tests: ["WA"] }, now);
+  const mixedSubmissionId = complete(mixed, labId, "mixed", noPassVerdicts);
+  const otherSubmissionId = complete(other, otherLab, "other", passVerdicts);
+  const sample = repo.finalizeHumanGateSample(labId, now + 60_000, { seed: Buffer.alloc(32, 9) });
+  assert.equal(sample.eligiblePassCount, 1);
+  assert.deepEqual(sample.selected, [{ submissionId: eligibleSubmissionId, constraintId: "pass" }]);
+  assert.ok(!sample.selected.some((item) => item.submissionId === staleSubmissionId));
+  assert.ok(!sample.selected.some((item) => item.submissionId === mixedSubmissionId));
+  assert.ok(!sample.selected.some((item) => item.submissionId === nonAcceptedReceipt.submissionId));
+  assert.ok(!sample.selected.some((item) => item.submissionId === otherSubmissionId));
+  assert.equal(repo.finalizeHumanGateSample(otherLab, now + 60_000, { seed: Buffer.alloc(32, 10) }).eligiblePassCount, 1);
+
+  const incompleteLab = createLab();
+  const incomplete: Principal = { id: "incomplete", role: "student" };
+  repo.provisionUser(incomplete);
+  repo.enrollStudent(ta, classId, incomplete.id);
+  repo.submit(incomplete, incompleteLab, { source: "int main() {}" }, now);
+  assert.throws(
+    () => repo.finalizeHumanGateSample(incompleteLab, now + 60_000, { seed: Buffer.alloc(32, 11) }),
+    /reviews are not complete/,
+  );
 });
