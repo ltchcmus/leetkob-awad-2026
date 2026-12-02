@@ -1771,3 +1771,8 @@ model scoring are recorded separately.
 
 - Changed: CLI input errors now identify the invalid argument or constraint row without printing untrusted values. Three focused tests failed before the fix and passed after it. Added independent CLI checks for missing options and inputs, non-array constraints, deduction bounds, output preservation and evidence at the first line.
 - Rejected: echoing parser errors or malformed IDs to stderr. Those values can contain private data, and the input category or row index is enough to locate the mistake.
+
+## PA4 build and test dependency audit
+
+- Changed: updated the locked ESLint dependencies cross-spawn and minimatch and moved the frontend test runner to Vitest 4.1.12. Fresh npm audits returned zero findings for both workspaces. The project runtime is Node 24.11.0. It passed the frontend typecheck, lint, formatting, 22 tests and production build.
+- Rejected: removing browser storage assertions to accommodate a different Node version. The assertions pass with jsdom on the pinned runtime.
