@@ -318,7 +318,7 @@ test("G5: qualified type references and control-flow keywords are violations", a
   ]);
 });
 
-test("G5: aliases are resolved only when lexical syntax proves the banned namespace, while macros stay conservative", async () => {
+test("G5: namespace and direct object aliases are resolved when the banned call is provable", async () => {
   const aliased = [
     "namespace algorithm = std;",
     "int main() {",
@@ -354,9 +354,9 @@ test("G5: aliases are resolved only when lexical syntax proves the banned namesp
   });
   assert.deepEqual(macroOutput.evaluations[0], {
     constraintId: "C1",
-    verdict: "unsure",
+    verdict: "violation",
     source: "hard-rule",
-    evidence: [],
+    evidence: [{ line: 4, text: "  ORDER(values, values + 2);" }],
   });
 });
 

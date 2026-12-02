@@ -6,3 +6,6 @@ docs/evidence/*.txt
 
 datasets/official-dev/
 frontend/
+
+# Immutable evaluation/deployment capture; retain original bytes and source quotes.
+runs/pa4-finalization/

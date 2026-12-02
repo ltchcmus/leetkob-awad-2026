@@ -1,0 +1,54 @@
+TAP version 13
+# (node:23348) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: registration is controlled and creates only bounded student accounts
+ok 1 - registration is controlled and creates only bounded student accounts
+  ---
+  duration_ms: 168.2653
+  type: 'test'
+  ...
+# Subtest: credential registration/login uses salted scrypt hashes and safe responses
+ok 2 - credential registration/login uses salted scrypt hashes and safe responses
+  ---
+  duration_ms: 411.9509
+  type: 'test'
+  ...
+# Subtest: sessions persist, expire, logout, and fail closed after account disablement
+ok 3 - sessions persist, expire, logout, and fail closed after account disablement
+  ---
+  duration_ms: 529.553
+  type: 'test'
+  ...
+# Subtest: password changes rotate sessions and CSRF protects cookie mutations
+ok 4 - password changes rotate sessions and CSRF protects cookie mutations
+  ---
+  duration_ms: 549.6914
+  type: 'test'
+  ...
+# Subtest: cookie mutations require CSRF but legacy bearer requests remain compatible
+ok 5 - cookie mutations require CSRF but legacy bearer requests remain compatible
+  ---
+  duration_ms: 242.4033
+  type: 'test'
+  ...
+# Subtest: login throttles repeated failures without storing secrets
+ok 6 - login throttles repeated failures without storing secrets
+  ---
+  duration_ms: 447.4774
+  type: 'test'
+  ...
+# Subtest: role changes revoke durable sessions
+ok 7 - role changes revoke durable sessions
+  ---
+  duration_ms: 203.561
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2863.5722

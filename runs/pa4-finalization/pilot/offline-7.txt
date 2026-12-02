@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: CLI rejects an explicitly empty constraint set
+ok 1 - CLI rejects an explicitly empty constraint set
+  ---
+  duration_ms: 201.7323
+  type: 'test'
+  ...
+# Subtest: CLI rejects a malformed UTF-8 submission instead of changing its evidence bytes
+ok 2 - CLI rejects a malformed UTF-8 submission instead of changing its evidence bytes
+  ---
+  duration_ms: 202.684
+  type: 'test'
+  ...
+# Subtest: CLI rejects a malformed UTF-8 statement before checking
+ok 3 - CLI rejects a malformed UTF-8 statement before checking
+  ---
+  duration_ms: 186.0114
+  type: 'test'
+  ...
+# Subtest: CLI does not walk a solutions directory redirected outside the selected dataset
+ok 4 - CLI does not walk a solutions directory redirected outside the selected dataset
+  ---
+  duration_ms: 188.1729
+  type: 'test'
+  ...
+# Subtest: CLI rejects numeric IDs and blank rule text as malformed constraints
+ok 5 - CLI rejects numeric IDs and blank rule text as malformed constraints
+  ---
+  duration_ms: 662.3021
+  type: 'test'
+  ...
+# Subtest: CLI bounds a source file at the sandbox's one MiB ceiling
+ok 6 - CLI bounds a source file at the sandbox's one MiB ceiling
+  ---
+  duration_ms: 164.7441
+  type: 'test'
+  ...
+# Subtest: CLI accepts relative paths containing spaces
+ok 7 - CLI accepts relative paths containing spaces
+  ---
+  duration_ms: 199.172
+  type: 'test'
+  ...
+# Subtest: CLI rejects duplicate and unknown flags with no created output
+ok 8 - CLI rejects duplicate and unknown flags with no created output
+  ---
+  duration_ms: 536.9684
+  type: 'test'
+  ...
+# Subtest: CLI rejects a missing output parent and never creates it
+ok 9 - CLI rejects a missing output parent and never creates it
+  ---
+  duration_ms: 231.7564
+  type: 'test'
+  ...
+# Subtest: CLI does not depend on labels and ignores files outside the source extension
+ok 10 - CLI does not depend on labels and ignores files outside the source extension
+  ---
+  duration_ms: 278.3837
+  type: 'test'
+  ...
+# Subtest: CLI writes exact Unicode evidence at the final source line without CRLF delimiters
+ok 11 - CLI writes exact Unicode evidence at the final source line without CRLF delimiters
+  ---
+  duration_ms: 188.0715
+  type: 'test'
+  ...
+# Subtest: CLI atomically replaces a stale predictions file and keeps it when inputs fail
+ok 12 - CLI atomically replaces a stale predictions file and keeps it when inputs fail
+  ---
+  duration_ms: 428.4278
+  type: 'test'
+  ...
+# Subtest: CLI cleans staged output after rename fails against an existing directory
+ok 13 - CLI cleans staged output after rename fails against an existing directory
+  ---
+  duration_ms: 206.2162
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3928.3626

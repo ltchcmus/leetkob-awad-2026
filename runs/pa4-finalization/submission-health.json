@@ -1,0 +1,20 @@
+{
+  "checkedAt": "2026-12-02T13:48:28.720643+00:00",
+  "services": {
+    "leetkob-api": "active",
+    "leetkob-worker": "active",
+    "caddy": "active"
+  },
+  "/version": {
+    "sha": "5b90cb6e714cc3ccabe216f90425a5fdcfb30ecc",
+    "sourceTree": "4fb5735abc7cf7030eef996df76f998f9efb3201",
+    "frontendSha": "5b90cb6e714cc3ccabe216f90425a5fdcfb30ecc",
+    "deployedAt": "2026-12-02T13:17:10.754963+00:00",
+    "profile": "Groq active; unverified fallbacks ineligible"
+  },
+  "/ui/version.json": {
+    "sourceSha": "5b90cb6e714cc3ccabe216f90425a5fdcfb30ecc",
+    "deployedAt": "2026-12-02T13:17:10.754963+00:00"
+  },
+  "uiHttp": 200
+}

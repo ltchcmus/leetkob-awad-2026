@@ -1,0 +1,36 @@
+TAP version 13
+# (node:29816) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: student result remains unavailable before publish and exposes only the immutable official result
+ok 1 - student result remains unavailable before publish and exposes only the immutable official result
+  ---
+  duration_ms: 253.6041
+  type: 'test'
+  ...
+# Subtest: published results require the owning student and reject other roles
+ok 2 - published results require the owning student and reject other roles
+  ---
+  duration_ms: 187.894
+  type: 'test'
+  ...
+# Subtest: published deductions are an immutable snapshot of configured confirmed violations
+ok 3 - published deductions are an immutable snapshot of configured confirmed violations
+  ---
+  duration_ms: 169.832
+  type: 'test'
+  ...
+# Subtest: published result snapshot survives replay, rejected review changes, and reopen
+ok 4 - published result snapshot survives replay, rejected review changes, and reopen
+  ---
+  duration_ms: 228.0529
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1153.59

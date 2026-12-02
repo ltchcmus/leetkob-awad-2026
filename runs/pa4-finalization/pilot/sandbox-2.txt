@@ -1,0 +1,28 @@
+TAP version 13
+# Subtest: runner preserves a pre-existing run-id owner instead of reclaiming it
+ok 1 - runner preserves a pre-existing run-id owner instead of reclaiming it
+  ---
+  duration_ms: 17.061
+  type: 'test'
+  ...
+# Subtest: runner rejects a non-Linux daemon without inspecting or starting its image
+ok 2 - runner rejects a non-Linux daemon without inspecting or starting its image
+  ---
+  duration_ms: 7.4066
+  type: 'test'
+  ...
+# Subtest: runner refuses an incompatible judge image protocol before container creation
+ok 3 - runner refuses an incompatible judge image protocol before container creation
+  ---
+  duration_ms: 6.0619
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 191.9085

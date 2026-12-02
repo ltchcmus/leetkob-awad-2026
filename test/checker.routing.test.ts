@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { routeHardRules } from "../src/checker/hard-rules.ts";
 
-test("routing distinguishes terminal macro-alias unsure from semantic work", () => {
+test("routing keeps direct macro violations and ambiguous rules separate from semantic work", () => {
   const routes = routeHardRules({
     solution: "synthetic",
     source:
@@ -18,8 +18,13 @@ test("routing distinguishes terminal macro-alias unsure from semantic work", () 
     {
       kind: "hard-rule",
       constraintId: "alias",
-      verdict: "unsure",
-      evidence: [],
+      verdict: "violation",
+      evidence: [
+        {
+          line: 2,
+          text: "int main() { int values[] = {2, 1}; ORDER(values, values + 2); }",
+        },
+      ],
     },
     {
       kind: "hard-rule",

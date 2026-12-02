@@ -1,8 +1,32 @@
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
+import { randomUUID } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import { loadModelRouter } from "../ai/config.ts";
+import type { CallLog } from "../ai/types.ts";
 import { checkSubmission } from "./orchestrator.ts";
 import type { CheckerConstraint, CheckerInput } from "./hard-rules.ts";
+import { evaluateWithQuotaWait } from "./quota-wait.ts";
+
+// Leave two minutes of the grading limit to finish hard rules and write output.
+const MARKING_MODEL_WINDOW_MS = 28 * 60_000;
 
 type CliOptions = { data: string; predictions: string };
 
@@ -26,14 +50,14 @@ function parseOptions(arguments_: string[]): CliOptions {
     const flag = arguments_[index];
     const value = arguments_[index + 1];
     if (value === undefined) {
-      throw new Error(`Missing value for ${flag ?? "argument"}`);
+      throw new Error("Missing argument value");
     }
     if (flag === "--data") {
       data = value;
     } else if (flag === "--predictions") {
       predictions = value;
     } else {
-      throw new Error(`Unknown argument: ${flag}`);
+      throw new Error("Unknown argument. Use --data and --predictions");
     }
   }
   if (data === undefined || predictions === undefined) {
@@ -42,19 +66,45 @@ function parseOptions(arguments_: string[]): CliOptions {
   return { data, predictions };
 }
 
-function readConstraints(path: string, official: boolean): CheckerConstraint[] {
+function inDataset(root: string, file: string): string {
+  const resolved = realpathSync(file);
+  if (!isInside(root, resolved))
+    throw new Error("Input resolves outside the selected dataset");
+  return resolved;
+}
+
+function readText(root: string, file: string): string {
+  const path = inDataset(root, file);
+  const stat = statSync(path);
+  if (!stat.isFile() || stat.size > 1024 * 1024)
+    throw new Error("Dataset inputs must be regular files at most one MiB");
+  try {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+      readFileSync(path),
+    );
+  } catch (cause) {
+    throw new Error("Dataset input could not be read as UTF-8", { cause });
+  }
+}
+
+function readConstraints(
+  root: string,
+  path: string,
+  official: boolean,
+): CheckerConstraint[] {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(readFileSync(path, "utf8")) as unknown;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "unknown error";
+    parsed = JSON.parse(readText(root, path)) as unknown;
+  } catch (cause) {
     throw new Error(
-      `Cannot read valid JSON constraints at ${path}: ${message}`,
-      { cause: error },
+      "Cannot read valid JSON constraints from constraints.json",
+      {
+        cause,
+      },
     );
   }
-  if (!Array.isArray(parsed)) {
-    throw new Error("PROPOSED constraints.json schema must be an array");
+  if (!Array.isArray(parsed) || parsed.length === 0) {
+    throw new Error("constraints.json must contain a nonempty array");
   }
   const ids = new Set<string>();
   return parsed.map((item, index) => {
@@ -62,7 +112,9 @@ function readConstraints(path: string, official: boolean): CheckerConstraint[] {
       item === null ||
       typeof item !== "object" ||
       typeof item.id !== "string" ||
-      typeof item.text !== "string"
+      !item.id.trim() ||
+      typeof item.text !== "string" ||
+      !item.text.trim()
     ) {
       throw new Error(`Invalid proposed constraint at index ${index}`);
     }
@@ -73,11 +125,15 @@ function readConstraints(path: string, official: boolean): CheckerConstraint[] {
           ? deduction * 10
           : deduction
         : NaN;
-    if (!Number.isSafeInteger(deductionTenths)) {
+    if (
+      !Number.isSafeInteger(deductionTenths) ||
+      deductionTenths < 0 ||
+      deductionTenths > 100
+    ) {
       throw new Error(`Invalid deduction at index ${index}`);
     }
     if (ids.has(item.id)) {
-      throw new Error(`Duplicate constraint id: ${item.id}`);
+      throw new Error(`Duplicate constraint id at index ${index}`);
     }
     ids.add(item.id);
     return {
@@ -110,41 +166,42 @@ function solutionId(solutionsDirectory: string, file: string): string {
 type DatasetInput = CheckerInput & { labId: string };
 
 function readProblem(
+  root: string,
   problemDirectory: string,
   solutionsDirectory: string,
   labId: string,
   official: boolean,
 ): DatasetInput[] {
-  const statement = readFileSync(
-    join(problemDirectory, "statement.md"),
-    "utf8",
-  );
+  const statement = readText(root, join(problemDirectory, "statement.md"));
   const constraints = readConstraints(
+    root,
     join(problemDirectory, "constraints.json"),
     official,
   );
-  return cppFiles(solutionsDirectory).map((file) => ({
+  const sourceRoot = inDataset(root, solutionsDirectory);
+  return cppFiles(sourceRoot).map((file) => ({
     labId,
-    solution:
-      (official ? labId + "/" : "") + solutionId(solutionsDirectory, file),
+    solution: (official ? labId + "/" : "") + solutionId(sourceRoot, file),
     statement,
-    source: readFileSync(file, "utf8"),
+    source: readText(root, file),
     constraints,
   }));
 }
 
 export function readDataset(directory: string): DatasetInput[] {
-  const problems = join(directory, "problems");
-  const solutions = join(directory, "solutions");
+  const root = realpathSync(directory);
+  const problems = join(root, "problems");
+  const solutions = join(root, "solutions");
   const inputs = existsSync(problems)
-    ? readdirSync(problems, { withFileTypes: true })
+    ? readdirSync(inDataset(root, problems), { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name)
         .sort()
         .flatMap((id) =>
-          readProblem(join(problems, id), join(solutions, id), id, true),
+          readProblem(root, join(problems, id), join(solutions, id), id, true),
         )
-    : readProblem(directory, solutions, "dataset", false);
+    : readProblem(root, root, solutions, "dataset", false);
+  if (!inputs.length) throw new Error("Dataset has no C++ solutions");
   const solutionIds = new Set<string>();
   for (const input of inputs) {
     if (solutionIds.has(input.solution)) {
@@ -155,14 +212,91 @@ export function readDataset(directory: string): DatasetInput[] {
   return inputs;
 }
 
-export async function runCli(arguments_: string[]): Promise<void> {
+function isInside(root: string, path: string): boolean {
+  const child = relative(root, path);
+  return !isAbsolute(child) && child !== ".." && !child.startsWith(".." + sep);
+}
+
+function predictionPath(data: string, output: string): string {
+  const folder = realpathSync(dirname(resolve(output)));
+  const destination = join(folder, basename(output));
+  const official = new URL("../../datasets/official-dev/", import.meta.url);
+  const root = realpathSync(data);
+  const reserved = new Set([
+    "labels.jsonl",
+    "eval.mjs",
+    "constraints.json",
+    "statement.md",
+  ]);
+  const overwritesInput =
+    isInside(root, destination) &&
+    (relative(root, folder) !== "" ||
+      reserved.has(basename(destination).toLowerCase()));
+  if (
+    overwritesInput ||
+    (existsSync(official) && isInside(realpathSync(official), destination))
+  )
+    throw new Error(
+      "Prediction destination overlaps protected input or official scoring data",
+    );
+  return destination;
+}
+
+export async function runCli(
+  arguments_: string[],
+  signal?: AbortSignal,
+): Promise<void> {
   const options = parseOptions(arguments_);
+  const destination = predictionPath(options.data, options.predictions);
+  const window =
+    process.env.MODEL_OFF === "0" && process.env.LEETKOB_QUOTA_WAIT === "1"
+      ? {
+          deadline: performance.now() + MARKING_MODEL_WINDOW_MS,
+          signal: AbortSignal.any([
+            AbortSignal.timeout(MARKING_MODEL_WINDOW_MS),
+            ...(signal ? [signal] : []),
+          ]),
+        }
+      : undefined;
+  let entries: CallLog[] = [];
   const router = loadModelRouter(process.env, {
-    write: (entry) => process.stderr.write(JSON.stringify(entry) + "\n"),
+    write(entry) {
+      if (window) entries.push(entry);
+      process.stderr.write(JSON.stringify(entry) + "\n");
+    },
   });
+  if (process.env.MODEL_OFF === "0" && !router.ready)
+    throw new Error(
+      "Model-on requires a configured free provider and explicit quotas",
+    );
   const rows: PredictionRow[] = [];
-  for (const input of readDataset(options.data)) {
-    const checked = await checkSubmission(input, router);
+  // Chain requests serially: provider limits and cancellation apply to one active input.
+  await readDataset(options.data).reduce(async (previous, input) => {
+    await previous;
+    const checked = window
+      ? await evaluateWithQuotaWait(
+          async () => {
+            entries = [];
+            const signal =
+              performance.now() >= window.deadline
+                ? AbortSignal.abort()
+                : window.signal;
+            const result = await checkSubmission(input, router, signal);
+            return { result, entries };
+          },
+          {
+            ...window,
+            now: () => performance.now(),
+            wait: async (ms) => {
+              try {
+                await sleep(ms, undefined, { signal: window.signal });
+              } catch (error) {
+                if (!window.signal.aborted) throw error;
+              }
+            },
+          },
+        )
+      : await checkSubmission(input, router, signal);
     rows.push(
       ...checked.evaluations.map((evaluation) => ({
         solution: input.solution,
@@ -171,20 +305,37 @@ export async function runCli(arguments_: string[]): Promise<void> {
         evidence: evaluation.evidence,
       })),
     );
-  }
-  writeFileSync(
-    options.predictions,
-    rows.map((row) => JSON.stringify(row)).join("\n") +
-      (rows.length > 0 ? "\n" : ""),
+  }, Promise.resolve());
+  const temp = join(
+    dirname(destination),
+    ".predictions-" + randomUUID() + ".tmp",
   );
+  try {
+    writeFileSync(
+      temp,
+      rows.map((row) => JSON.stringify(row)).join("\n") + "\n",
+      { flag: "wx", mode: 0o600 },
+    );
+    renameSync(temp, destination);
+  } finally {
+    rmSync(temp, { force: true });
+  }
 }
 
 if (import.meta.main) {
+  const controller = new AbortController();
+  const interrupt = () => controller.abort();
+  process.once("SIGINT", interrupt);
+  process.once("SIGTERM", interrupt);
   try {
-    await runCli(process.argv.slice(2));
+    await runCli(process.argv.slice(2), controller.signal);
+    if (controller.signal.aborted) process.exitCode = 130;
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown error";
     process.stderr.write(`checker: ${message}\n`);
     process.exitCode = 2;
+  } finally {
+    process.removeListener("SIGINT", interrupt);
+    process.removeListener("SIGTERM", interrupt);
   }
 }

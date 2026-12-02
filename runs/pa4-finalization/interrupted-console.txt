@@ -1,0 +1,9 @@
+file:///C:/Users/ACER/Desktop/University/web/project/leetkob-awad-2026/scripts/pa4-eval-fresh.ts:180
+        throw new Error(
+              ^
+
+Error: Provider limit or uncertain transport stopped evaluation. Preserve this run's evidence before retrying.
+    at file:///C:/Users/ACER/Desktop/University/web/project/leetkob-awad-2026/scripts/pa4-eval-fresh.ts:180:15
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+
+Node.js v24.11.0

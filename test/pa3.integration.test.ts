@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   httpFixture,
+  finalizeForPublication,
   finishChecking,
 } from "./integration/publish-readiness.ts";
 import { people } from "./helpers/workflow.ts";
@@ -72,6 +73,7 @@ test("integration: completed human review permits one persistent HTTP publicatio
   const fixture = await httpFixture(t);
   fixture.enqueue();
   finishChecking(fixture);
+  finalizeForPublication(fixture);
   for (const item of fixture.repo.getReviewQueue(people.ta, fixture.labId)
     .items) {
     fixture.repo.reviewConstraint(

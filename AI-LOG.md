@@ -1,5 +1,43 @@
 # LeeTKOB v1.0 — Task and AI Assistance Log
 
+## G4 — verified session-client slice (2 December 2026)
+
+- **Changed:** the frontend client now supports cookie-authenticated requests
+  with `credentials: include` and attaches the server-issued CSRF value to
+  mutations. The connect screen offers username/password login while retaining
+  the bearer-token console workflow as a separate legacy option.
+- **Rejected/limited:** eager `/auth/me` recovery was removed after it broke
+  the no-hidden-request legacy-console regression. A full reload recovery flow,
+  role workspace conversion, and the remaining Admin/TA/Student UX work remain
+  for the next approved slice.
+- **Evidence:** frontend typecheck, lint, Prettier check, Vitest 22/22 and
+  production build passed after preserving the legacy `Mở workspace` flow.
+
+## G3 — Product APIs, authorization, and frontend contract handoff (2 December 2026)
+
+- **Changed:** added repository-backed scoped APIs for account inventory/status
+  updates, classes and memberships, labs, submissions, TA source/verdict data,
+  and read-only Human Gate summaries. New routes reuse the G2 session/bearer
+  authentication path, so cookie mutations retain CSRF enforcement.
+- **Decision:** no migration 012 was needed: required state already exists in
+  migrations 001–011. Credential hashes, salts, sessions, seeds and sample
+  fingerprints remain absent from product responses.
+- **Rejected:** public enrollment, client-selected sampling, and password
+  provisioning were not introduced. Account credential creation remains the
+  registration/operator flow rather than a new privileged UI shortcut.
+- **Evidence:** `test/product-api.test.ts` initially failed because the
+  create-lab TA guard rejected `GET /v1/labs` for students (403); the guard was
+  constrained to POST and the test then passed. Restoring the original
+  TA-only compact `GET /labs/{id}` contract fixed three PA3/startup regressions;
+  student workspace detail uses its additive route instead. Final evidence:
+  targeted API/auth/Human Gate tests 30/30; `npm test` 226/226; backend lint,
+  format check, typecheck and diff check passed; frontend lint, format,
+  typecheck, Vitest 22/22 and production build passed.
+- **G3 completion evidence:** HTTP testing now reuses the frozen 115-verdict
+  fixture and verifies exact original/pass/violation/unsure/sample/review counts
+  (115/100/10/5/10/25), 90 non-sampled passes, private seed handling, foreign
+  TA and student denial, and progress after 24 valid reviews without rerolling.
+
 ## Project information
 
 Project: LeeTKOB
@@ -1716,3 +1754,701 @@ Actual billing was not independently verified.
   counter after the student process exits. A normal student exit cannot
   stand in for the reserved OOM status. The cancellation and crash tests
   still wait for the real student process before triggering their checks.
+
+## 1 December 2026 — Quota, queue and checker admission
+
+Thịnh (23120200) used Codex to inspect the released baseline, create red
+admission regressions, harden shared quota accounting and prepare fresh-model CI.
+
+**Changed.** Daily token limits now span labs and survive process restarts.
+The ledger denies nonzero projected charges under the approved free-only policy.
+Submission admission bounds queued, leased and retrying work in its existing
+transaction. The CLI validates deductions, refuses empty input or an unusable
+model-on profile, protects data files and writes results through an atomic rename.
+
+**Rejected.** An initial output-path guard refused all files within a dataset
+directory and failed the published legacy tests. The narrower guard preserves
+ordinary top-level predictions while protecting source and scoring data. The
+guard mutation for the timeout initially used a later deadline against a fake
+that never resolved. That still timed out. A new regression uses a finite, late
+valid result and fails when that deadline is extended in an isolated copy.
+
+**Evidence.** The published 128-file manifest verifies. Model-off official
+predictions have 102 pairs with zero wrongful deductions, 15 caught violations
+and 47 unsure. Four independent exercises add 80 labelled pairs, for 100 own
+pairs total. The new set passes model-off scoring. The offline suite has 197
+passing tests with zero skips. All five isolated guard mutations fail their
+targeted assertion and pass after restoration. No fixture labels or scorer were
+edited to make a result pass.
+
+The hosted real-model job reported a missing approved environment profile.
+This is a configuration failure. It establishes no scored real-model result.
+
+## 2 December 2026 — PA4 Human Gate G1.1 foundation
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Establish the durable database foundation for PA4 Human Gate
+verdict persistence without activating partial sampling or weakening the
+existing publication gate.
+
+**Changed:** Added checksum-tracked migration 006 with durable lab sampling
+lifecycle and membership tables plus review-obligation records. Checker
+completion now creates an obligation atomically with each immutable original
+verdict and legacy review. Existing pass verdicts remain `legacy_all` until
+the future sampling policy is implemented; violation and unsure verdicts are
+classified mandatory.
+
+**Kept:** The worker/checker contract, original `verdicts` evidence and
+reasons, all-review publication readiness, student pre-publication privacy,
+lease fencing, quota accounting and five legacy bearer accounts.
+
+**Rejected:** Activating a 10% sample before final-population freeze semantics
+and tests exist, modifying historical verdicts or reviews during migration,
+or exposing Human Gate internals through student APIs.
+
+**Validation:** A new G1.1 test began red (4 failures due to missing schema),
+then passed 4/4 after implementation. Targeted foundation plus queue tests
+passed 25/25. `npm run lint`, `npm run format:check`, `npm run typecheck` and
+`npm test` exited 0; the complete backend suite passed 201 tests with zero
+failures or skips. Docker/Linux sandbox and paid model runs were not invoked.
+
+## 2 December 2026 — PA4 Human Gate G1.2 sampling
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Changed:** Added migration 007 and a server-side sampler that derives its
+candidate pass verdicts from current counted AC heads with complete checker
+sets. It uses cryptographic entropy in production, rejection sampling for an
+unbiased index, canonical candidate order, and one SQLite transaction to freeze
+the population fingerprint, seed digest, membership, and sample metadata.
+
+**Kept:** No HTTP sampling endpoint, no client seed, no student-visible sample
+data, and the legacy all-review publication gate. Sampling rejects pre-deadline
+or incomplete populations.
+
+**Rejected:** `Math.random()`, per-student rounding, query-order selection, and
+activation of the partial sample as a replacement for the existing review gate.
+
+**Validation:** Human Gate foundation and sampling tests passed 6/6. The full
+offline backend suite passed 203 tests with zero failures or skips; no paid
+model, deployment, or Docker/Linux sandbox run occurred.
+
+## 2 December 2026 — PA4 Human Gate G1.2.1c persistence and atomicity
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Changed:** Added migration 008 with a database trigger that requires each
+sample membership to reference a pass verdict from the same lab and counted
+submission. Added database-backed regressions for restart/replay stability,
+zero-pass samples, duplicate and cross-lab membership rejection, rollback
+after metadata and partial membership failures, and independent SQLite
+connection contention.
+
+**Evidence:** The new cross-lab insertion regression failed against migration
+007 because SQLite accepted that invalid membership. It passes with migration 008. Finalization contention returns the existing retryable unavailable result;
+after release, the winner commits one frozen sample and the other connection
+replays it. Trigger-based fault injection leaves no metadata or membership
+rows after rollback; retry succeeds. The complete offline backend suite passed
+210 tests with zero failures or skips. No live model, deployment, or Docker
+run occurred.
+
+## 2 December 2026 — PA4 Human Gate G1.3 lifecycle
+
+**Changed:** Finalization now atomically turns selected current pass
+obligations into `sampled_pass` and invalidates non-selected legacy pass
+obligations. The TA queue reads only active obligations. Submission admission
+refuses a frozen Human Gate lab, preventing counted-head changes or sample
+rerolls after finalization. Existing Publish remains conservatively all-review
+and fail-closed pending G1.4.
+
+**Validation:** Lifecycle regressions cover sampled/non-selected pass
+obligations, stale-review refusal and frozen-population admission denial.
+Targeted queue, publication and Human Gate checks passed 60/60; the complete
+offline backend suite passed 211 tests with zero failures or skips.
+
+## 2 December 2026 — PA4 Human Gate G1.4a publication fixture compatibility
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Complete the existing migration-009 implementation and restore
+the backend regression suite without adding G1.4b/G1.4c acceptance scenarios.
+
+**Changed:** Registered migration 009, which persists a publication policy:
+historical published labs without Human Gate metadata become
+`legacy_all_review`, while PA4 Human Gate publications retain their policy and
+unpublished/new labs require `human_gate_v1`. Publish now fails closed for
+missing Human Gate metadata under that policy. Reworked affected HTTP and
+workflow fixtures to complete the real submission, checker, sample-finalization
+and active-obligation review lifecycle. The review score finalizes after active
+obligations are decided, so invalidated non-sampled passes do not block it.
+
+**Kept:** Published historical receipts, PA3 bearer/API behavior, premature
+Publish rejection tests, migration 001--008, all Human Gate data privacy, and
+the user-owned `src/checker/hard-rules.ts.orig` file.
+
+**Evidence:** The initial backend run had 18 failures: 16 legacy publication
+fixtures bypassed the new Human Gate lifecycle and two workflow fixtures had no
+frozen sample. A subsequent full run exposed one PA3 completed-review fixture;
+it passed after real finalization was added. A lint run exposed one unused
+helper receipt and was corrected. The final quality gate passed: lint,
+format check, typecheck, `npm test` (211 pass, 0 fail, 0 skipped), and
+`git diff --check`.
+
+## 2 December 2026 — PA4 Human Gate G1.4b frozen readiness acceptance
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Continue from the approved G1.4a baseline with the frozen Human
+Gate acceptance matrix, stopping before the separate G1.4c atomicity and
+concurrency scenarios.
+
+**Changed:** Added a production-repository regression with three independent
+115-verdict populations. Each contains 100 pass, 10 violation and 5 unsure
+verdicts. Finalization selects exactly 10 passes, leaves 90 non-selected pass
+obligations invalidated and unreviewed, and activates exactly 25 obligations.
+Each run holds back one different required type (violation, unsure, then
+sampled pass), observes failed-closed Publish, completes that real TA decision,
+and then publishes all 115 counted submissions.
+
+**Kept:** The policy, sample identity, original verdicts, configured deduction
+source, PA3 HTTP contract coverage, and G1.4a compatibility fixtures. No
+production code, migration or Human Gate enforcement was weakened. G1.4c fault
+injection and new concurrency coverage were deliberately not started.
+
+**Evidence:** The new acceptance test passed directly. Focused Human Gate,
+Publish, PA3 integration and queue suites passed 66/66. The final quality gate
+passed lint, format check, typecheck, `npm test` (212 pass, 0 fail, 0 skipped)
+and `git diff --check`. No real-model, deployment or frontend work ran because
+this backend-only checkpoint did not change frontend contracts.
+
+## 2 December 2026 — PA4 Human Gate G1.4c frozen publication atomicity
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Verify frozen Human Gate publication fault handling,
+idempotency and the applicable existing independent-connection concurrency
+coverage without weakening readiness or changing architecture.
+
+**Changed:** Extended the real HTTP Publish contract fixture, which now uses a
+frozen Human Gate sample, to fingerprint sample metadata and membership before
+controlled failures. Audit insertion failure (after receipt and mark writes)
+and new `published_marks` insertion failure (before audit) both roll back the
+publication artifacts. Each test verifies the frozen sample is byte-stable,
+then removes only its test trigger and confirms one successful receipt, one
+audit event and a byte-identical replay.
+
+**Kept:** Existing independent SQLite lock/contention tests, the 24-request
+publication convergence test, post-publication review refusal, all frozen
+review-set checks, and the fail-closed policy. No production code, migrations,
+or review readiness conditions changed.
+
+**Evidence:** The Publish contract passed 26/26, including both injected
+publication-stage failures. Focused Human Gate, PA3 integration, Publish and
+queue coverage passed 67/67. The complete backend quality gate passed lint,
+format check, typecheck, `npm test` (213 pass, 0 fail, 0 skipped) and
+`git diff --check`. No frontend or real-model run was applicable.
+
+## 2 December 2026 — PA4 Human Gate G1.5 and G1.6 published results
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Changed:** Added checksum-tracked migration 010 and the additive
+`GET /v1/submissions/{submissionId}/result` contract. The Publish transaction
+now snapshots each current counted submission's final judge status, prepared
+mark, configured deduction amounts for confirmed human violations, and
+publication time. The student endpoint reads only this immutable snapshot.
+It requires the owning student; it returns no pre-publication record and never
+serializes AI verdicts, evidence, unsure reasons, review state, provisional
+marks/deductions, or Human Gate sampling metadata. The compatible API contract
+is documented in `docs/contract/published-results.md`.
+
+**Kept:** Existing PA2/PA3 receipts and marks, historical published labs,
+Migration 009 policy behavior, demo bearer accounts, frozen review obligations,
+and fail-closed publication checks. No model/checker output can write a mark:
+published deductions come from the persisted constraint snapshot and an
+authorized human `violation` decision only.
+
+**Changed after evidence:** The first new targeted run failed four tests with
+SQLite `near "constraint": syntax error` while inserting the publication
+snapshot. `constraint` was a reserved SQL token used as an alias. It was
+renamed to `constraint_item`; the direct targeted rerun passed 4/4, including
+the existing 115-verdict G1.4b regression.
+
+**Rejected:** Returning live review/checker rows from the result endpoint,
+granting TA/admin result reads, deriving deductions from checker/model text,
+or adding a client-controlled result/sampling parameter. There is no frontend
+consumer change because the endpoint is additive and no existing UI consumes
+this result resource.
+
+**Evidence:** `published-results.test.ts` proves pre-publication 404 privacy,
+own-result HTTP access, same- and cross-class student 404, TA/admin 403, unauthenticated 401,
+GET-only routing, configured-deduction snapshot integrity, byte-stable Publish
+replay, rejected late review mutation, and database-reopen persistence.
+`human-gate-review-publication.test.ts` uses independent SQLite connections to
+hold a write transaction while Publish receives retryable 503 with no receipt,
+then proves stale review versions conflict and Publish stays blocked until all
+real active obligations are completed. Existing tests map the remaining R4
+requirements: `human-gate-foundation.test.ts` covers immutable verdicts,
+sampling sizes/seeds/restart/isolation/deadline/processing and stale heads;
+`human-gate-publish-readiness.test.ts` proves 100 pass + 10 violation + 5
+unsure yields 10 sampled passes and exactly 25 required reviews, leaving 90
+non-sampled passes unreviewed; `publish.contract.test.ts` covers authorized
+HTTP Publish, 24-request convergence, rollback and idempotency; and
+`queue.persistence.test.ts` covers checker/mark boundaries and PA3 durability.
+
+**Validation:** Focused Human Gate/Publish/result tests passed 46/46. The full
+backend suite passed 218 tests with zero failures, skips, or todos.
+`npm run lint`, `npm run format:check`, `npm run typecheck`, and
+`git diff --check` passed. The frontend additive-contract regression passed
+lint, format, typecheck, 22 tests, and `npm run build`. No real-model,
+deployment, or Docker/Linux sandbox run occurred.
+
+## 2 December 2026 — PA4 G2 persistent authentication and sessions
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Changed:** Added migration 011 for credential metadata, opaque session and
+CSRF-token hashes, safe authentication audit records and bounded login
+throttles. The new HTTP routes are login, current account, logout, password
+change and feature-controlled student registration. Account passwords use
+scrypt with a random 16-byte salt, fixed bounded parameters and no plaintext
+storage. Sessions persist in SQLite and are idle/absolute-expiring, revoked on
+logout, disablement, password change and role change, and rotated after a
+password change. Existing Bearer authentication remains supported unchanged.
+
+**Security policy:** Cookies are `HttpOnly`, `SameSite=Strict`, path-rooted and
+are `Secure` under production startup. Login and registration require a
+trusted same-origin request. Cookie-authenticated state changes require both a
+same-origin `Origin` and a session-bound CSRF header. A simultaneous Bearer
+credential is accepted only if it resolves to the same identity. Registration
+is disabled by default, creates only a Student with no enrollment, and ignores
+client role fields. Demo Bearer identities remain separate from persistent
+account/operator data.
+
+**Changed after evidence:** The first new authentication run failed four tests
+because `account_credentials` had thirteen placeholders for twelve columns.
+After correcting that INSERT, duplicate registration still exposed a SQLite
+constraint as 500 and cookie/Bearer conflict was not enforced on `/auth/me`.
+The constraint is now mapped to validation and every session-auth route rejects
+conflicting credentials. The final targeted suite passed 7/7.
+
+**Rejected:** Plaintext or reversible passwords, raw session/CSRF token
+storage, self-registered TA/Admin roles, credential data in audit payloads,
+CSRF exemptions for legacy mutation routes, and a second identity database or
+external session service.
+
+**Evidence:** `auth-session.test.ts` exercises controlled registration,
+salted hashes, generic rejected login, cookie flags, restart persistence,
+idle/absolute expiry, logout, disablement, password rotation/revocation,
+same-origin and cross-session CSRF denial, cookie submission protection,
+Bearer compatibility, credential conflicts, throttle behavior and role-change
+revocation. Targeted authentication, authorization, Human Gate, queue and
+published-result regressions passed 52/52. The final backend suite passed 225
+tests with zero failures, skips or todos; lint, format check, typecheck and
+diff check passed. Frontend lint, format, typecheck, 22 tests and production
+build passed. No real-model, deployment or Docker/Linux sandbox run occurred.
+
+## 2 December 2026 — PA4 G4 P0 real workspace continuation slice
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Changed:** Extended the existing cookie-session client without changing the
+legacy bearer mode. A successful cookie login records only a non-secret
+session-mode marker in `sessionStorage`. On a subsequent reload, that marker
+causes the application to recover `/v1/auth/me`, obtain a replacement CSRF
+secret through the same-origin authenticated `POST /v1/auth/csrf`, and route
+according to the server-confirmed role. Legacy console initialization has no
+marker and therefore makes no hidden recovery request. Logout, a rejected
+recovery, and an HTTP 401 remove the marker and abort cached client work.
+
+**Changed:** Added the narrowly-scoped authenticated CSRF-refresh route. It
+requires the persistent cookie session and same-origin request, rotates the
+stored CSRF hash, and returns a newly generated secret. It does not loosen
+CSRF requirements for any existing mutation route.
+
+**Changed:** The TA overview and create-lab screen now use actual scoped
+`GET /v1/classes` and `GET /v1/labs` responses, eliminating normal-workflow
+manual resource ID entry. Student work now loads the enrolled lab list and
+the authorized workspace statement/constraints through the production API;
+it continues to submit only user-entered C++ with an idempotency key and does
+not display checker verdicts, review evidence, or unpublished deductions.
+
+**Kept:** Existing bearer compatibility, fail-closed Human Gate endpoints,
+CSRF header handling, in-memory sensitive session state cleanup, and the
+untracked `src/checker/hard-rules.ts.orig` file. This is a P0 partial slice:
+the existing review/publish and submission-status pages remain available, but
+Admin management, persisted per-user drafts, and a full browser-backed E2E
+fixture were not implemented in this slice.
+
+**Evidence:** Frontend lint, Prettier check, TypeScript, Vitest (22/22), and
+production build passed. Backend lint, TypeScript, and full `npm test` passed
+after the CSRF route change; backend formatting was rerun after its final
+format-only patch. No browser E2E or screenshots were available in this run.
+
+## 2 December 2026 — PA4 G4 continuation: Human Gate publish summary and student drafts
+
+**Changed:** The TA Publish screen now requests the authoritative Human Gate
+summary for the selected lab. It shows original verdict, category, sampled and
+non-sampled counts plus required/completed/pending reviews, and displays server
+blocking reasons. The normal Publish control is disabled whenever the server
+reports `publicationReady: false`; the server remains authoritative on submit.
+
+**Changed:** Student C++ drafts are persisted only under a namespaced
+`user-id + lab-id` browser key and restored only for that same authenticated
+identity/lab. A successful submission clears that key. No checker verdict,
+human review, evidence, provisional deduction, or published mark is written
+into the draft store.
+
+**Evidence:** Frontend lint, formatting, typecheck, Vitest (22/22), production
+build and `git diff --check` passed. This remains partial G4 work: the Admin
+management UI, authoritative submission-history/result UI, focused recovery
+tests, browser E2E and screenshots remain outstanding.
+
+## 2 December 2026 — PA4 G4a student results and admin workspace
+
+**Changed:** Student submissions now list each enrolled lab's scoped, bounded
+server history and select a server-returned submission without requiring a
+manual UUID. The published-result request is separate: it renders a result
+only when `GET /v1/submissions/{id}/result` succeeds; its normal 404 path is
+shown as pending publication and never derives marks/deductions from judge or
+checker data.
+
+**Changed:** Replaced the Admin placeholder with real `/accounts`, `/classes`
+and membership API calls. It supports permitted role/status updates, class
+create/rename, member listing, TA assignment and student enrollment/removal.
+The UI does not offer credential provisioning and disables actions for demo
+accounts; server authorization remains authoritative.
+
+**Evidence:** Frontend lint, Prettier, TypeScript, existing Vitest 22/22,
+production build and diff check passed. Focused new UI tests were not added in
+this execution, so this checkpoint remains partial despite the verified UI
+implementation.
+
+## 2 December 2026 — PA4 G4a frontend contract regressions
+
+**Changed:** Added three focused client-contract regressions for the G4a
+screens. They verify bounded scoped submission history and separately fetched
+official results, the exact role/status/class/membership mutation routes
+including URL encoding, and distinct forbidden versus network errors.
+
+**Kept:** The tests use mocks only at the `fetch` boundary and do not import
+fixtures into production code. They do not expose checker evidence,
+provisional deductions, credentials, or sample metadata.
+
+**Evidence:** Vitest passed 25/25 (the pre-existing 22 plus three new tests).
+Frontend lint, Prettier check, TypeScript, production build and diff check
+passed. Browser E2E and backend work were outside this test-only checkpoint.
+
+## 2 December 2026 — PA4 G4b TA submission list slice
+
+**Changed:** The TA review workspace now loads the bounded authoritative
+submission list for the selected lab in addition to the active Human Gate
+review queue. Its summary exposes the current submission count while the
+existing review screen continues to use production source/evidence, versioned
+review decisions, stale-conflict refresh and server-authoritative Publish
+readiness.
+
+**Evidence:** Frontend lint, Prettier, TypeScript, Vitest 25/25, production
+build and diff check passed. Account Settings/password change/controlled
+registration screens remain unimplemented, so G4b is partial.
+
+## 2 December 2026 — PA4 G4b account settings slice
+
+**Changed:** Added a cookie-session Account Settings route showing only the
+server-confirmed username and role. Password changes send the current and new
+password to the G2 endpoint with the session CSRF token. On success the
+returned CSRF secret replaces the current client session secret; no password,
+hash or opaque session token is persisted or rendered. Legacy bearer remains
+read-only in this screen.
+
+**Evidence:** Frontend lint, Prettier, TypeScript, Vitest 25/25, production
+build and diff check passed. Controlled registration UI is still pending, so
+G4b remains partial.
+
+## 2 December 2026 — PA4 G4b controlled Student registration
+
+**Changed:** Added a registration mode to the existing cookie login screen.
+It accepts only username, display name, password and confirmation; it exposes
+no role, enrollment or execution options. The server remains responsible for
+the disabled-by-default feature flag, duplicate handling and Student-only
+account creation. Successful registration returns the user to login and all
+password fields are cleared.
+
+**Evidence:** Added a UI regression for disabled registration and exact
+Student-only payload. Frontend Vitest passed 26/26; lint, Prettier, TypeScript,
+production build and diff check passed.
+
+## 2 December 2026 — Hosted Eval quota pacing
+
+Thịnh used Codex to inspect the scored hosted attempt at `6818dd6`.
+The artifact showed two completed Groq calls and 47 local quota denials before
+dispatch. The runner slept only after a provider call and continued immediately
+after a local denial, so later submissions reached the same full window.
+
+**Changed.** The rate limiter now reports the next eligible minute-window slot
+when the daily limits and request size permit it. The serial Eval runner waits
+for that slot within its existing job time budget and retries the same submission.
+It records the final prediction once. A fake-provider regression checks the
+window boundary, counts dispatches and verifies the lab call budget.
+
+**Rejected.** Increasing account quotas, retrying HTTP rate limits or uncertain
+dispatches, and changing evaluation labels or thresholds. The retry path uses
+only a local pre-dispatch minute-window signal. Daily exhaustion and oversized
+requests remain visible failures.
+
+## 2 December 2026 — Cleanup evidence and Eval time budget
+
+Thịnh used Codex to review the hosted run at `79df17b`. All 39 official
+semantic requests dispatched. One compliant cleanup constraint was flagged
+with an owning container declaration as its sole evidence. Two additional
+cases hit the runner's 25-minute retry cutoff before their minute windows opened.
+
+**Changed.** Semantic guidance treats cleanup separately from manual allocation
+and accounts for destruction at scope exit. When a cleanup rule accepts
+destructors, an owning value-container declaration alone is insufficient evidence
+for a violation. A fake-provider test reproduced the false deduction before the
+guard. Separate tests verify the same declaration can still support a manual
+allocation violation and a raw allocation remains admissible leak evidence.
+
+The runner now allows 26 minutes 30 seconds for prediction generation in the
+existing 28-minute CI job. Inter-call spacing derives from the approved RPM
+and the rolling limiter still checks all configured quotas. No dataset, labels,
+evaluator thresholds or account caps were changed.
+
+The hosted cleanup verification at `44d3a17` passed the official dataset
+with 0 wrongful deductions, 37/37 violations caught, 4/102 unsure, and no
+missing pairs. The [same CI run](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46709027008)
+failed its combined score because seven own-case requests reached the runner
+deadline before local quota reopened. The scorer and all 202 prediction rows
+were retained. The CI job now allows 40 minutes for the four datasets, with a
+38-minute prediction deadline. The grading CLI and published account limits
+retain their existing time and quota settings. The longer run awaits sufficient
+approved daily quota before dispatch.
+
+## 2 December 2026 — Direct macro-call recognition
+
+Thịnh used Codex to inspect the failed own-case prediction and reproduced the
+miss offline before the implementation change. A directly qualified object
+macro now counts when used as a call under a known active definition. Evidence
+points at the invocation line. Conditional definitions, removed macros and
+qualified macro tokens do not independently prove that violation.
+
+The independent regression went red before the change and passes afterward.
+Existing routing tests now expect that proved call to be a hard-rule violation.
+Malformed rules still abstain and neither route invokes the semantic model.
+The official 128-file integrity check passed. The unchanged own case is now
+caught at line 13 by the original evaluator.
+
+## 2 December 2026 — Ownership evidence from an alias
+
+[Hosted Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46815909181) produced all 202 prediction rows. The official set caught 37/37 violations with 6 unsure and one wrongful cleanup deduction. All 33 violations in the own sets were caught with zero wrongful deductions. The run recorded 49 provider request IDs and 75,193 input, output and reasoning tokens in the approved free profile.
+
+- Changed: independently reproduced the faulty verdict with a fake model. The new guard abstains when the sole cleanup evidence is a recognized standard owning alias declaration and ordinary mutations of that value, and the source has no visible manual storage operations. Two new regressions failed before the guard and pass after it. A custom alias or a raw allocation remains outside this new rule.
+- Rejected: changing the labelled examples or crediting the archived replay as a green hosted job. Replaying the guard on the saved official outputs changed one violation to unsure. The unchanged scorer reported 0 wrongful, 37/37 caught, 7 unsure and 0 missing. This used no new provider calls. A fresh run still needs available quota.
+
+## 2 December 2026 — Marking checker quota deadlines
+
+- Changed: shared the quota-window retry between the hosted scorer and the Docker checker. The marking image enables it for model-on runs and caps model work at 28 minutes. Local minute-window denials wait before one admission retry, subject to a second attempt for clock drift. A fake transport verified the wait, a daily cap, an upstream throttle, the deadline and complete hard-rule and unsure rows.
+- Rejected: replaying a request already dispatched, raising provider caps, or using a real key for regression tests. The local tests use a simulated clock and no network.
+
+- Changed: quota windows and retry cooldowns now use elapsed monotonic time. In a Docker HTTPS rehearsal, the wall clock drifted during the first minute wait. The new fake-clock cases exercise forward and backward wall-clock changes while preserving the minute cap. Audit timestamps and durable ledger timestamps remain wall-clock values.
+
+## 2 December 2026 — Defensive admission verification
+
+Thịnh used Codex to expand CLI and sandbox coverage with disposable fixtures and
+synthetic transport. The new CLI tests found six failing cases before the fix:
+empty rules, bad UTF-8 in two input roles, a redirected solution directory,
+blank constraint fields, and an oversized source. Input reading now checks
+canonical containment, regular files, UTF-8 and size. Both published and
+single-problem layouts are retained.
+
+The sandbox admission tests exposed acceptance of a blank submission identifier
+and acceptance by coercion of array-valued image digests and run IDs. The
+validator now rejects those shapes. Fake engine attestation exercises incorrect
+network, user, privilege, resource, mount and environment settings before
+execution and verifies cleanup without launching student code.
+
+The offline CLI provider suite covers failed transport, schema, original
+evidence, logs, privacy and provider quotas using a subprocess fake. Provider
+credentials or requests from the environment are excluded from this test
+profile. These are unit and contract checks. Real Docker acceptance and live
+model scoring are recorded separately.
+
+## PA4 validation diagnostics and offline coverage
+
+- Changed: CLI input errors now identify the invalid argument or constraint row without printing untrusted values. Three focused tests failed before the fix and passed after it. Added independent CLI checks for missing options and inputs, non-array constraints, deduction bounds, output preservation and evidence at the first line.
+- Rejected: echoing parser errors or malformed IDs to stderr. Those values can contain private data, and the input category or row index is enough to locate the mistake.
+
+## PA4 build and test dependency audit
+
+- Changed: updated the locked ESLint dependencies cross-spawn and minimatch and moved the frontend test runner to Vitest 4.1.12. Fresh npm audits returned zero findings for both workspaces. The project runtime is Node 24.11.0. It passed the frontend typecheck, lint, formatting, 22 tests and production build.
+- Rejected: removing browser storage assertions to accommodate a different Node version. The assertions pass with jsdom on the pinned runtime.
+
+## PA4 network-restricted marking image
+
+- Changed: the checker image enables Node's proxy environment support. A local fake CONNECT proxy inside a network-disabled container saw no requests under the old startup configuration. With proxy handling enabled, it saw only api.groq.com:443 and the checker returned a complete unsure prediction when the fake proxy refused the tunnel.
+- Rejected: turning off TLS verification or treating a local proxy check as a held-out score. Real marking still needs the approved provider profile and a timed run through the actual marking network.
+
+## PA4 checker coverage and process recovery verification
+
+- Changed: expanded the offline checker suite to 100 cases across the three CLI files. New cases cover malformed provider envelopes, missing credentials and unsafe profile settings, evidence across multiple source lines, private data, larger complete output, safe paths and the original scorer on independently generated input.
+- Changed: gave healthy test worker subprocesses a realistic lease while retaining the short lease on the killed process. The all-suite run had once observed two attempts and no persisted verdict set under a 500 ms recovery lease. Three fresh focused runs passed afterwards. Production lease settings and the persistence assertions are unchanged.
+- Rejected: raising live provider limits or reusing stored predictions to make verification pass.
+
+## PA4 integration pilot
+
+Changed: connected durable sample finalization to an owning-TA POST action and
+the Publish UI, keeping GET read-only. Updated the public runner to compare
+all current verdicts with mandatory reviews and the server sample, then verify
+published student results. Fixed budget visibility to count unresolved bounds
+and avoid declaring a free-only zero-cost policy exhausted before any usage.
+Rejected: changing expected sampling identities or consuming real-model quota
+for the integration pilot.
+
+## 2026-12-02 — PA4 checker and verification tooling (Công, Codex)
+
+Changed: conservative handling of indirect banned callable invocation; ownership-loss
+evidence guards for scoped standard owners; generic semantic prompt guidance.
+Tests preceded the two implementation fixes (6a4a576, 672a683 → d17eac0).
+CLI interruption now writes complete safe predictions through the shared checker.
+Added frozen provenance and a single-process three-run evaluation/comparison tool,
+child-only guard mutations, route/role authorization cases, frontend session contracts,
+and trusted operator TPD validation that preserves uncertain reservations.
+
+Kept: hard-rule precedence, exact original-source evidence, schema and 30-second
+provider deadline, zero monetary cap, immutable data/scorer, TA-only deductions,
+production provider order and all existing reservation/settlement rows.
+Rejected: auto-passing all RAII, accepting invented evidence, resetting quota counters,
+claiming static registrations are distinct coverage, and using historical PA3 quality
+as proof for changed PA4 checker behavior.
+
+Actual pilots: callable aliases 3/3; new ownership cases 5/5; interruption 1/1;
+comparison 7/7; operator policy 2/2; selected API cases 3/3; frontend session subset
+4/4. Evidence mutation: baseline pass, mutant assertion failure, restored pass.
+A broad discovery command accidentally executed 463 tests without Docker setup:
+432 passed, 31 failed. This is retained as an execution mistake, not Sandbox evidence.
+The subsequent required root regression executed 573 tests: 572 passed and one
+failed because blank optional TPD entries disabled a synthetic profile. The template
+now documents optional TPD as comments; the unchanged failing assertion passed on
+focused retest. Final hosted results must be checked separately.
+
+Exactly one synthetic real Groq request returned HTTP 200, pass and valid evidence:
+693 input / 89 visible output / 58 reasoning tokens, 1242 ms, request and response IDs
+retained in runs/pa4-pilot. Free estimate USD 0; actual billing unavailable. No real
+student data, API key or private instructions appear in that artifact. No full evaluation
+was repeated. Read-only production verification still reported backend 5c0fba1;
+this candidate was not deployed. Full quality, repeated runs, marking rehearsal,
+production TPD approval, coverage certification and assigned red-team work remain pending.
+
+Hosted candidate f6670b7 passed backend tests, lint, root format and typecheck;
+frontend stopped at its separate formatter. Applied that frontend formatter without
+changing assertions. Final CI on the successor remains to be observed.
+
+Sonar review identified a complex ownership regex, serial-await clarity, CLI-controlled
+output paths in manual tooling and inventory helper complexity. Replaced the new regex
+with staged parsing, kept checker dispatch serial through a promise chain, fixed manual
+artifact destinations and split inventory counting. Ownership subset 5/5 and interruption
+1/1 passed again. No guard, timeout, model profile or assertion was relaxed.
+Hosted 491f95c executed backend 573/573 and frontend 40/40 successfully; final successor
+must retain its own hosted results. These totals are executions, not distinct coverage.
+
+The duplication gate identified repeated catalog table structure. Moved the same 90
+unchanged inputs/expectations into a JSON fixture; assertions and behavior remain
+unchanged. Four representative catalog cases passed after extraction. This is data
+separation, not removal or weakening of security tests.
+
+## 2026-12-02 — PA4 finalization pilot and evaluation preparation (Công, Codex)
+
+Changed: added an exact risk-based selection manifest and reproducible pilot runner;
+no assertions weakened. Initial selection executed 208/208 PASS on 7f07e6c (170
+backend, 28 isolated Sandbox including M1–M9 and controls, 10 frontend), no leftovers.
+Added one comparator regression to allow the official portion of a full CI evaluation
+to count as one repeat while still requiring identical checker SHA, model config and
+official input digest. Auxiliary datasets are explicitly separate; no predictions are
+combined. Comparator 8/8 PASS. Final selected manifest is now 209 scenarios.
+
+Kept: production fallback order, original scorer/data, all budget and exact evidence
+guards. Rejected: counting filtered frontend tests as selected skips, spending quota
+on duplicate full own-case evaluations just to compute official variability, and
+claiming published quota tables prove private remaining account usage. Owner reports
+free Groq 1000 RPD/200000 TPD; published free limits and prior actual headers agree.
+The manual profile uses smaller 20 RPM/200 RPD application caps and shared serial
+execution. Remaining usage is still subject to actual provider response enforcement.
+External marking profile prepared outside repository with existing authorized key;
+no new dedicated credential has been provisioned and no key value is logged.
+
+Evaluation provenance fix: the real-model job checks out the reviewed PR head SHA
+explicitly rather than GitHub's synthetic merge SHA. This makes CI run 1 and local
+repeats comparable at the identical checker commit. Fork source remains rejected
+before access to the protected environment. Main protection is unchanged.
+
+## 2026-12-02 — production cutover and provisional delivery (Công, Codex)
+
+Owner override changed priority to deployment, documentation and the two submission
+files; all further comprehensive evaluation/acceptance was delegated to Thinh.
+No additional inference or public E2E was initiated after that override.
+
+Actual completed Eval CI 46876446174 at frozen checker 5b90cb6: 102 official pairs,
+0 wrongful, 100% recall, 1.96% unsure; all three own sets (100 pairs) passed their
+original scorer. It used 49 dispatched calls and 78578 measured tokens including
+reasoning exactly once. Reference Developer prices were corrected from stale .15/.60
+to the provider's current .33/.71 per million; free estimate remains USD 0 and actual
+billing is unavailable. No labels, scorer or official files were changed.
+
+The local repeated-run attempt stopped at 94 pairs after a connection-classified
+failure (10.623 seconds). Preserve all 35 attempts, the partial score and the 8494-token
+uncertain bound. Its root cause is undetermined; the old metadata observer could also
+misclassify a non-JSON body. Added a response-preserving observer helper with 4/4 fake
+regressions before the override; no real retry was made. Fixed post-processing for
+proven hard-only datasets without call logs (10/10 regressions) and restricted the
+manual Eval driver's output destination (1/1 regression). These are not checker
+semantics changes. Rejected fabricating a completed third run, treating review-required
+as a quality-red merge block, or discarding uncertain usage to continue.
+
+The owner confirmed fixed CI and local Groq keys belong to two independent accounts.
+Recorded scope interpretation separately, preserving the original combined ledger and
+all cache-backed settlements/uncertain charges. No credential was rotated or reset.
+
+Deployed the already built 5b90cb6 backend/Worker/frontend to the existing Azure host.
+Fresh private backup: /var/backups/leetkob/pa4-cutover-20261202T131704Z. Migrated through
+011, preserved original users/submissions/reviews and all 16 quota reservations, retained
+legacy bearer accounts, and provisioned five private synthetic login credentials without
+changing user identities. HTTPS UI 200, unauthenticated API 401, version SHA and process
+working directories match; API/Worker/Caddy active with zero restart failures. Groq is
+ready with MODEL_OFF=0, free-only USD 0; Gemini/NVIDIA keep original keys/order but remain
+ineligible because limits are unverified. Their approved internal 1000-token/day bounds
+are not presented as provider quotas. No cloud resources were added or resized.
+
+Initially prepared PA4's six-row provisional 70-point assessment, subsequently replaced
+by the owner-proposed 99-point allocation below. Held-out performance is explicitly a dev-
+based estimate, red team is unassigned, repeated evaluation and full public QA remain
+pending. The existing PA3 assessment is archived, not rewritten in submitted tags.
+The provisional ZIP includes reachable Git history and excludes environment/key files,
+private data/backups, caches and external instruction materials. The real authorized
+Groq marking profile is delivered separately, never printed or committed.
+
+Owner-requested assessment change: the team lead requested a 99-point total. Recorded
+99 as an explicitly owner-proposed claim, with the unverified bands and missing red-team
+report prominently disclosed. Rejected inventing a report, a third evaluation or evidence
+that supports unearned points. Actual metrics and readiness statuses remain unchanged.
+
+## 2026-12-02 — submission documentation and packaging (Công, Codex)
+
+Changed: reviewed outstanding observer/tooling fixes, tests and safe evidence;
+consolidated the rubric report, deployment record, red-team status and marking/QA
+handoff. Kept 99 as the planning target; the submission claims 71 (16+19+16+15+0+5)
+based on the official bands and existing evidence. Corrected stale preparation-only
+text after the actual production cutover. No comprehensive tests, evaluation or public
+E2E were restarted for packaging. Existing failed attempts and uncertain accounting
+remain recorded. No source runtime changes or unnecessary redeployment were made.
+
+Rejected: claiming red-team points without an assigned target/report, treating a
+partial repeat as complete, claiming a private held-out result, or bypassing main's
+required checks/code-owner approval. The newly observed publication-writer branch
+130d226 is handed off for review rather than silently integrated without testing.
+Marking credentials remain a separate private attachment, never in Git or the ZIP.
+
+Preserved raw finalization capture bytes through Git/formatter attributes; TAP diff
+whitespace and synthetic input snapshots are retained rather than reformatted.
+Source/test formatting and lint requirements remain unchanged.

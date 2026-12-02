@@ -1,0 +1,58 @@
+{
+  "sha": "6c8ebf606e6f63b194aa15efc1f930044c7674c0",
+  "part": "sandbox",
+  "expected": 28,
+  "results": [
+    {
+      "category": "SAN",
+      "file": "test/sandbox/sandbox.contract.test.ts",
+      "expected": 13,
+      "reason": "Complete focused component suite; no duplicated registration",
+      "sha": "6c8ebf606e6f63b194aa15efc1f930044c7674c0",
+      "exitCode": 0,
+      "tests": 13,
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "blocked": 0,
+      "accepted": true,
+      "log": "sandbox-0.txt"
+    },
+    {
+      "category": "SAN",
+      "file": "test/sandbox/runner.integration.test.ts",
+      "expected": 12,
+      "reason": "Complete focused component suite; no duplicated registration",
+      "sha": "6c8ebf606e6f63b194aa15efc1f930044c7674c0",
+      "exitCode": 0,
+      "tests": 12,
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "blocked": 0,
+      "accepted": true,
+      "log": "sandbox-1.txt"
+    },
+    {
+      "category": "SAN",
+      "file": "test/sandbox/attestation-boundaries.test.ts",
+      "names": [
+        "runner preserves a pre-existing run-id owner instead of reclaiming it",
+        "runner rejects a non-Linux daemon without inspecting or starting its image",
+        "runner refuses an incompatible judge image protocol before container creation"
+      ],
+      "expected": 3,
+      "reason": "Positive/negative risk coverage; exact assertions retained",
+      "sha": "6c8ebf606e6f63b194aa15efc1f930044c7674c0",
+      "exitCode": 0,
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0,
+      "blocked": 0,
+      "accepted": true,
+      "log": "sandbox-2.txt"
+    }
+  ],
+  "accepted": true
+}

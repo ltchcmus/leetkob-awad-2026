@@ -146,6 +146,17 @@ test("one deadline covers primary and fallback", async () => {
   assert.equal(a.calls[0]?.signal, b.calls[0]?.signal);
   assert.equal(b.calls[0]?.signal.aborted, true);
 });
+test("a late valid response cannot outrun the model deadline", async () => {
+  const { router } = run(
+    async () => {
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      return ok;
+    },
+    ok,
+    { ...opts, timeoutMs: 20 },
+  );
+  assert.equal((await router.evaluate(input))[0]?.reason, "timeout");
+});
 test("caller cancellation aborts an in-flight request", async () => {
   const { router, a, b } = run(() => new Promise(() => {}));
   const ctrl = new AbortController();

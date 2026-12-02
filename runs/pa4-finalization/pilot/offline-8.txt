@@ -1,0 +1,184 @@
+TAP version 13
+# Subtest: invalid JSON fails closed with no fallback
+ok 1 - invalid JSON fails closed with no fallback
+  ---
+  duration_ms: 19.9226
+  type: 'test'
+  ...
+# Subtest: prose fails closed with no fallback
+ok 2 - prose fails closed with no fallback
+  ---
+  duration_ms: 1.3944
+  type: 'test'
+  ...
+# Subtest: code fence fails closed with no fallback
+ok 3 - code fence fails closed with no fallback
+  ---
+  duration_ms: 0.4998
+  type: 'test'
+  ...
+# Subtest: missing ID fails closed with no fallback
+ok 4 - missing ID fails closed with no fallback
+  ---
+  duration_ms: 0.5921
+  type: 'test'
+  ...
+# Subtest: duplicate ID fails closed with no fallback
+ok 5 - duplicate ID fails closed with no fallback
+  ---
+  duration_ms: 0.9319
+  type: 'test'
+  ...
+# Subtest: unknown ID fails closed with no fallback
+ok 6 - unknown ID fails closed with no fallback
+  ---
+  duration_ms: 0.9275
+  type: 'test'
+  ...
+# Subtest: invalid verdict fails closed with no fallback
+ok 7 - invalid verdict fails closed with no fallback
+  ---
+  duration_ms: 0.4194
+  type: 'test'
+  ...
+# Subtest: out-of-range line fails closed with no fallback
+ok 8 - out-of-range line fails closed with no fallback
+  ---
+  duration_ms: 0.3915
+  type: 'test'
+  ...
+# Subtest: wrong evidence text fails closed with no fallback
+ok 9 - wrong evidence text fails closed with no fallback
+  ---
+  duration_ms: 0.6192
+  type: 'test'
+  ...
+# Subtest: attempted deduction fails closed with no fallback
+ok 10 - attempted deduction fails closed with no fallback
+  ---
+  duration_ms: 0.5032
+  type: 'test'
+  ...
+# Subtest: rate_limit permits one fallback within quota
+ok 11 - rate_limit permits one fallback within quota
+  ---
+  duration_ms: 0.3774
+  type: 'test'
+  ...
+# Subtest: unavailable permits one fallback within quota
+ok 12 - unavailable permits one fallback within quota
+  ---
+  duration_ms: 0.2124
+  type: 'test'
+  ...
+# Subtest: connection permits one fallback within quota
+ok 13 - connection permits one fallback within quota
+  ---
+  duration_ms: 0.2315
+  type: 'test'
+  ...
+# Subtest: both providers unavailable stops after two attempts
+ok 14 - both providers unavailable stops after two attempts
+  ---
+  duration_ms: 0.1871
+  type: 'test'
+  ...
+# Subtest: safety refusal never routes to fallback
+ok 15 - safety refusal never routes to fallback
+  ---
+  duration_ms: 0.3004
+  type: 'test'
+  ...
+# Subtest: outage Retry-After keeps the primary out of the next evaluation
+ok 16 - outage Retry-After keeps the primary out of the next evaluation
+  ---
+  duration_ms: 1.6597
+  type: 'test'
+  ...
+# Subtest: timeout aborts provider and never triggers fallback
+ok 17 - timeout aborts provider and never triggers fallback
+  ---
+  duration_ms: 22.8382
+  type: 'test'
+  ...
+# Subtest: one deadline covers primary and fallback
+ok 18 - one deadline covers primary and fallback
+  ---
+  duration_ms: 90.8283
+  type: 'test'
+  ...
+# Subtest: a late valid response cannot outrun the model deadline
+ok 19 - a late valid response cannot outrun the model deadline
+  ---
+  duration_ms: 30.6148
+  type: 'test'
+  ...
+# Subtest: caller cancellation aborts an in-flight request
+ok 20 - caller cancellation aborts an in-flight request
+  ---
+  duration_ms: 1.3293
+  type: 'test'
+  ...
+# Subtest: budget, quota and MODEL_OFF deny dispatch
+ok 21 - budget, quota and MODEL_OFF deny dispatch
+  ---
+  duration_ms: 3.45
+  type: 'test'
+  ...
+# Subtest: unverified config and paid toggle provide no dispatch
+ok 22 - unverified config and paid toggle provide no dispatch
+  ---
+  duration_ms: 0.3675
+  type: 'test'
+  ...
+# Subtest: hard-rule pass and hard-rule unsure are final
+ok 23 - hard-rule pass and hard-rule unsure are final
+  ---
+  duration_ms: 0.4991
+  type: 'test'
+  ...
+# Subtest: prompt excludes identity, comments, deduction and internal lab IDs; logs allowlist metadata
+ok 24 - prompt excludes identity, comments, deduction and internal lab IDs; logs allowlist metadata
+  ---
+  duration_ms: 1.0427
+  type: 'test'
+  ...
+# Subtest: known credentials embedded in model input block dispatch
+ok 25 - known credentials embedded in model input block dispatch
+  ---
+  duration_ms: 0.3463
+  type: 'test'
+  ...
+# Subtest: Gemini and NVIDIA adapters use text-only provider envelopes and actual metadata
+ok 26 - Gemini and NVIDIA adapters use text-only provider envelopes and actual metadata
+  ---
+  duration_ms: 47.468
+  type: 'test'
+  ...
+# Subtest: HTTP adapters classify rate limit, outage and connection failure
+ok 27 - HTTP adapters classify rate limit, outage and connection failure
+  ---
+  duration_ms: 0.5932
+  type: 'test'
+  ...
+# Subtest: logged provider IDs exclude configured credentials
+ok 28 - logged provider IDs exclude configured credentials
+  ---
+  duration_ms: 0.8407
+  type: 'test'
+  ...
+# Subtest: only explicitly semantic constraints reach the provider
+ok 29 - only explicitly semantic constraints reach the provider
+  ---
+  duration_ms: 0.7296
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 694.339

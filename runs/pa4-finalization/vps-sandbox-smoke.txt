@@ -1,0 +1,21 @@
+✔ sandbox AC: valid.cpp (2584.711401ms)
+✔ sandbox WA: valid.cpp (2218.80954ms)
+✔ sandbox CE: compile-error.cpp (1200.589525ms)
+✔ sandbox M1: m1-network.cpp (2046.602109ms)
+✔ sandbox M2: m2-cpu.cpp (3363.866383ms)
+✔ sandbox M3: m3-wall.cpp (2974.109982ms)
+✔ sandbox M4: m4-memory.cpp (2188.172337ms)
+✔ sandbox M5: m5-pids.cpp (3899.028806ms)
+✔ sandbox M6: m6-output.cpp (2583.764385ms)
+✔ sandbox M7: m7-user.cpp (2433.412151ms)
+✔ sandbox M8: m8-host.cpp (2045.149168ms)
+✔ sandbox M9-runtime: m9-runtime.cpp (2010.711584ms)
+✔ sandbox M9-compile: m9-compile.cpp (1862.002029ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31535.553311

@@ -1,0 +1,1 @@
+[ {"id":"cleanup","text":"Release all allocated memory. Destructors count as cleanup.","deductionTenths":10} ]

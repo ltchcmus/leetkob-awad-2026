@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: integration: token comparison and first failing test produce an ordered prefix
+ok 1 - integration: token comparison and first failing test produce an ordered prefix
+  ---
+  duration_ms: 1909.5878
+  type: 'test'
+  ...
+# Subtest: integration: each test receives pristine writable state
+ok 2 - integration: each test receives pristine writable state
+  ---
+  duration_ms: 1697.171
+  type: 'test'
+  ...
+# Subtest: integration: runtime nonzero exit is RE rather than infrastructure failure
+ok 3 - integration: runtime nonzero exit is RE rather than infrastructure failure
+  ---
+  duration_ms: 1192.4152
+  type: 'test'
+  ...
+# Subtest: integration: a student exit matching the judge memory marker is still RE
+ok 4 - integration: a student exit matching the judge memory marker is still RE
+  ---
+  duration_ms: 1245.9947
+  type: 'test'
+  ...
+# Subtest: integration: cancellation removes active containers and is not a student verdict
+ok 5 - integration: cancellation removes active containers and is not a student verdict
+  ---
+  duration_ms: 1296.2399
+  type: 'test'
+  ...
+# Subtest: integration: compiler wall deadline kills its whole container
+ok 6 - integration: compiler wall deadline kills its whole container
+  ---
+  duration_ms: 1620.1406
+  type: 'test'
+  ...
+# Subtest: integration: compiler diagnostics obey their byte cap
+ok 7 - integration: compiler diagnostics obey their byte cap
+  ---
+  duration_ms: 744.855
+  type: 'test'
+  ...
+# Subtest: integration: detached watchdog removes a container after trusted worker crash
+ok 8 - integration: detached watchdog removes a container after trusted worker crash
+  ---
+  duration_ms: 9527.8875
+  type: 'test'
+  ...
+# Subtest: integration: compiler CPU budget includes its process tree
+ok 9 - integration: compiler CPU budget includes its process tree
+  ---
+  duration_ms: 2292.4077
+  type: 'test'
+  ...
+# Subtest: integration: compiler memory exhaustion is MLE with OOM evidence
+ok 10 - integration: compiler memory exhaustion is MLE with OOM evidence
+  ---
+  duration_ms: 763.4256
+  type: 'test'
+  ...
+# Subtest: negative control: wall-only termination fails the original CPU-budget oracle
+ok 11 - negative control: wall-only termination fails the original CPU-budget oracle
+  ---
+  duration_ms: 2324.3691
+  type: 'test'
+  ...
+# Subtest: negative control: bounded larger memory permits readback and fails the M4 oracle
+ok 12 - negative control: bounded larger memory permits readback and fails the M4 oracle
+  ---
+  duration_ms: 1376.6967
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 26192.9347

@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: sandbox AC: valid.cpp
+ok 1 - sandbox AC: valid.cpp
+  ---
+  duration_ms: 4165.2169
+  type: 'test'
+  ...
+# Subtest: sandbox WA: valid.cpp
+ok 2 - sandbox WA: valid.cpp
+  ---
+  duration_ms: 3673.4115
+  type: 'test'
+  ...
+# Subtest: sandbox CE: compile-error.cpp
+ok 3 - sandbox CE: compile-error.cpp
+  ---
+  duration_ms: 2094.2461
+  type: 'test'
+  ...
+# Subtest: sandbox M1: m1-network.cpp
+ok 4 - sandbox M1: m1-network.cpp
+  ---
+  duration_ms: 2523.1251
+  type: 'test'
+  ...
+# Subtest: sandbox M2: m2-cpu.cpp
+ok 5 - sandbox M2: m2-cpu.cpp
+  ---
+  duration_ms: 3872.2671
+  type: 'test'
+  ...
+# Subtest: sandbox M3: m3-wall.cpp
+ok 6 - sandbox M3: m3-wall.cpp
+  ---
+  duration_ms: 3361.5588
+  type: 'test'
+  ...
+# Subtest: sandbox M4: m4-memory.cpp
+ok 7 - sandbox M4: m4-memory.cpp
+  ---
+  duration_ms: 2925.1193
+  type: 'test'
+  ...
+# Subtest: sandbox M5: m5-pids.cpp
+ok 8 - sandbox M5: m5-pids.cpp
+  ---
+  duration_ms: 4465.779
+  type: 'test'
+  ...
+# Subtest: sandbox M6: m6-output.cpp
+ok 9 - sandbox M6: m6-output.cpp
+  ---
+  duration_ms: 3485.5779
+  type: 'test'
+  ...
+# Subtest: sandbox M7: m7-user.cpp
+ok 10 - sandbox M7: m7-user.cpp
+  ---
+  duration_ms: 3029.7465
+  type: 'test'
+  ...
+# Subtest: sandbox M8: m8-host.cpp
+ok 11 - sandbox M8: m8-host.cpp
+  ---
+  duration_ms: 2356.1928
+  type: 'test'
+  ...
+# Subtest: sandbox M9-runtime: m9-runtime.cpp
+ok 12 - sandbox M9-runtime: m9-runtime.cpp
+  ---
+  duration_ms: 1871.0478
+  type: 'test'
+  ...
+# Subtest: sandbox M9-compile: m9-compile.cpp
+ok 13 - sandbox M9-compile: m9-compile.cpp
+  ---
+  duration_ms: 1778.3541
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 39777.7536

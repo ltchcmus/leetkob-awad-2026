@@ -77,6 +77,7 @@ export type WorkflowErrorCode =
   | "invalid-checker-result"
   | "review-conflict"
   | "stale-submission"
+  | "human-gate-frozen"
   | "already-published";
 export class WorkflowError extends Error {
   readonly code: WorkflowErrorCode;

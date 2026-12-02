@@ -1,0 +1,7 @@
+active
+active
+active
+{"sha": "5b90cb6e714cc3ccabe216f90425a5fdcfb30ecc", "sourceTree": "4fb5735abc7cf7030eef996df76f998f9efb3201", "frontendSha": "5b90cb6e714cc3ccabe216f90425a5fdcfb30ecc", "deployedAt": "2026-12-02T13:17:10.754963+00:00", "profile": "Groq active; unverified fallbacks ineligible"}
+{"sourceSha": "5b90cb6e714cc3ccabe216f90425a5fdcfb30ecc", "deployedAt": "2026-12-02T13:17:10.754963+00:00"}
+API HTTP 401
+UI HTTP 200

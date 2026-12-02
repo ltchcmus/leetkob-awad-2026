@@ -1,0 +1,2 @@
+{"solution":"automatic","constraint":"cleanup","verdict":"pass","evidence":[{"line":3,"text":"  std::vector<int> values(4);"},{"line":6,"text":"}"}]}
+{"solution":"manual","constraint":"cleanup","verdict":"violation","evidence":[{"line":2,"text":"  int* values = new int[4];"},{"line":4,"text":"  return values[0]-1;"}]}

@@ -10,3 +10,4 @@ tmp/
 output/
 *.zip
 *.log
+marking.env

@@ -3,10 +3,10 @@ run-name: Quality / ${{ github.ref_name }}
 
 on:
   pull_request:
-    branches: [main, integration/pa3]
+    branches: [main, integration/pa3, integration/pa4]
   push:
-    branches: [main, integration/pa3]
-    tags: [pa2, pa3]
+    branches: [main, integration/pa3, integration/pa4]
+    tags: [pa2, pa3, pa4]
   workflow_dispatch:
 
 permissions:

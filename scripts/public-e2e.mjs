@@ -78,7 +78,7 @@ try {
     })),
     tests: readdirSync(root + "/tests")
       .filter((n) => n.endsWith(".in"))
-      .sort()
+      .sort((a, b) => a.localeCompare(b))
       .map((n) => ({
         input: read(root + "/tests/" + n),
         expectedOutput: read(root + "/tests/" + n.replace(/\.in$/, ".out")),
@@ -137,7 +137,7 @@ try {
     let items = [];
 
     do {
-      const queue = await request("/v1/labs/" + labId + "/reviews", "ta", 200);
+      const queue = await request("/v1/labs/" + labId + "/verdicts", "ta", 200);
       items = queue.items.filter((r) => r.submissionId === submissionId);
 
       if (items.length >= 2) break;
@@ -158,7 +158,6 @@ try {
         expected[row.constraintId],
         caseId + " " + row.constraintId,
       );
-      assert.equal(row.deductionTenths, row.constraintId === "C1" ? 30 : 40);
       for (const e of row.evidence)
         assert.equal(source.split(/\r?\n/)[e.line - 1], e.text);
     }
@@ -181,17 +180,70 @@ try {
     await delay(Math.min(1000, deadline - Date.now()));
   await request("/v1/labs/" + labId + "/publish", "ta", 409, {});
   await request("/v1/labs/" + labId + "/publish", "student", 403, {});
+  await request("/v1/labs/" + labId + "/publish", "foreign", 404, {});
+  const all = await request("/v1/labs/" + labId + "/verdicts", "ta", 200);
+  const latest = report.submissions.filter((s) => s.caseId !== "s01");
+  assert.equal(all.items.length, latest.length * 2);
+  assert.deepEqual(
+    [...new Set(all.items.map((v) => v.submissionId))].sort((a, b) =>
+      a.localeCompare(b),
+    ),
+    latest.map((s) => s.submissionId).sort((a, b) => a.localeCompare(b)),
+  );
+  await request("/v1/labs/" + labId + "/verdicts", "student", 403);
+  await request("/v1/labs/" + labId + "/verdicts", "foreign", 404);
+  await request("/v1/labs/" + labId + "/human-gate", "student", 403, {});
+  await request("/v1/labs/" + labId + "/human-gate", "foreign", 404, {});
+  for (const s of latest) {
+    await request(
+      "/v1/submissions/" + s.submissionId + "/result",
+      s.caseId === "s04" ? "other" : "student",
+      404,
+    );
+  }
+  const gate = await request(
+    "/v1/labs/" + labId + "/human-gate",
+    "ta",
+    200,
+    {},
+  );
+  assert.equal(gate.frozen, true);
+  const passes = all.items.filter((v) => v.verdict === "pass");
+  const mandatory = all.items.filter((v) => v.verdict !== "pass");
+  assert.equal(gate.sampledPassCount, Math.ceil(passes.length / 10));
+  assert.equal(
+    gate.requiredReviewCount,
+    mandatory.length + Math.ceil(passes.length / 10),
+  );
   const queue = await request("/v1/labs/" + labId + "/reviews", "ta", 200);
-  assert.equal(queue.items.length, 4);
+  const key = (r) => r.submissionId + ":" + r.constraintId;
+  const keys = queue.items.map(key).sort((a, b) => a.localeCompare(b));
+  assert.equal(new Set(keys).size, keys.length);
+  assert.equal(keys.length, gate.requiredReviewCount);
+  for (const row of mandatory) assert.ok(keys.includes(key(row)));
+  const sampled = queue.items.filter((r) => r.verdict === "pass");
+  assert.equal(sampled.length, Math.ceil(passes.length / 10));
+  for (const row of sampled) assert.ok(passes.some((v) => key(v) === key(row)));
+  assert.deepEqual(
+    await request("/v1/labs/" + labId + "/human-gate", "ta", 200, {}),
+    gate,
+  );
+  assert.deepEqual(
+    (await request("/v1/labs/" + labId + "/reviews", "ta", 200)).items
+      .map(key)
+      .sort((a, b) => a.localeCompare(b)),
+    keys,
+  );
+  report.humanGate = gate;
+
   for (const row of queue.items) {
-    const { source, caseId } = originals.get(row.submissionId);
+    const { source } = originals.get(row.submissionId);
     const lines = source.split(/\r?\n/);
     const line = lines.findIndex(
       (l) =>
         l.includes("sort(a.begin(), a.end())") || l.includes("int key = a[i]"),
     );
-    const decision =
-      row.constraintId === "C2" || caseId === "s04" ? "violation" : "pass";
+    const decision = row.verdict === "violation" ? "violation" : "pass";
     await request("/v1/reviews/" + row.reviewId + "/decision", "student", 403, {
       decision: "pass",
       evidence: [],
@@ -206,6 +258,9 @@ try {
       expectedVersion: row.reviewVersion,
     });
   }
+  const ready = await request("/v1/labs/" + labId + "/human-gate", "ta", 200);
+  assert.equal(ready.pendingReviewCount, 0);
+  assert.equal(ready.publicationReady, true);
   const receipt = await request(
     "/v1/labs/" + labId + "/publish",
     "ta",
@@ -223,6 +278,43 @@ try {
       caseId === "s04" ? "other" : "student",
       200,
     );
+  for (const s of latest) {
+    const actor = s.caseId === "s04" ? "other" : "student";
+    const result = await request(
+      "/v1/submissions/" + s.submissionId + "/result",
+      actor,
+      200,
+    );
+    assert.equal(result.submissionId, s.submissionId);
+    assert.equal(result.judgeVerdict, "AC");
+    const deductions = queue.items
+      .filter(
+        (r) => r.submissionId === s.submissionId && r.verdict === "violation",
+      )
+      .map((r) => ({
+        constraintId: r.constraintId,
+        deductionTenths: r.deductionTenths,
+      }))
+      .sort((a, b) => a.constraintId.localeCompare(b.constraintId));
+    assert.deepEqual(
+      [...result.deductions].sort((a, b) =>
+        a.constraintId.localeCompare(b.constraintId),
+      ),
+      deductions,
+    );
+    assert.equal(
+      result.markTenths,
+      Math.max(0, 100 - deductions.reduce((n, r) => n + r.deductionTenths, 0)),
+    );
+    for (const field of ["evidence", "reason", "verdicts", "sampling"])
+      assert.ok(!Object.hasOwn(result, field));
+    await request(
+      "/v1/submissions/" + s.submissionId + "/result",
+      actor === "student" ? "other" : "student",
+      404,
+    );
+    s.publishedResult = result;
+  }
   report.status = "PASS";
   console.log("PUBLIC_E2E=PASS");
 } catch (error) {

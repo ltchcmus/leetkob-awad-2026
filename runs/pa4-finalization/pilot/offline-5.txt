@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: three independent runs report pair changes and exclusive reasoning usage
+ok 1 - three independent runs report pair changes and exclusive reasoning usage
+  ---
+  duration_ms: 48.7341
+  type: 'test'
+  ...
+# Subtest: reusing a run directory cannot count as an independent repeat
+ok 2 - reusing a run directory cannot count as an independent repeat
+  ---
+  duration_ms: 23.279
+  type: 'test'
+  ...
+# Subtest: mixed checker commits cannot become a repeatability report
+ok 3 - mixed checker commits cannot become a repeatability report
+  ---
+  duration_ms: 21.2706
+  type: 'test'
+  ...
+# Subtest: a changed model profile invalidates repeated comparison
+ok 4 - a changed model profile invalidates repeated comparison
+  ---
+  duration_ms: 18.6392
+  type: 'test'
+  ...
+# Subtest: duplicate prediction pairs are rejected
+ok 5 - duplicate prediction pairs are rejected
+  ---
+  duration_ms: 27.5172
+  type: 'test'
+  ...
+# Subtest: missing pairs cannot be hidden by equal file line counts
+ok 6 - missing pairs cannot be hidden by equal file line counts
+  ---
+  duration_ms: 20.0781
+  type: 'test'
+  ...
+# Subtest: the original scorer must report the complete pair population
+ok 7 - the original scorer must report the complete pair population
+  ---
+  duration_ms: 21.5734
+  type: 'test'
+  ...
+# Subtest: official-only repeats can reuse the official portion of a complete CI run
+ok 8 - official-only repeats can reuse the official portion of a complete CI run
+  ---
+  duration_ms: 23.3328
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 364.5769

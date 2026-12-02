@@ -387,7 +387,9 @@ function isBannedUse(
 ): boolean {
   const next = tokens[match.next]?.value;
   if (next === "(" || next === "<") return true;
-  return ["for", "while", "do", "goto"].includes(tokens[index]!.value);
+  return ["for", "while", "do", "goto", "new", "delete", "return"].includes(
+    tokens[index]!.value,
+  );
 }
 
 function isPreprocessorToken(tokens: Token[], index: number): boolean {
@@ -480,6 +482,66 @@ function macroViolation(
   return undefined;
 }
 
+/** Recognize direct object aliases in preprocessor order without expanding C++. */
+function directMacroCalls(tokens: Token[]): Map<number, string> {
+  const definitions = new Map<string, string[] | null>();
+  const calls = new Map<number, string>();
+  let depth = 0;
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index]!;
+    if (token.value === "#" && tokens[index - 1]?.line !== token.line) {
+      let end = index + 1;
+      let line = token.line;
+      while (
+        tokens[end]?.line === line ||
+        (tokens[end - 1]?.value === "\\" && tokens[end]?.line === line + 1)
+      ) {
+        line = tokens[end]!.line;
+        end++;
+      }
+      const directive =
+        tokens[index + 1]?.line === token.line
+          ? tokens[index + 1]?.value
+          : undefined;
+      const name =
+        tokens[index + 2]?.line === token.line
+          ? tokens[index + 2]?.value
+          : undefined;
+      if (directive === "if" || directive === "ifdef" || directive === "ifndef")
+        depth++;
+      if (directive === "endif") depth = Math.max(0, depth - 1);
+      if (name && (directive === "define" || directive === "undef")) {
+        if (directive === "undef" && depth === 0) definitions.delete(name);
+        else {
+          const replacement = tokens
+            .slice(index + 3, end)
+            .map((item) => item.value);
+          if (replacement[0] === "::") replacement.shift();
+          const parts = qualifiedNameParts(replacement.join(""));
+          const exactPath =
+            parts &&
+            replacement.length === parts.length * 2 - 1 &&
+            parts.every((part, offset) => replacement[offset * 2] === part);
+          definitions.set(name, depth === 0 && exactPath ? parts : null);
+        }
+      }
+      index = end - 1;
+      continue;
+    }
+    const target = definitions.get(token.value);
+    if (
+      depth === 0 &&
+      target &&
+      target.length > 1 &&
+      tokens[index + 1]?.value === "(" &&
+      !["::", ".", ">"].includes(tokens[index - 1]?.value ?? "") &&
+      target.every((part) => !definitions.has(part))
+    )
+      calls.set(index, target.join("::"));
+  }
+  return calls;
+}
+
 function evaluateBanList(
   tokens: Token[],
   sourceLines: string[],
@@ -487,6 +549,7 @@ function evaluateBanList(
   banReferences: boolean,
 ): Pick<ConstraintEvaluation, "verdict" | "evidence"> {
   const facts = lexicalFacts(tokens);
+  const objectMacroCalls = directMacroCalls(tokens);
   let uncertain = false;
   for (const name of names) {
     const parts = qualifiedNameParts(name);
@@ -511,6 +574,25 @@ function evaluateBanList(
         parts,
         alias ? new Map([[first, alias.target]]) : new Map(),
       );
+      if (match && !banReferences) {
+        const assignment =
+          tokens[index - 1]?.value === "&" ? index - 2 : index - 1;
+        const local = tokens[assignment - 1]?.value;
+        if (
+          tokens[assignment]?.value === "=" &&
+          local &&
+          tokens.some(
+            (token, later) =>
+              later > match.next &&
+              token.value === local &&
+              tokens[later + 1]?.value === "(" &&
+              scopeContains(scope, facts.scopeAt[later]!),
+          )
+        ) {
+          // Function pointer flow and later rebinding need more analysis.
+          uncertain = true;
+        }
+      }
       if (
         match &&
         tokens[index - 1]?.value !== "::" &&
@@ -593,6 +675,22 @@ function evaluateBanList(
             text: sourceLines[match.terminal.line - 1] ?? "",
           },
         ],
+      };
+    }
+    for (const [index, target] of objectMacroCalls) {
+      if (
+        target !== name ||
+        facts.bindings.some(
+          (binding) =>
+            binding.name === root &&
+            scopeContains(binding.scope, facts.scopeAt[index]!),
+        )
+      )
+        continue;
+      const { line } = tokens[index]!;
+      return {
+        verdict: "violation",
+        evidence: [{ line, text: sourceLines[line - 1] ?? "" }],
       };
     }
     const macroEvidence = macroViolation(tokens, facts, parts);

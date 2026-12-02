@@ -159,6 +159,22 @@ for (const official of [false, true]) {
         );
       }
       clock = now + 60000;
+      const frozen = await request(`/v1/labs/${labId}/human-gate`, "ta", {});
+      assert.equal(frozen.status, 200);
+      const gate = (await frozen.json()) as {
+        frozen: boolean;
+        passCount: number;
+        violationCount: number;
+        unsureCount: number;
+        sampledPassCount: number;
+        requiredReviewCount: number;
+      };
+      assert.equal(gate.frozen, true);
+      assert.equal(gate.sampledPassCount, Math.ceil(gate.passCount / 10));
+      assert.equal(
+        gate.requiredReviewCount,
+        gate.violationCount + gate.unsureCount + gate.sampledPassCount,
+      );
       const pending = await request(`/v1/labs/${labId}/publish`, "ta", {});
       assert.equal(pending.status, 409);
       assert.equal(

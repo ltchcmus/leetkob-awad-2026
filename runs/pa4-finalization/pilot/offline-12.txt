@@ -1,0 +1,72 @@
+TAP version 13
+# (node:10852) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: fallback providers share a single lab call budget
+ok 1 - fallback providers share a single lab call budget
+  ---
+  duration_ms: 76.9021
+  type: 'test'
+  ...
+# Subtest: a second configured provider cannot spend the same lab token budget again
+ok 2 - a second configured provider cannot spend the same lab token budget again
+  ---
+  duration_ms: 73.8165
+  type: 'test'
+  ...
+# Subtest: provider RPM is shared by distinct labs and reopens exactly when the minute expires
+ok 3 - provider RPM is shared by distinct labs and reopens exactly when the minute expires
+  ---
+  duration_ms: 73.788
+  type: 'test'
+  ...
+# Subtest: provider request-per-day limits survive new labs and a fresh minute
+ok 4 - provider request-per-day limits survive new labs and a fresh minute
+  ---
+  duration_ms: 100.1724
+  type: 'test'
+  ...
+# Subtest: a reservation handle cannot be replayed from a different lab
+ok 5 - a reservation handle cannot be replayed from a different lab
+  ---
+  duration_ms: 68.619
+  type: 'test'
+  ...
+# Subtest: failed settlement with unknown usage keeps the original token charge
+ok 6 - failed settlement with unknown usage keeps the original token charge
+  ---
+  duration_ms: 87.4106
+  type: 'test'
+  ...
+# Subtest: measured consumption exceeding a reservation is charged in full
+ok 7 - measured consumption exceeding a reservation is charged in full
+  ---
+  duration_ms: 71.0254
+  type: 'test'
+  ...
+# Subtest: a tightened policy keeps prior charges while blocking subsequent admissions
+ok 8 - a tightened policy keeps prior charges while blocking subsequent admissions
+  ---
+  duration_ms: 97.4776
+  type: 'test'
+  ...
+# Subtest: rejected accounting data does not change a reservation
+ok 9 - rejected accounting data does not change a reservation
+  ---
+  duration_ms: 97.6865
+  type: 'test'
+  ...
+# Subtest: separate processes racing for the last reservation produce one authorization
+ok 10 - separate processes racing for the last reservation produce one authorization
+  ---
+  duration_ms: 228.1182
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1132.4411

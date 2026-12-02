@@ -3,6 +3,7 @@ import { LabBudget } from "./budget.ts";
 import { callLog } from "./call-log.ts";
 import { canFallback, CircuitBreaker } from "./circuit-breaker.ts";
 import { makePrompt } from "./prompt.ts";
+import { guardOwnershipEvidence } from "./ownership-evidence.ts";
 import { RateLimiter } from "./rate-limiter.ts";
 import { validateModel } from "./schema.ts";
 import type {
@@ -98,6 +99,10 @@ export class ModelRouter {
     }));
   }
 
+  get ready(): boolean {
+    return !this.options.off && this.slots.length > 0;
+  }
+
   async evaluate(
     input: SemanticInput,
     external?: AbortSignal,
@@ -117,9 +122,13 @@ export class ModelRouter {
     external?.addEventListener("abort", cancel, { once: true });
     const timer = setTimeout(cancel, this.options.timeoutMs);
     try {
-      return await this.route(input.labId, prepared, ctrl.signal, () =>
-        external?.aborted ? "cancelled" : "timeout",
+      const results = await this.route(
+        input.labId,
+        prepared,
+        ctrl.signal,
+        () => (external?.aborted ? "cancelled" : "timeout"),
       );
+      return guardOwnershipEvidence(input, results);
     } finally {
       clearTimeout(timer);
       external?.removeEventListener("abort", cancel);
@@ -143,6 +152,7 @@ export class ModelRouter {
       attempt: number,
       start: number,
       dispatched: boolean,
+      quotaRetryAfterMs?: number,
     ) => {
       try {
         this.write({
@@ -157,6 +167,7 @@ export class ModelRouter {
           ),
           timestamp: new Date().toISOString(),
           dispatched,
+          ...(quotaRetryAfterMs !== undefined && { quotaRetryAfterMs }),
         });
       } catch {
         // An audit sink failure never triggers another dispatch.
@@ -177,7 +188,9 @@ export class ModelRouter {
         );
         return reject("budget");
       }
-      if (!breaker.acquire(Date.now())) {
+      // In-process cooldowns and rolling windows measure elapsed time.
+      const now = performance.now();
+      if (!breaker.acquire(now)) {
         outcome = "circuit_open";
         record(
           provider,
@@ -188,7 +201,7 @@ export class ModelRouter {
         );
         continue;
       }
-      const release = limiter.reserve(tokens, Date.now());
+      const release = limiter.reserve(tokens, now);
       if (!release) {
         breaker.defer();
         outcome = "quota";
@@ -198,6 +211,7 @@ export class ModelRouter {
           attempt + 1,
           performance.now(),
           false,
+          limiter.minuteRetryDelay(tokens, now),
         );
         continue;
       }
@@ -221,7 +235,7 @@ export class ModelRouter {
         this.budget.release(labId, tokens);
         breaker.defer();
       } else {
-        breaker.settle(result, Date.now());
+        breaker.settle(result, performance.now());
       }
       const validation =
         result.kind === "success"
