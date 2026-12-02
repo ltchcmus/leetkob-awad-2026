@@ -270,7 +270,9 @@ export async function runCli(
       "Model-on requires a configured free provider and explicit quotas",
     );
   const rows: PredictionRow[] = [];
-  for (const input of readDataset(options.data)) {
+  // Chain requests serially: provider limits and cancellation apply to one active input.
+  await readDataset(options.data).reduce(async (previous, input) => {
+    await previous;
     const checked = window
       ? await evaluateWithQuotaWait(
           async () => {
@@ -303,7 +305,7 @@ export async function runCli(
         evidence: evaluation.evidence,
       })),
     );
-  }
+  }, Promise.resolve());
   const temp = join(
     dirname(destination),
     ".predictions-" + randomUUID() + ".tmp",

@@ -61,15 +61,7 @@ const inventory = files("test")
       )
         return length(expression.expression, seen);
       if (ts.isArrayLiteralExpression(expression)) {
-        let count = 0;
-        for (const element of expression.elements) {
-          if (ts.isSpreadElement(element)) {
-            const extra = length(element.expression, seen);
-            if (extra === undefined) return undefined;
-            count += extra;
-          } else count++;
-        }
-        return count;
+        return arrayLength(expression.elements, seen);
       }
       if (ts.isIdentifier(expression) && !seen.has(expression.text)) {
         const value = constants.get(expression.text);
@@ -82,6 +74,20 @@ const inventory = files("test")
       )
         return length(expression.expression.expression, seen);
       return undefined;
+    }
+    function arrayLength(
+      elements: ts.NodeArray<ts.Expression>,
+      seen: Set<string>,
+    ): number | undefined {
+      let count = 0;
+      for (const element of elements) {
+        const extra = ts.isSpreadElement(element)
+          ? length(element.expression, seen)
+          : 1;
+        if (extra === undefined) return undefined;
+        count += extra;
+      }
+      return count;
     }
     let registrations = 0,
       unresolvedLoops = 0;
@@ -123,8 +129,7 @@ const rows = Object.entries(targets).map(([cat, target]) => {
     files: items.map((i) => i.file),
   };
 });
-const output = process.argv[2];
-if (!output) throw new Error("Provide output JSON path");
+const output = "docs/verification/pa4-coverage-inventory.json";
 writeFileSync(
   output,
   JSON.stringify(

@@ -6,8 +6,28 @@ const releasesStorage =
 const ownershipCleanupAllowed = /\b(?:destructors?|RAII|automatic cleanup)\b/iu;
 const owningValueDeclaration =
   /^\s*(?:const\s+)?(?:std\s*::\s*)?(?:vector|deque|list|forward_list|valarray)\s*<\s*(?:(?:unsigned|signed|long|short)\s+)*(?:int|char|double|float|bool|long|short)\s*>\s+[A-Za-z_]\w*\s*(?:\{\s*\})?\s*;\s*$/u;
-const standardOwnerConstruction =
-  /^\s*(?:const\s+)?std\s*::\s*(?:string|(?:vector|unique_ptr|shared_ptr)\s*<\s*(?:int|char|double|float|bool)\s*>)\s+[A-Za-z_]\w*\s*(?:\{\s*\}|\(\s*(?:\d+|"(?:[^"\\]|\\.)*")\s*\))?\s*;\s*$/u;
+function standardOwnerConstruction(text: string): boolean {
+  const declaration = text.trim().replace(/^const\s+/u, "");
+  const type = /^std\s*::\s*(string|vector|unique_ptr|shared_ptr)\b/u.exec(
+    declaration,
+  );
+  if (!type) return false;
+  let rest = declaration.slice(type[0].length).trimStart();
+  if (type[1] !== "string") {
+    const element = /^<\s*(int|char|double|float|bool)\s*>/u.exec(rest);
+    if (!element) return false;
+    rest = rest.slice(element[0].length).trimStart();
+  }
+  const name = /^[A-Za-z_]\w*/u.exec(rest);
+  if (!name) return false;
+  rest = rest.slice(name[0].length).trim();
+  if (!rest.endsWith(";")) return false;
+  const initializer = rest.slice(0, -1).trim();
+  if (!initializer || /^\{\s*\}$/u.test(initializer)) return true;
+  if (!initializer.startsWith("(") || !initializer.endsWith(")")) return false;
+  const value = initializer.slice(1, -1).trim();
+  return /^\d+$/u.test(value) || /^"(?:[^"\\]|\\.)*"$/u.test(value);
+}
 
 const standardOwningType =
   "std\\s*::\\s*(?:string|(?:basic_string|vector|deque|list|forward_list|valarray)\\s*<\\s*(?:(?:unsigned|signed|long|short)\\s+)*(?:int|char|double|float|bool|long|short)\\s*>)";
@@ -78,8 +98,7 @@ export function guardOwnershipEvidence(
       row.evidence.length === 0 ||
       (!row.evidence.every(
         ({ text }) =>
-          owningValueDeclaration.test(text) ||
-          standardOwnerConstruction.test(text),
+          owningValueDeclaration.test(text) || standardOwnerConstruction(text),
       ) &&
         !hasOnlyOwningAliasEvidence(input.source, row.evidence))
     )

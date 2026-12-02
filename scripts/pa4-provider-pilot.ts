@@ -42,7 +42,7 @@ const report = {
   actualBilling: "unavailable",
 };
 writeFileSync(
-  process.argv[2] ?? "output/c-provider-pilot.json",
+  "output/c-provider-pilot.json",
   JSON.stringify(report, null, 2) + "\n",
   { flag: "wx", mode: 0o600 },
 );

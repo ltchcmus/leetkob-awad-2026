@@ -2344,3 +2344,11 @@ production TPD approval, coverage certification and assigned red-team work remai
 Hosted candidate f6670b7 passed backend tests, lint, root format and typecheck;
 frontend stopped at its separate formatter. Applied that frontend formatter without
 changing assertions. Final CI on the successor remains to be observed.
+
+Sonar review identified a complex ownership regex, serial-await clarity, CLI-controlled
+output paths in manual tooling and inventory helper complexity. Replaced the new regex
+with staged parsing, kept checker dispatch serial through a promise chain, fixed manual
+artifact destinations and split inventory counting. Ownership subset 5/5 and interruption
+1/1 passed again. No guard, timeout, model profile or assertion was relaxed.
+Hosted 491f95c executed backend 573/573 and frontend 40/40 successfully; final successor
+must retain its own hosted results. These totals are executions, not distinct coverage.
