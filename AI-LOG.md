@@ -1965,3 +1965,48 @@ backend suite passed 218 tests with zero failures, skips, or todos.
 `git diff --check` passed. The frontend additive-contract regression passed
 lint, format, typecheck, 22 tests, and `npm run build`. No real-model,
 deployment, or Docker/Linux sandbox run occurred.
+
+## 2 December 2026 — PA4 G2 persistent authentication and sessions
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Changed:** Added migration 011 for credential metadata, opaque session and
+CSRF-token hashes, safe authentication audit records and bounded login
+throttles. The new HTTP routes are login, current account, logout, password
+change and feature-controlled student registration. Account passwords use
+scrypt with a random 16-byte salt, fixed bounded parameters and no plaintext
+storage. Sessions persist in SQLite and are idle/absolute-expiring, revoked on
+logout, disablement, password change and role change, and rotated after a
+password change. Existing Bearer authentication remains supported unchanged.
+
+**Security policy:** Cookies are `HttpOnly`, `SameSite=Strict`, path-rooted and
+are `Secure` under production startup. Login and registration require a
+trusted same-origin request. Cookie-authenticated state changes require both a
+same-origin `Origin` and a session-bound CSRF header. A simultaneous Bearer
+credential is accepted only if it resolves to the same identity. Registration
+is disabled by default, creates only a Student with no enrollment, and ignores
+client role fields. Demo Bearer identities remain separate from persistent
+account/operator data.
+
+**Changed after evidence:** The first new authentication run failed four tests
+because `account_credentials` had thirteen placeholders for twelve columns.
+After correcting that INSERT, duplicate registration still exposed a SQLite
+constraint as 500 and cookie/Bearer conflict was not enforced on `/auth/me`.
+The constraint is now mapped to validation and every session-auth route rejects
+conflicting credentials. The final targeted suite passed 7/7.
+
+**Rejected:** Plaintext or reversible passwords, raw session/CSRF token
+storage, self-registered TA/Admin roles, credential data in audit payloads,
+CSRF exemptions for legacy mutation routes, and a second identity database or
+external session service.
+
+**Evidence:** `auth-session.test.ts` exercises controlled registration,
+salted hashes, generic rejected login, cookie flags, restart persistence,
+idle/absolute expiry, logout, disablement, password rotation/revocation,
+same-origin and cross-session CSRF denial, cookie submission protection,
+Bearer compatibility, credential conflicts, throttle behavior and role-change
+revocation. Targeted authentication, authorization, Human Gate, queue and
+published-result regressions passed 52/52. The final backend suite passed 225
+tests with zero failures, skips or todos; lint, format check, typecheck and
+diff check passed. Frontend lint, format, typecheck, 22 tests and production
+build passed. No real-model, deployment or Docker/Linux sandbox run occurred.
