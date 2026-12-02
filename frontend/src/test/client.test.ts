@@ -37,6 +37,68 @@ const problem = (status: number, slug: string, extra: object = {}) =>
   );
 
 describe('api client', () => {
+  it('loads bounded scoped submission history and official results through separate read contracts', async () => {
+    const { client, calls } = setup(
+      (url) =>
+        new Response(
+          JSON.stringify(
+            url.includes('/result')
+              ? {
+                  labId: 2,
+                  submissionId: 's',
+                  judgeVerdict: 'AC',
+                  markTenths: 100,
+                  deductions: [],
+                  publishedAt: 'x',
+                }
+              : {
+                  labId: 2,
+                  classId: 1,
+                  items: [
+                    {
+                      submissionId: 's',
+                      studentId: 'u',
+                      status: 'completed',
+                      judgeVerdict: 'AC',
+                      createdAt: 'x',
+                    },
+                  ],
+                },
+          ),
+          { status: 200 },
+        ),
+    );
+    expect((await client.getSubmissions(2)).data.items).toHaveLength(1);
+    expect((await client.getPublishedResult('s')).data.markTenths).toBe(100);
+    expect(calls[0]!.url).toBe('/v1/labs/2/submissions?limit=100&offset=0');
+    expect(calls[1]!.url).toBe('/v1/submissions/s/result');
+  });
+
+  it('uses authorized account, class and membership mutation contracts', async () => {
+    const { client, calls } = setup(() => new Response(null, { status: 204 }));
+    await client.updateAccount('u/1', { role: 'ta', disabled: true });
+    await client.renameClass(2, 'Algorithms');
+    await client.assignTa(2, 'ta-1');
+    await client.enrollStudent(2, 'student/1');
+    await client.removeStudent(2, 'student/1');
+    expect(calls.map((call) => [call.init.method, call.url])).toEqual([
+      ['PATCH', '/v1/accounts/u%2F1'],
+      ['PATCH', '/v1/classes/2'],
+      ['POST', '/v1/classes/2/tas'],
+      ['POST', '/v1/classes/2/students/student%2F1'],
+      ['DELETE', '/v1/classes/2/students/student%2F1'],
+    ]);
+  });
+
+  it('keeps authorization and network failures distinct for Student/Admin callers', async () => {
+    const { client } = setup(() => problem(403, 'forbidden'));
+    await expect(client.getAccounts()).rejects.toMatchObject({ status: 403, kind: 'forbidden' });
+    const network = setup(() => Promise.reject(new TypeError('offline'))).client;
+    await expect(network.getPublishedResult('s')).rejects.toMatchObject({
+      network: true,
+      status: 0,
+    });
+  });
   it('sends bearer token only in Authorization header, relative path, no query', async () => {
     const { client, calls } = setup(
       () => new Response(JSON.stringify({ labId: 2 }), { status: 201 }),

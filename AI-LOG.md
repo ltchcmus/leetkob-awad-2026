@@ -2124,3 +2124,18 @@ accounts; server authorization remains authoritative.
 production build and diff check passed. Focused new UI tests were not added in
 this execution, so this checkpoint remains partial despite the verified UI
 implementation.
+
+## 2 December 2026 — PA4 G4a frontend contract regressions
+
+**Changed:** Added three focused client-contract regressions for the G4a
+screens. They verify bounded scoped submission history and separately fetched
+official results, the exact role/status/class/membership mutation routes
+including URL encoding, and distinct forbidden versus network errors.
+
+**Kept:** The tests use mocks only at the `fetch` boundary and do not import
+fixtures into production code. They do not expose checker evidence,
+provisional deductions, credentials, or sample metadata.
+
+**Evidence:** Vitest passed 25/25 (the pre-existing 22 plus three new tests).
+Frontend lint, Prettier check, TypeScript, production build and diff check
+passed. Browser E2E and backend work were outside this test-only checkpoint.
