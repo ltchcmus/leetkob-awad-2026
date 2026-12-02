@@ -9,11 +9,12 @@ import { byteLength, formatBytes, formatLocal, tenthsToPoints } from '../lib/for
 import { SafeMarkdown } from '../lib/markdown';
 import { LIMITS, newIdempotencyKey, parsePositiveInt, validateSource } from '../lib/validation';
 import { useData } from '../state/data';
-import { useClient, useDirtyFlag } from '../state/session';
+import { useClient, useDirtyFlag, useSession } from '../state/session';
 import { useToast } from '../state/toast';
 
 export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }) {
   const client = useClient();
+  const { identity } = useSession();
   const toast = useToast();
   const { student, setStudent } = useData();
   const [submitting, setSubmitting] = useState(false);
@@ -54,6 +55,23 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
     void loadLabs();
   }, [loadLabs]);
 
+  const draftKey = identity && labId !== null ? `leetkob-draft:${identity.id}:${labId}` : null;
+  useEffect(() => {
+    if (!draftKey) return;
+    const saved = window.localStorage.getItem(draftKey);
+    if (saved !== null && !student.sourceDirty) {
+      setStudent((previous) => ({
+        ...previous,
+        source: saved,
+        sourceOrigin: 'Bản nháp đã lưu',
+        sourceDirty: false,
+      }));
+    }
+  }, [draftKey, setStudent, student.sourceDirty]);
+  useEffect(() => {
+    if (draftKey && student.sourceDirty) window.localStorage.setItem(draftKey, student.source);
+  }, [draftKey, student.source, student.sourceDirty]);
+
   const guardOverwrite = () =>
     !student.sourceDirty || window.confirm('Thay thế source đang soạn bằng nội dung mới?');
 
@@ -92,6 +110,7 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
           ...p.receipts.filter((r) => r.submissionId !== res.data.submissionId),
         ],
       }));
+      if (draftKey) window.localStorage.removeItem(draftKey);
       toast(
         'success',
         res.replayed ? 'Server trả lại receipt cũ (replay).' : 'Server đã nhận bài nộp (202).',

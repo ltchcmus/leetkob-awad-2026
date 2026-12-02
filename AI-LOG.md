@@ -2085,3 +2085,22 @@ fixture were not implemented in this slice.
 production build passed. Backend lint, TypeScript, and full `npm test` passed
 after the CSRF route change; backend formatting was rerun after its final
 format-only patch. No browser E2E or screenshots were available in this run.
+
+## 2 December 2026 — PA4 G4 continuation: Human Gate publish summary and student drafts
+
+**Changed:** The TA Publish screen now requests the authoritative Human Gate
+summary for the selected lab. It shows original verdict, category, sampled and
+non-sampled counts plus required/completed/pending reviews, and displays server
+blocking reasons. The normal Publish control is disabled whenever the server
+reports `publicationReady: false`; the server remains authoritative on submit.
+
+**Changed:** Student C++ drafts are persisted only under a namespaced
+`user-id + lab-id` browser key and restored only for that same authenticated
+identity/lab. A successful submission clears that key. No checker verdict,
+human review, evidence, provisional deduction, or published mark is written
+into the draft store.
+
+**Evidence:** Frontend lint, formatting, typecheck, Vitest (22/22), production
+build and `git diff --check` passed. This remains partial G4 work: the Admin
+management UI, authoritative submission-history/result UI, focused recovery
+tests, browser E2E and screenshots remain outstanding.

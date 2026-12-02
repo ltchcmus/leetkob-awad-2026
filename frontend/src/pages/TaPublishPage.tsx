@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, describeError, isAbort } from '../api/client';
+import type { HumanGateSummary } from '../api/types';
 import {
   Badge,
   Banner,
@@ -28,6 +29,8 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
   const [error, setError] = useState<unknown>(null);
   const [ack, setAck] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [humanGate, setHumanGate] = useState<HumanGateSummary | null>(null);
+  const [summaryError, setSummaryError] = useState<unknown>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const inFlight = useRef(false);
 
@@ -40,6 +43,24 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
   const receipt = labId !== null ? ta.publications[labId] : undefined;
 
   useEffect(() => {
+    if (labId === null) return;
+    let active = true;
+    setHumanGate(null);
+    setSummaryError(null);
+    void client
+      .getHumanGate(labId)
+      .then((response) => {
+        if (active) setHumanGate(response.data);
+      })
+      .catch((nextError: unknown) => {
+        if (active && !isAbort(nextError)) setSummaryError(nextError);
+      });
+    return () => {
+      active = false;
+    };
+  }, [client, labId]);
+
+  useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => window.clearInterval(t);
   }, []);
@@ -48,7 +69,7 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
   const emptyOrUnknown = !snapshot || items.length === 0;
 
   const doPublish = async () => {
-    if (labId === null || inFlight.current) return;
+    if (labId === null || inFlight.current || humanGate?.publicationReady === false) return;
     inFlight.current = true;
     setPublishing(true);
     setError(null);
@@ -139,6 +160,32 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
           {fetcher.error ? (
             <ErrorBanner error={fetcher.error} title="Không tải được review" />
           ) : null}
+          {summaryError ? (
+            <ErrorBanner error={summaryError} title="Không tải được Human Gate summary" />
+          ) : null}
+
+          {humanGate ? (
+            <div className="metrics top-gap" aria-label="Human Gate summary từ server">
+              <Metric label="Verdict gốc" value={humanGate.originalVerdictCount} />
+              <Metric
+                label="Pass / violation / unsure"
+                value={`${humanGate.passCount} / ${humanGate.violationCount} / ${humanGate.unsureCount}`}
+              />
+              <Metric
+                label="Sampled / non-sampled"
+                value={`${humanGate.sampledPassCount} / ${humanGate.nonSampledPassCount}`}
+              />
+              <Metric
+                label="Review required / done / pending"
+                value={`${humanGate.requiredReviewCount} / ${humanGate.completedReviewCount} / ${humanGate.pendingReviewCount}`}
+              />
+            </div>
+          ) : null}
+          {humanGate && !humanGate.publicationReady ? (
+            <Banner tone="warn" title="Chưa sẵn sàng công bố">
+              {humanGate.blockingReasons.join('; ') || 'Server chưa xác nhận điều kiện công bố.'}
+            </Banner>
+          ) : null}
 
           <div className="divider" />
           <ul className="help-list">
@@ -208,7 +255,7 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
             <button
               type="button"
               className="btn btn-primary"
-              disabled={labId === null || publishing}
+              disabled={labId === null || publishing || humanGate?.publicationReady === false}
               onClick={() => {
                 setAck(false);
                 dialog.current?.showModal();
@@ -337,7 +384,7 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
           <button
             type="button"
             className="btn btn-primary"
-            disabled={!receipt && emptyOrUnknown && !ack}
+            disabled={!receipt && (emptyOrUnknown || humanGate?.publicationReady === false) && !ack}
             onClick={confirm}
           >
             Xác nhận công bố
@@ -345,5 +392,14 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
         </div>
       </dialog>
     </>
+  );
+}
+
+function Metric({ label, value }: { label: string; value: number | string }) {
+  return (
+    <div className="metric">
+      <small>{label}</small>
+      <strong>{value}</strong>
+    </div>
   );
 }
