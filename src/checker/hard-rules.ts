@@ -572,6 +572,25 @@ function evaluateBanList(
         parts,
         alias ? new Map([[first, alias.target]]) : new Map(),
       );
+      if (match && !banReferences) {
+        const assignment =
+          tokens[index - 1]?.value === "&" ? index - 2 : index - 1;
+        const local = tokens[assignment - 1]?.value;
+        if (
+          tokens[assignment]?.value === "=" &&
+          local &&
+          tokens.some(
+            (token, later) =>
+              later > match.next &&
+              token.value === local &&
+              tokens[later + 1]?.value === "(" &&
+              scopeContains(scope, facts.scopeAt[later]!),
+          )
+        ) {
+          // Function pointer flow and later rebinding need more analysis.
+          uncertain = true;
+        }
+      }
       if (
         match &&
         tokens[index - 1]?.value !== "::" &&

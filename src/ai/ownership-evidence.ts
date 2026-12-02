@@ -6,6 +6,8 @@ const releasesStorage =
 const ownershipCleanupAllowed = /\b(?:destructors?|RAII|automatic cleanup)\b/iu;
 const owningValueDeclaration =
   /^\s*(?:const\s+)?(?:std\s*::\s*)?(?:vector|deque|list|forward_list|valarray)\s*<\s*(?:(?:unsigned|signed|long|short)\s+)*(?:int|char|double|float|bool|long|short)\s*>\s+[A-Za-z_]\w*\s*(?:\{\s*\})?\s*;\s*$/u;
+const standardOwnerConstruction =
+  /^\s*(?:const\s+)?std\s*::\s*(?:string|(?:vector|unique_ptr|shared_ptr)\s*<\s*(?:int|char|double|float|bool)\s*>)\s+[A-Za-z_]\w*\s*(?:\{\s*\}|\(\s*(?:\d+|"(?:[^"\\]|\\.)*")\s*\))?\s*;\s*$/u;
 
 const standardOwningType =
   "std\\s*::\\s*(?:string|(?:basic_string|vector|deque|list|forward_list|valarray)\\s*<\\s*(?:(?:unsigned|signed|long|short)\\s+)*(?:int|char|double|float|bool|long|short)\\s*>)";
@@ -74,7 +76,11 @@ export function guardOwnershipEvidence(
       row.verdict !== "violation" ||
       !cleanupIds.has(row.constraintId) ||
       row.evidence.length === 0 ||
-      (!row.evidence.every(({ text }) => owningValueDeclaration.test(text)) &&
+      (!row.evidence.every(
+        ({ text }) =>
+          owningValueDeclaration.test(text) ||
+          standardOwnerConstruction.test(text),
+      ) &&
         !hasOnlyOwningAliasEvidence(input.source, row.evidence))
     )
       return row;

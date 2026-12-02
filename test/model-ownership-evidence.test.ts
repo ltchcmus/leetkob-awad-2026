@@ -137,10 +137,16 @@ for (const [name, declaration] of [
   ["sized value buffer", "std::vector<int> values(10);"],
   ["initialized string", 'std::string text("hello");'],
 ] as const) {
-  test("cleanup evidence must show ownership loss rather than " + name, async () => {
-    const source = "#include <memory>\n#include <vector>\n#include <string>\nvoid f(){\n  " + declaration + "\n}\n";
-    const [result] = await evaluate(cleanup, source, 5);
-    assert.equal(result?.verdict, "unsure");
-    assert.deepEqual(result?.evidence, []);
-  });
+  test(
+    "cleanup evidence must show ownership loss rather than " + name,
+    async () => {
+      const source =
+        "#include <memory>\n#include <vector>\n#include <string>\nvoid f(){\n  " +
+        declaration +
+        "\n}\n";
+      const [result] = await evaluate(cleanup, source, 5);
+      assert.equal(result?.verdict, "unsure");
+      assert.deepEqual(result?.evidence, []);
+    },
+  );
 }
