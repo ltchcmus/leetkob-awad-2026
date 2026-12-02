@@ -407,6 +407,349 @@ export class WorkflowRepository extends PublicationRepository {
     return lab;
   }
 
+  listClasses(actor: Principal) {
+    if (actor.role === "admin")
+      return this.all<{ id: number; name: string }>(
+        "SELECT id,name FROM classes ORDER BY id",
+      );
+    if (actor.role === "ta")
+      return this.all<{ id: number; name: string }>(
+        "SELECT c.id,c.name FROM classes c JOIN ta_classes t ON t.class_id=c.id WHERE t.ta_id=? ORDER BY c.id",
+        actor.id,
+      );
+    return this.all<{ id: number; name: string }>(
+      "SELECT c.id,c.name FROM classes c JOIN enrollments e ON e.class_id=c.id WHERE e.student_id=? ORDER BY c.id",
+      actor.id,
+    );
+  }
+
+  getClass(actor: Principal, classId: number) {
+    const row = this.one<{ id: number; name: string }>(
+      `SELECT c.id,c.name FROM classes c WHERE c.id=? AND (
+        ?='admin' OR (?='ta' AND EXISTS(SELECT 1 FROM ta_classes t WHERE t.class_id=c.id AND t.ta_id=?))
+        OR (?='student' AND EXISTS(SELECT 1 FROM enrollments e WHERE e.class_id=c.id AND e.student_id=?)))`,
+      classId,
+      actor.role,
+      actor.role,
+      actor.id,
+      actor.role,
+      actor.id,
+    );
+    if (!row) throw new Problem("not-found");
+    return row;
+  }
+
+  renameClass(actor: Principal, classId: number, name: string): void {
+    this.role(actor, "admin");
+    if (!name.trim() || name.length > 200)
+      throw new WorkflowError("invalid-input");
+    if (
+      !this.db
+        .prepare("UPDATE classes SET name=? WHERE id=?")
+        .run(name, classId).changes
+    )
+      throw new Problem("not-found");
+  }
+
+  listMembers(actor: Principal, classId: number) {
+    if (actor.role !== "admin") this.ownedClass(actor, classId);
+    if (!this.one("SELECT 1 FROM classes WHERE id=?", classId))
+      throw new Problem("not-found");
+    return this.all<{ id: string; role: string; membership: string }>(
+      `SELECT u.id,u.role,'ta' AS membership FROM ta_classes t JOIN users u ON u.id=t.ta_id WHERE t.class_id=?
+       UNION ALL SELECT u.id,u.role,'student' FROM enrollments e JOIN users u ON u.id=e.student_id WHERE e.class_id=?
+       ORDER BY role,id`,
+      classId,
+      classId,
+    );
+  }
+
+  removeStudent(actor: Principal, classId: number, studentId: string): void {
+    this.write(() => {
+      if (actor.role !== "admin") this.ownedClass(actor, classId);
+      if (
+        !this.db
+          .prepare("DELETE FROM enrollments WHERE class_id=? AND student_id=?")
+          .run(classId, studentId).changes
+      )
+        throw new Problem("not-found");
+    });
+  }
+
+  listLabs(actor: Principal) {
+    const rows = this.all<{
+      labId: number;
+      classId: number;
+      deadline: string;
+      statement: string;
+      published: number;
+    }>(
+      `SELECT l.id AS labId,l.class_id AS classId,l.deadline,d.statement,EXISTS(SELECT 1 FROM publications p WHERE p.lab_id=l.id) AS published
+       FROM labs l JOIN lab_details d ON d.lab_id=l.id
+       WHERE (?='admin') OR (?='ta' AND EXISTS(SELECT 1 FROM ta_classes t WHERE t.class_id=l.class_id AND t.ta_id=?))
+          OR (?='student' AND EXISTS(SELECT 1 FROM enrollments e WHERE e.class_id=l.class_id AND e.student_id=?))
+       ORDER BY l.id`,
+      actor.role,
+      actor.role,
+      actor.id,
+      actor.role,
+      actor.id,
+    );
+    return rows.map(({ published, ...row }) => ({
+      ...row,
+      published: Boolean(published),
+    }));
+  }
+
+  getLab(actor: Principal, labId: number) {
+    const lab = this.getClassForLab(actor, labId);
+    const details = this.one<{
+      statement: string;
+      cpuMs: number;
+      wallMs: number;
+      memoryMb: number;
+    }>(
+      "SELECT statement,cpu_ms AS cpuMs,wall_ms AS wallMs,memory_mb AS memoryMb FROM lab_details WHERE lab_id=?",
+      labId,
+    )!;
+    const constraints = this.all<{
+      id: string;
+      text: string;
+      deductionTenths: number;
+    }>(
+      "SELECT constraint_id AS id,text,deduction_tenths AS deductionTenths FROM lab_constraints WHERE lab_id=? ORDER BY position",
+      labId,
+    );
+    return {
+      labId,
+      classId: lab.classId,
+      deadline: lab.deadline,
+      ...details,
+      constraints,
+    };
+  }
+
+  private getClassForLab(
+    actor: Principal,
+    labId: number,
+  ): { classId: number; deadline: string } {
+    const row = this.one<{ classId: number; deadline: string }>(
+      `SELECT l.class_id AS classId,l.deadline FROM labs l WHERE l.id=? AND (
+       ?='admin' OR (?='ta' AND EXISTS(SELECT 1 FROM ta_classes t WHERE t.class_id=l.class_id AND t.ta_id=?))
+       OR (?='student' AND EXISTS(SELECT 1 FROM enrollments e WHERE e.class_id=l.class_id AND e.student_id=?)))`,
+      labId,
+      actor.role,
+      actor.role,
+      actor.id,
+      actor.role,
+      actor.id,
+    );
+    if (!row) throw new Problem("not-found");
+    return row;
+  }
+
+  listSubmissions(
+    actor: Principal,
+    labId: number,
+    limit: number,
+    offset: number,
+  ) {
+    const lab = this.getClassForLab(actor, labId);
+    const rows = this.all<{
+      submissionId: string;
+      studentId: string;
+      status: string;
+      judgeVerdict: JudgeVerdict | null;
+      createdAt: number;
+    }>(
+      `SELECT s.id AS submissionId,s.student_id AS studentId,j.state AS status,s.judge_status AS judgeVerdict,s.received_at AS createdAt
+       FROM submissions s JOIN jobs j ON j.submission_id=s.id WHERE s.lab_id=?
+       ${actor.role === "student" ? "AND s.student_id=?" : ""} ORDER BY s.received_at DESC,s.id DESC LIMIT ? OFFSET ?`,
+      ...(actor.role === "student"
+        ? [labId, actor.id, limit, offset]
+        : [labId, limit, offset]),
+    );
+    return {
+      labId,
+      classId: lab.classId,
+      items: rows.map((row) => ({
+        ...row,
+        createdAt: new Date(row.createdAt).toISOString(),
+      })),
+    };
+  }
+
+  getSubmissionForTa(actor: Principal, submissionId: string) {
+    this.role(actor, "ta");
+    const row = this.one<{
+      submissionId: string;
+      labId: number;
+      studentId: string;
+      source: string;
+      judgeVerdict: JudgeVerdict | null;
+      checkerStatus: string;
+      jobState: string;
+      testResults: string;
+    }>(
+      `SELECT s.id AS submissionId,s.lab_id AS labId,s.student_id AS studentId,s.source,s.judge_status AS judgeVerdict,s.checker_status AS checkerStatus,j.state AS jobState,s.test_results AS testResults
+       FROM submissions s JOIN jobs j ON j.submission_id=s.id JOIN labs l ON l.id=s.lab_id JOIN ta_classes t ON t.class_id=l.class_id AND t.ta_id=? WHERE s.id=?`,
+      actor.id,
+      submissionId,
+    );
+    if (!row) throw new Problem("not-found");
+    return {
+      ...row,
+      testResults: JSON.parse(row.testResults) as JudgeVerdict[],
+    };
+  }
+
+  getAllVerdicts(actor: Principal, labId: number) {
+    this.requireOwnedLab(actor, labId);
+    return {
+      items: this.all<{
+        submissionId: string;
+        constraintId: string;
+        verdict: string;
+        evidence: string;
+        reason: string | null;
+      }>(
+        `SELECT v.submission_id AS submissionId,v.constraint_id AS constraintId,v.verdict,v.evidence,v.reason FROM verdicts v JOIN submissions s ON s.id=v.submission_id JOIN counted_heads h ON h.submission_id=s.id WHERE s.lab_id=? ORDER BY v.submission_id,v.constraint_id`,
+        labId,
+      ).map((row) => ({
+        ...row,
+        evidence: JSON.parse(row.evidence) as EvidenceLine[],
+      })),
+    };
+  }
+
+  humanGateSummary(actor: Principal, labId: number) {
+    this.requireOwnedLab(actor, labId);
+    const counts = this.one<{
+      passCount: number;
+      violationCount: number;
+      unsureCount: number;
+    }>(
+      `SELECT COUNT(*) FILTER(WHERE v.verdict='pass') AS passCount,COUNT(*) FILTER(WHERE v.verdict='violation') AS violationCount,COUNT(*) FILTER(WHERE v.verdict='unsure') AS unsureCount FROM verdicts v JOIN submissions s ON s.id=v.submission_id JOIN counted_heads h ON h.submission_id=s.id WHERE s.lab_id=?`,
+      labId,
+    )!;
+    const gate = this.one<{
+      state: string;
+      eligible: number | null;
+      requiredSample: number | null;
+    }>(
+      "SELECT state,eligible_pass_count AS eligible,required_sample_count AS requiredSample FROM human_gate_labs WHERE lab_id=?",
+      labId,
+    );
+    const reviews = this.one<{ required: number; completed: number }>(
+      `SELECT COUNT(*) AS required,COUNT(*) FILTER(WHERE r.decision IS NOT NULL) AS completed FROM review_obligations o JOIN reviews r ON r.id=o.review_id JOIN submissions s ON s.id=o.submission_id JOIN counted_heads h ON h.submission_id=s.id WHERE o.state='active' AND s.lab_id=?`,
+      labId,
+    )!;
+    const pendingProcessing = Boolean(
+      this.one(
+        "SELECT 1 FROM counted_heads h JOIN submissions s ON s.id=h.submission_id LEFT JOIN jobs j ON j.submission_id=s.id WHERE s.lab_id=? AND (j.state<>'completed' OR s.checker_status NOT IN ('complete','not_required')) LIMIT 1",
+        labId,
+      ),
+    );
+    return {
+      state: gate?.state ?? "open",
+      frozen: Boolean(gate),
+      eligiblePopulationSize: gate?.eligible ?? counts.passCount,
+      passCount: counts.passCount,
+      violationCount: counts.violationCount,
+      unsureCount: counts.unsureCount,
+      requiredSampledPassCount:
+        gate?.requiredSample ?? Math.ceil(counts.passCount / 10),
+      requiredReviewCount: reviews.required,
+      completedReviewCount: reviews.completed,
+      pendingReviewCount: reviews.required - reviews.completed,
+      blockingReasons: [
+        ...(pendingProcessing ? ["processing-pending"] : []),
+        ...(reviews.required > reviews.completed ? ["reviews-pending"] : []),
+      ],
+    };
+  }
+
+  quotaSummary(actor: Principal, labId: number) {
+    this.requireOwnedLab(actor, labId);
+    return {
+      items: this.all<{
+        provider: string;
+        maxCalls: number;
+        maxTokens: number;
+        maxCostMicrousd: number;
+        calls: number;
+        tokens: number;
+        costMicrousd: number;
+      }>(
+        `SELECT p.provider,p.max_calls AS maxCalls,p.max_tokens AS maxTokens,p.max_cost AS maxCostMicrousd,
+          COUNT(r.id) AS calls,COALESCE(SUM(r.usage_tokens),0) AS tokens,COALESCE(SUM(r.usage_cost),0) AS costMicrousd
+         FROM quota_policies p LEFT JOIN quota_reservations r ON r.lab_id=p.lab_id AND r.provider=p.provider
+         WHERE p.lab_id=? GROUP BY p.provider ORDER BY p.provider`,
+        labId,
+      ).map((row) => ({
+        ...row,
+        exhausted:
+          row.calls >= row.maxCalls ||
+          row.tokens >= row.maxTokens ||
+          row.costMicrousd >= row.maxCostMicrousd,
+      })),
+    };
+  }
+
+  listAccounts(actor: Principal) {
+    this.role(actor, "admin");
+    return this.all<{
+      id: string;
+      role: string;
+      username: string | null;
+      displayName: string | null;
+      status: string | null;
+      demo: number | null;
+    }>(
+      "SELECT u.id,u.role,c.username,c.display_name AS displayName,c.status,c.is_demo AS demo FROM users u LEFT JOIN account_credentials c ON c.user_id=u.id ORDER BY u.id",
+    ).map((row) => ({ ...row, demo: Boolean(row.demo) }));
+  }
+
+  updateAccount(
+    actor: Principal,
+    userId: string,
+    input: {
+      role?: Principal["role"];
+      displayName?: string;
+      disabled?: boolean;
+    },
+    now: number,
+  ): void {
+    this.write(() => {
+      this.role(actor, "admin");
+      if (input.role && !["ta", "student"].includes(input.role))
+        throw new WorkflowError("invalid-input");
+      if (
+        input.displayName !== undefined &&
+        (!input.displayName.trim() || input.displayName.length > 120)
+      )
+        throw new WorkflowError("invalid-input");
+      if (!this.one("SELECT 1 FROM users WHERE id=?", userId))
+        throw new Problem("not-found");
+      if (input.role)
+        this.db
+          .prepare("UPDATE users SET role=? WHERE id=?")
+          .run(input.role, userId);
+      if (input.displayName !== undefined)
+        this.db
+          .prepare(
+            "UPDATE account_credentials SET display_name=?,changed_at=? WHERE user_id=?",
+          )
+          .run(input.displayName, now, userId);
+      if (input.disabled !== undefined)
+        this.db
+          .prepare(
+            "UPDATE account_credentials SET status=?,changed_at=? WHERE user_id=?",
+          )
+          .run(input.disabled ? "disabled" : "active", now, userId);
+    });
+  }
+
   submit(
     actor: Principal,
     labId: number,

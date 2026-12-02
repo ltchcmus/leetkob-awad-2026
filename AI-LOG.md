@@ -1,5 +1,21 @@
 # LeeTKOB v1.0 — Task and AI Assistance Log
 
+## G3 — Product APIs, authorization, and frontend contract handoff (2 December 2026)
+
+- **Changed:** added repository-backed scoped APIs for account inventory/status
+  updates, classes and memberships, labs, submissions, TA source/verdict data,
+  and read-only Human Gate summaries. New routes reuse the G2 session/bearer
+  authentication path, so cookie mutations retain CSRF enforcement.
+- **Decision:** no migration 012 was needed: required state already exists in
+  migrations 001–011. Credential hashes, salts, sessions, seeds and sample
+  fingerprints remain absent from product responses.
+- **Rejected:** public enrollment, client-selected sampling, and password
+  provisioning were not introduced. Account credential creation remains the
+  registration/operator flow rather than a new privileged UI shortcut.
+- **Evidence:** `test/product-api.test.ts` initially failed because the
+  create-lab TA guard rejected `GET /v1/labs` for students (403); the guard was
+  constrained to POST and the test then passed. Typecheck passed after the fix.
+
 ## Project information
 
 Project: LeeTKOB

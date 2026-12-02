@@ -264,18 +264,42 @@ export function createApp(options: AppOptions): Server {
       );
       const reviews = /^\/v1\/labs\/([1-9][0-9]*)\/reviews$/.exec(rawPath);
       const lab = /^\/v1\/labs\/([1-9][0-9]*)$/.exec(rawPath);
+      const labWorkspace = /^\/v1\/labs\/([1-9][0-9]*)\/workspace$/.exec(
+        rawPath,
+      );
       const status = /^\/v1\/submissions\/([0-9a-f-]{36})$/.exec(rawPath);
       const publishedResult =
         /^\/v1\/submissions\/([0-9a-f-]{36})\/result$/.exec(rawPath);
       const reviewDecision = /^\/v1\/reviews\/([0-9a-f-]{36})\/decision$/.exec(
         rawPath,
       );
+      const submissionDetail =
+        /^\/v1\/submissions\/([0-9a-f-]{36})\/detail$/.exec(rawPath);
+      const classes = rawPath === "/v1/classes";
+      const classRoute = /^\/v1\/classes\/([1-9][0-9]*)$/.exec(rawPath);
+      const members = /^\/v1\/classes\/([1-9][0-9]*)\/members$/.exec(rawPath);
+      const taAssignment = /^\/v1\/classes\/([1-9][0-9]*)\/tas$/.exec(rawPath);
+      const enrollment =
+        /^\/v1\/classes\/([1-9][0-9]*)\/students\/([^/]+)$/.exec(rawPath);
+      const labVerdicts = /^\/v1\/labs\/([1-9][0-9]*)\/verdicts$/.exec(rawPath);
+      const humanGate = /^\/v1\/labs\/([1-9][0-9]*)\/human-gate$/.exec(rawPath);
+      const quota = /^\/v1\/labs\/([1-9][0-9]*)\/quota$/.exec(rawPath);
+      const accounts = rawPath === "/v1/accounts";
+      const account = /^\/v1\/accounts\/([^/]+)$/.exec(rawPath);
       const isCreateLab = rawPath === "/v1/labs";
       const authRoute =
         /^\/v1\/auth\/(login|logout|me|change-password|register)$/.exec(
           rawPath,
         );
-      const route = publish ?? submission ?? reviews ?? lab;
+      const route =
+        publish ??
+        submission ??
+        reviews ??
+        lab ??
+        labWorkspace ??
+        labVerdicts ??
+        humanGate ??
+        quota;
       const labId = Number(route?.[1]);
       if (
         (!route &&
@@ -283,6 +307,16 @@ export function createApp(options: AppOptions): Server {
           !status &&
           !publishedResult &&
           !reviewDecision &&
+          !submissionDetail &&
+          !classes &&
+          !classRoute &&
+          !members &&
+          !taAssignment &&
+          !enrollment &&
+          !accounts &&
+          !account &&
+          !quota &&
+          !labWorkspace &&
           !isCreateLab) ||
         (route && !Number.isSafeInteger(labId))
       )
@@ -290,9 +324,20 @@ export function createApp(options: AppOptions): Server {
       const expectedMethod =
         authRoute?.[1] === "me"
           ? "GET"
-          : publish || submission || reviewDecision || isCreateLab || authRoute
-            ? "POST"
-            : "GET";
+          : enrollment && request.method === "DELETE"
+            ? "DELETE"
+            : (classRoute || account) && request.method === "PATCH"
+              ? "PATCH"
+              : publish ||
+                  (submission && request.method === "POST") ||
+                  reviewDecision ||
+                  (isCreateLab && request.method === "POST") ||
+                  authRoute ||
+                  (classes && request.method === "POST") ||
+                  taAssignment ||
+                  enrollment
+                ? "POST"
+                : "GET";
       allowedMethod = expectedMethod;
       instance = publish
         ? `/v1/labs/${labId}/publish`
@@ -310,7 +355,31 @@ export function createApp(options: AppOptions): Server {
                     ? `/v1/submissions/${publishedResult[1]}/result`
                     : status
                       ? `/v1/submissions/${status[1]}`
-                      : "/v1/labs";
+                      : submissionDetail
+                        ? `/v1/submissions/${submissionDetail[1]}/detail`
+                        : account
+                          ? `/v1/accounts/${account[1]}`
+                          : accounts
+                            ? "/v1/accounts"
+                            : classes
+                              ? "/v1/classes"
+                              : classRoute
+                                ? `/v1/classes/${classRoute[1]}`
+                                : members
+                                  ? `/v1/classes/${members[1]}/members`
+                                  : taAssignment
+                                    ? `/v1/classes/${taAssignment[1]}/tas`
+                                    : enrollment
+                                      ? `/v1/classes/${enrollment[1]}/students/${enrollment[2]}`
+                                      : labWorkspace
+                                        ? `/v1/labs/${labId}/workspace`
+                                        : labVerdicts
+                                          ? `/v1/labs/${labId}/verdicts`
+                                          : humanGate
+                                            ? `/v1/labs/${labId}/human-gate`
+                                            : quota
+                                              ? `/v1/labs/${labId}/quota`
+                                              : "/v1/labs";
       const url = new URL(target, "http://localhost");
       if (request.method !== expectedMethod)
         throw new Problem("method-not-allowed");
@@ -438,13 +507,134 @@ export function createApp(options: AppOptions): Server {
       }
 
       const repository = workflow(options.repository);
+      if (accounts || account) {
+        if (principal.role !== "admin") throw new Problem("forbidden");
+        if (accounts) {
+          sendJson(response, 200, {
+            items: repository.listAccounts(principal),
+          });
+          return;
+        }
+        if (request.method === "GET") {
+          const item = repository
+            .listAccounts(principal)
+            .find((entry) => entry.id === decodeURIComponent(account![1]!));
+          if (!item) throw new Problem("not-found");
+          sendJson(response, 200, item);
+          return;
+        }
+        const body = await readObject(request, url);
+        repository.updateAccount(
+          principal,
+          decodeURIComponent(account![1]!),
+          {
+            ...(typeof body.role === "string"
+              ? { role: body.role as Principal["role"] }
+              : {}),
+            ...(typeof body.displayName === "string"
+              ? { displayName: body.displayName }
+              : {}),
+            ...(typeof body.disabled === "boolean"
+              ? { disabled: body.disabled }
+              : {}),
+          },
+          now.getTime(),
+        );
+        response.writeHead(204, securityHeaders);
+        response.end();
+        return;
+      }
+      if (classes || classRoute || members || taAssignment || enrollment) {
+        const classId = Number(
+          (classRoute ?? members ?? taAssignment ?? enrollment)?.[1],
+        );
+        if (classes && request.method === "GET") {
+          sendJson(response, 200, { items: repository.listClasses(principal) });
+          return;
+        }
+        if (classes) {
+          if (principal.role !== "admin") throw new Problem("forbidden");
+          const body = await readObject(request, url);
+          if (typeof body.name !== "string") throw new Problem("validation");
+          sendJson(response, 201, {
+            classId: repository.createClass(principal, body.name),
+          });
+          return;
+        }
+        if (members) {
+          sendJson(response, 200, {
+            items: repository.listMembers(principal, classId),
+          });
+          return;
+        }
+        if (taAssignment) {
+          const body = await readObject(request, url);
+          if (typeof body.taId !== "string") throw new Problem("validation");
+          repository.assignTa(principal, classId, body.taId);
+          response.writeHead(204, securityHeaders);
+          response.end();
+          return;
+        }
+        if (enrollment) {
+          const studentId = decodeURIComponent(enrollment[2]!);
+          if (request.method === "DELETE")
+            repository.removeStudent(principal, classId, studentId);
+          else repository.enrollStudent(principal, classId, studentId);
+          response.writeHead(204, securityHeaders);
+          response.end();
+          return;
+        }
+        if (request.method === "PATCH") {
+          const body = await readObject(request, url);
+          if (typeof body.name !== "string") throw new Problem("validation");
+          repository.renameClass(principal, classId, body.name);
+          response.writeHead(204, securityHeaders);
+          response.end();
+          return;
+        }
+        sendJson(response, 200, repository.getClass(principal, classId));
+        return;
+      }
+      if (labVerdicts) {
+        if (principal.role !== "ta") throw new Problem("forbidden");
+        sendJson(response, 200, repository.getAllVerdicts(principal, labId));
+        return;
+      }
+      if (humanGate) {
+        if (principal.role !== "ta") throw new Problem("forbidden");
+        sendJson(response, 200, repository.humanGateSummary(principal, labId));
+        return;
+      }
+      if (quota) {
+        if (principal.role !== "ta") throw new Problem("forbidden");
+        sendJson(response, 200, repository.quotaSummary(principal, labId));
+        return;
+      }
+      if (submissionDetail) {
+        if (principal.role !== "ta") throw new Problem("forbidden");
+        sendJson(
+          response,
+          200,
+          repository.getSubmissionForTa(principal, submissionDetail[1]!),
+        );
+        return;
+      }
+      if (labWorkspace) {
+        sendJson(response, 200, repository.getLab(principal, labId));
+        return;
+      }
       if (
-        (reviewDecision || isCreateLab || lab || reviews) &&
+        (reviewDecision ||
+          (isCreateLab && request.method === "POST") ||
+          lab ||
+          reviews) &&
         principal.role !== "ta"
       )
         throw new Problem("forbidden");
       if (
-        (submission || status || publishedResult) &&
+        (status ||
+          publishedResult ||
+          (submission && request.method === "POST")) &&
         principal.role !== "student"
       )
         throw new Problem("forbidden");
@@ -460,6 +650,10 @@ export function createApp(options: AppOptions): Server {
         return;
       }
       if (isCreateLab) {
+        if (request.method === "GET") {
+          sendJson(response, 200, { items: repository.listLabs(principal) });
+          return;
+        }
         const created = repository.createLab(
           principal,
           labInput(await readObject(request, url, 512 * 1024)),
@@ -468,6 +662,24 @@ export function createApp(options: AppOptions): Server {
         return;
       }
       if (submission) {
+        if (request.method === "GET") {
+          const limit = Number(url.searchParams.get("limit") ?? "50");
+          const offset = Number(url.searchParams.get("offset") ?? "0");
+          if (
+            !Number.isInteger(limit) ||
+            limit < 1 ||
+            limit > 100 ||
+            !Number.isInteger(offset) ||
+            offset < 0
+          )
+            throw new Problem("validation");
+          sendJson(
+            response,
+            200,
+            repository.listSubmissions(principal, labId, limit, offset),
+          );
+          return;
+        }
         const receipt = repository.submit(
           principal,
           labId,
