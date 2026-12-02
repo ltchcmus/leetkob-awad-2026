@@ -129,3 +129,18 @@ test("a value container is still relevant evidence for a separate manual allocat
   );
   assert.equal(result?.verdict, "violation");
 });
+
+for (const [name, declaration] of [
+  ["owning string", "std::string text;"],
+  ["null unique ownership", "std::unique_ptr<int> value;"],
+  ["shared ownership", "std::shared_ptr<int> value{};"],
+  ["sized value buffer", "std::vector<int> values(10);"],
+  ["initialized string", 'std::string text("hello");'],
+] as const) {
+  test("cleanup evidence must show ownership loss rather than " + name, async () => {
+    const source = "#include <memory>\n#include <vector>\n#include <string>\nvoid f(){\n  " + declaration + "\n}\n";
+    const [result] = await evaluate(cleanup, source, 5);
+    assert.equal(result?.verdict, "unsure");
+    assert.deepEqual(result?.evidence, []);
+  });
+}
