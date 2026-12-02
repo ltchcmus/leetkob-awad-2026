@@ -778,8 +778,14 @@ test("sampling metadata and empty samples survive restart without replacement", 
       sampled_at: now + 60_000,
     },
   );
-  assert.match(stored.verdict_set_fingerprint, /^[a-f0-9]{64}$/);
-  assert.match(stored.sample_seed_digest, /^[a-f0-9]{64}$/);
+  assert.equal(
+    stored.verdict_set_fingerprint,
+    createHash("sha256").update(`${submissionId}:pass`).digest("hex"),
+  );
+  assert.equal(
+    stored.sample_seed_digest,
+    createHash("sha256").update(Buffer.alloc(32, 14)).digest("hex"),
+  );
   const reopened = new WorkflowRepository(path);
   assert.deepEqual(
     reopened.finalizeHumanGateSample(labId, now + 60_001, {
