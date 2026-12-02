@@ -163,11 +163,11 @@ recorded candidate; a successful historical run does not establish the result fo
 The following runs were triggered for `pa4` at commit
 `069979baac919b96af501b6ca4a34ce787a9b77c`:
 
-| Workflow | Run | Last reported status |
-| --- | --- | --- |
-| Quality #130 | [46895940726](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46895940726) | PASS (37 s) |
-| Sandbox #92 | [46895940713](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46895940713) | PASS (3 min 25 s) |
-| Eval #31 | [46895941014](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46895941014) | In progress at last observation; see run for final result |
+| Workflow     | Run                                                                                   | Last reported status                                      |
+| ------------ | ------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Quality #130 | [46895940726](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46895940726) | PASS (37 s)                                               |
+| Sandbox #92  | [46895940713](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46895940713) | PASS (3 min 25 s)                                         |
+| Eval #31     | [46895941014](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46895941014) | In progress at last observation; see run for final result |
 
 The earlier [completed real-model Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46876446174)
 records the measured quality at checker commit `5b90cb6`; it is not the result of Eval #31.

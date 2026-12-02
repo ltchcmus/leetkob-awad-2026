@@ -53,22 +53,22 @@ recorded candidate; a successful historical run does not establish the result fo
 
 The following runs were triggered for the `pa4` tag at commit `069979baac919b96af501b6ca4a34ce787a9b77c`.
 
-| Workflow | Run | Last reported status |
-| --- | --- | --- |
-| Quality #130 | [46895940726](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46895940726) | PASS (37 s) |
-| Sandbox #92 | [46895940713](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46895940713) | PASS (3 min 25 s) |
-| Eval #31 | [46895941014](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46895941014) | In progress at last observation; see run for final result |
+| Workflow     | Run                                                                                   | Last reported status                                      |
+| ------------ | ------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Quality #130 | [46895940726](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46895940726) | PASS (37 s)                                               |
+| Sandbox #92  | [46895940713](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46895940713) | PASS (3 min 25 s)                                         |
+| Eval #31     | [46895941014](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46895941014) | In progress at last observation; see run for final result |
 
 The [completed real-model Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46876446174)
 at checker commit `5b90cb6` generated fresh predictions for the official and own datasets.
 It is separate from the tag evaluation.
 
-| Dataset | Pairs | Wrongful deductions | Recall | Unsure |
-| --- | ---: | ---: | ---: | ---: |
-| Official dev | 102 | 0 | 100% | 1.96% |
-| Own | 10 | 0 | 100% | 0% |
-| Extra own | 10 | 0 | 100% | 0% |
-| Baseline own | 80 | 0 | 100% | 0% |
+| Dataset      | Pairs | Wrongful deductions | Recall | Unsure |
+| ------------ | ----: | ------------------: | -----: | -----: |
+| Official dev |   102 |                   0 |   100% |  1.96% |
+| Own          |    10 |                   0 |   100% |     0% |
+| Extra own    |    10 |                   0 |   100% |     0% |
+| Baseline own |    80 |                   0 |   100% |     0% |
 
 The original scorer exited 0 on all four datasets. Official dataset integrity: 128 verified hashes.
 The full CI run used 78,578 tokens over 49 dispatched model calls; estimated free-tier cost was USD 0
@@ -172,17 +172,17 @@ Docker's --network none and omit the environment file.
 
 ## Documentation
 
-| Document | Purpose |
-| --- | --- |
-| [PA4.md](PA4.md) | Current milestone report, evaluation, guardrails, Human Gate and release evidence |
-| [SELF_ASSESSMENT_REPORT.md](SELF_ASSESSMENT_REPORT.md) | Criterion-level self-assessment |
-| [AI-LOG.md](AI-LOG.md) | Tools, changes and rejected suggestions |
-| [Finalization](docs/verification/pa4-finalization.md) | Pilot, deployment and verification evidence |
-| [QA and marking runbook](docs/verification/pa4-final-qa.md) | Reproducible commands and acceptance checks |
-| [Coverage ledger](docs/verification/pa4-coverage.md) | Executable coverage and distinct-scenario tracking |
-| [Submission handoff](docs/verification/pa4-submission-handoff.md) | Follow-up verification and release instructions |
-| [PA3.md](PA3.md) | Historical prototype, setup and synthetic-account walkthrough |
-| [PA2.md](PA2.md) | Historical publishing contract and quality gate |
+| Document                                                          | Purpose                                                                           |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [PA4.md](PA4.md)                                                  | Current milestone report, evaluation, guardrails, Human Gate and release evidence |
+| [SELF_ASSESSMENT_REPORT.md](SELF_ASSESSMENT_REPORT.md)            | Criterion-level self-assessment                                                   |
+| [AI-LOG.md](AI-LOG.md)                                            | Tools, changes and rejected suggestions                                           |
+| [Finalization](docs/verification/pa4-finalization.md)             | Pilot, deployment and verification evidence                                       |
+| [QA and marking runbook](docs/verification/pa4-final-qa.md)       | Reproducible commands and acceptance checks                                       |
+| [Coverage ledger](docs/verification/pa4-coverage.md)              | Executable coverage and distinct-scenario tracking                                |
+| [Submission handoff](docs/verification/pa4-submission-handoff.md) | Follow-up verification and release instructions                                   |
+| [PA3.md](PA3.md)                                                  | Historical prototype, setup and synthetic-account walkthrough                     |
+| [PA2.md](PA2.md)                                                  | Historical publishing contract and quality gate                                   |
 
 Historical milestone snapshots are available at [pa2](https://github.com/ltchcmus/leetkob-awad-2026/tree/pa2)
 and [pa3](https://github.com/ltchcmus/leetkob-awad-2026/tree/pa3). The current PA4 implementation
