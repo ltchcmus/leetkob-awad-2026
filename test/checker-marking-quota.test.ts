@@ -21,15 +21,15 @@ const probe = [
   "let now = 1000;",
   "let elapsed = 0;",
   "Date.now = () => now;",
-  'if (process.env.TEST_SHORT_WINDOW === "1") Object.defineProperty(performance, "now", { value: () => elapsed });',
+  'Object.defineProperty(performance, "now", { value: () => elapsed });',
   'const write = (entry) => appendFileSync(process.env.TEST_TIMING_LOG, JSON.stringify(entry) + "\\n");',
-  "timers.setTimeout = async (ms) => { now += ms; write({ wait: ms }); };",
+  'timers.setTimeout = async (ms) => { elapsed += ms; now += process.env.TEST_WALL_SHIFT === "1" ? ms - 15000 : ms; write({ wait: ms }); };',
   "syncBuiltinESMExports();",
   'if (process.env.TEST_DEADLINE === "1") AbortSignal.timeout = () => AbortSignal.abort();',
   "globalThis.fetch = async (url) => {",
   '  assert.equal(String(url), "https://api.groq.com/openai/v1/chat/completions");',
-  "  write({ dispatch: now });",
-  "  elapsed = 28 * 60_000 - 30_000;",
+  "  write({ dispatch: 1000 + elapsed });",
+  '  if (process.env.TEST_SHORT_WINDOW === "1") elapsed = 28 * 60_000 - 30_000;',
   '  if (process.env.TEST_UPSTREAM_429 === "1")',
   '    return new Response("{}", { status: 429, headers: { "retry-after": "45" } });',
   '  return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ results: [{ constraintId: "S1", verdict: "pass", evidence: [] }] }) } }], usage: { prompt_tokens: 200, completion_tokens: 10 } });',
@@ -128,6 +128,13 @@ function evaluate(t: TestContext, overrides: Record<string, string> = {}) {
 
 test("marking CLI waits for a local minute window and dispatches each submission once", (t) => {
   assert.deepEqual(evaluate(t), {
+    calls: [{ dispatch: 1000 }, { wait: 60100 }, { dispatch: 61100 }],
+    semantic: ["pass", "pass"],
+  });
+});
+
+test("marking CLI's quota window stays stable when the wall clock moves backwards", (t) => {
+  assert.deepEqual(evaluate(t, { TEST_WALL_SHIFT: "1" }), {
     calls: [{ dispatch: 1000 }, { wait: 60100 }, { dispatch: 61100 }],
     semantic: ["pass", "pass"],
   });
