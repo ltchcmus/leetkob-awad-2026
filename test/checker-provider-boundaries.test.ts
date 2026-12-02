@@ -180,6 +180,12 @@ const outcomes = [
   ["duplicate-id", "invalid_schema"],
   ["deduction", "invalid_schema"],
   ["malformed", "invalid_schema"],
+  ["refusal", "refusal"],
+  ["unsupported-verdict", "invalid_schema"],
+  ["no-violation-evidence", "invalid_evidence"],
+  ["bad-line-type", "invalid_schema"],
+  ["comment-evidence", "invalid_evidence"],
+  ["real-line-wrong-number", "invalid_evidence"],
 ] as const;
 
 for (const [mode, reason] of outcomes) {
@@ -200,6 +206,27 @@ for (const [mode, reason] of outcomes) {
     assert.equal(r.logs[0]?.outcome, reason);
   });
 }
+
+test("model-on CLI retains exact original evidence with CRLF source", (t) => {
+  const f = fixture(t);
+  const line = "int sum(int a,int b) { return a+b; }";
+  writeFileSync(
+    join(f.solutions, "private-submission-id-0.cpp"),
+    "// header\r\n" + line + "\r\n",
+  );
+  const r = f.run("exact-evidence");
+  assert.equal(r.status, 0);
+  assert.deepEqual(r.rows.find((row) => row.constraint === "S1")?.evidence, [
+    { line: 2, text: line },
+  ]);
+});
+
+test("model-on CLI drops provider response metadata matching configured secrets", (t) => {
+  const r = fixture(t).run("untrusted-request-id");
+  assert.equal(r.status, 0);
+  assert.equal(r.logs[0]?.providerRequestId, undefined);
+  assert.doesNotMatch(r.stderr, /cli-synthetic-provider-secret/);
+});
 
 test("model-on CLI rejects a nonapproved Groq endpoint before it contacts the transport", (t) => {
   const r = fixture(t).run("ok", {

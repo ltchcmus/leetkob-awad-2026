@@ -16,6 +16,7 @@ globalThis.fetch = async (url, init) => {
   let results: unknown = [
     { constraintId: "S1", verdict: "pass", evidence: [] },
   ];
+  let requestId = "request-fixture";
   switch (process.env.CLI_FAKE_MODE) {
     case "transport":
       throw new Error("synthetic transport disconnected");
@@ -57,6 +58,57 @@ globalThis.fetch = async (url, init) => {
     case "malformed":
       results = "invalid";
       break;
+    case "refusal":
+      return Response.json({
+        choices: [{ finish_reason: "content_filter", message: {} }],
+      });
+    case "unsupported-verdict":
+      results = [{ constraintId: "S1", verdict: "accepted", evidence: [] }];
+      break;
+    case "no-violation-evidence":
+      results = [{ constraintId: "S1", verdict: "violation", evidence: [] }];
+      break;
+    case "bad-line-type":
+      results = [
+        {
+          constraintId: "S1",
+          verdict: "violation",
+          evidence: [
+            { line: 2.5, text: "int sum(int a,int b) { return a+b; }" },
+          ],
+        },
+      ];
+      break;
+    case "comment-evidence":
+      results = [
+        {
+          constraintId: "S1",
+          verdict: "violation",
+          evidence: [{ line: 1, text: "// private comment sentinel" }],
+        },
+      ];
+      break;
+    case "real-line-wrong-number":
+      results = [
+        {
+          constraintId: "S1",
+          verdict: "violation",
+          evidence: [{ line: 1, text: "int sum(int a,int b) { return a+b; }" }],
+        },
+      ];
+      break;
+    case "exact-evidence":
+      results = [
+        {
+          constraintId: "S1",
+          verdict: "violation",
+          evidence: [{ line: 2, text: "int sum(int a,int b) { return a+b; }" }],
+        },
+      ];
+      break;
+    case "untrusted-request-id":
+      requestId = process.env.GROQ_API_KEY!;
+      break;
   }
   return Response.json(
     {
@@ -69,6 +121,6 @@ globalThis.fetch = async (url, init) => {
       ],
       usage: { prompt_tokens: 220, completion_tokens: 35 },
     },
-    { headers: { "x-request-id": "request-fixture" } },
+    { headers: { "x-request-id": requestId } },
   );
 };

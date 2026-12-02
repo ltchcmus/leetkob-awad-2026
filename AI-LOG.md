@@ -1745,3 +1745,24 @@ edited to make a result pass.
 
 The hosted real-model job reported a missing approved environment profile.
 This is a configuration failure. It establishes no scored real-model result.
+
+## 2 December 2026 — Defensive admission verification
+
+Thịnh used Codex to expand CLI and sandbox coverage with disposable fixtures and
+synthetic transport. The new CLI tests found six failing cases before the fix:
+empty rules, bad UTF-8 in two input roles, a redirected solution directory,
+blank constraint fields, and an oversized source. Input reading now checks
+canonical containment, regular files, UTF-8 and size. Both published and
+single-problem layouts are retained.
+
+The sandbox admission tests exposed acceptance of a blank submission identifier
+and acceptance by coercion of array-valued image digests and run IDs. The
+validator now rejects those shapes. Fake engine attestation exercises incorrect
+network, user, privilege, resource, mount and environment settings before
+execution and verifies cleanup without launching student code.
+
+The offline CLI provider suite covers failed transport, schema, original
+evidence, logs, privacy and provider quotas using a subprocess fake. Provider
+credentials or requests from the environment are excluded from this test
+profile. These are unit and contract checks. Real Docker acceptance and live
+model scoring are recorded separately.
