@@ -1910,3 +1910,58 @@ publication-stage failures. Focused Human Gate, PA3 integration, Publish and
 queue coverage passed 67/67. The complete backend quality gate passed lint,
 format check, typecheck, `npm test` (213 pass, 0 fail, 0 skipped) and
 `git diff --check`. No frontend or real-model run was applicable.
+
+## 2 December 2026 — PA4 Human Gate G1.5 and G1.6 published results
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Changed:** Added checksum-tracked migration 010 and the additive
+`GET /v1/submissions/{submissionId}/result` contract. The Publish transaction
+now snapshots each current counted submission's final judge status, prepared
+mark, configured deduction amounts for confirmed human violations, and
+publication time. The student endpoint reads only this immutable snapshot.
+It requires the owning student; it returns no pre-publication record and never
+serializes AI verdicts, evidence, unsure reasons, review state, provisional
+marks/deductions, or Human Gate sampling metadata. The compatible API contract
+is documented in `docs/contract/published-results.md`.
+
+**Kept:** Existing PA2/PA3 receipts and marks, historical published labs,
+Migration 009 policy behavior, demo bearer accounts, frozen review obligations,
+and fail-closed publication checks. No model/checker output can write a mark:
+published deductions come from the persisted constraint snapshot and an
+authorized human `violation` decision only.
+
+**Changed after evidence:** The first new targeted run failed four tests with
+SQLite `near "constraint": syntax error` while inserting the publication
+snapshot. `constraint` was a reserved SQL token used as an alias. It was
+renamed to `constraint_item`; the direct targeted rerun passed 4/4, including
+the existing 115-verdict G1.4b regression.
+
+**Rejected:** Returning live review/checker rows from the result endpoint,
+granting TA/admin result reads, deriving deductions from checker/model text,
+or adding a client-controlled result/sampling parameter. There is no frontend
+consumer change because the endpoint is additive and no existing UI consumes
+this result resource.
+
+**Evidence:** `published-results.test.ts` proves pre-publication 404 privacy,
+own-result HTTP access, cross-student 404, TA/admin 403, unauthenticated 401,
+GET-only routing, configured-deduction snapshot integrity, byte-stable Publish
+replay, rejected late review mutation, and database-reopen persistence.
+`human-gate-review-publication.test.ts` uses independent SQLite connections to
+hold a write transaction while Publish receives retryable 503 with no receipt,
+then proves stale review versions conflict and Publish stays blocked until all
+real active obligations are completed. Existing tests map the remaining R4
+requirements: `human-gate-foundation.test.ts` covers immutable verdicts,
+sampling sizes/seeds/restart/isolation/deadline/processing and stale heads;
+`human-gate-publish-readiness.test.ts` proves 100 pass + 10 violation + 5
+unsure yields 10 sampled passes and exactly 25 required reviews, leaving 90
+non-sampled passes unreviewed; `publish.contract.test.ts` covers authorized
+HTTP Publish, 24-request convergence, rollback and idempotency; and
+`queue.persistence.test.ts` covers checker/mark boundaries and PA3 durability.
+
+**Validation:** Focused Human Gate/Publish/result tests passed 46/46. The full
+backend suite passed 218 tests with zero failures, skips, or todos.
+`npm run lint`, `npm run format:check`, `npm run typecheck`, and
+`git diff --check` passed. The frontend additive-contract regression passed
+lint, format, typecheck, 22 tests, and `npm run build`. No real-model,
+deployment, or Docker/Linux sandbox run occurred.
