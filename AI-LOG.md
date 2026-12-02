@@ -1806,3 +1806,10 @@ Existing routing tests now expect that proved call to be a hard-rule violation.
 Malformed rules still abstain and neither route invokes the semantic model.
 The official 128-file integrity check passed. The unchanged own case is now
 caught at line 13 by the original evaluator.
+
+## 2 December 2026 — Ownership evidence from an alias
+
+[Hosted Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46815909181) produced all 202 prediction rows. The official set caught 37/37 violations with 6 unsure and one wrongful cleanup deduction. All 33 violations in the own sets were caught with zero wrongful deductions. The run recorded 49 provider request IDs and 75,193 input, output and reasoning tokens in the approved free profile.
+
+- Changed: independently reproduced the faulty verdict with a fake model. The new guard abstains when the sole cleanup evidence is a recognized standard owning alias declaration and ordinary mutations of that value, and the source has no visible manual storage operations. Two new regressions failed before the guard and pass after it. A custom alias or a raw allocation remains outside this new rule.
+- Rejected: changing the labelled examples or crediting the archived replay as a green hosted job. Replaying the guard on the saved official outputs changed one violation to unsure. The unchanged scorer reported 0 wrongful, 37/37 caught, 7 unsure and 0 missing. This used no new provider calls. A fresh run still needs available quota.
