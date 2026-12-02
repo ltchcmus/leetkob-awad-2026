@@ -20,16 +20,22 @@ const probe = [
   'import timers from "node:timers/promises";',
   "let now = 1000;",
   "let elapsed = 0;",
+  "let deadlineOffset = 0;",
   "Date.now = () => now;",
-  'Object.defineProperty(performance, "now", { value: () => elapsed });',
+  'Object.defineProperty(performance, "now", { value: () => elapsed + deadlineOffset });',
   'const write = (entry) => appendFileSync(process.env.TEST_TIMING_LOG, JSON.stringify(entry) + "\\n");',
   'timers.setTimeout = async (ms) => { elapsed += ms; now += process.env.TEST_WALL_SHIFT === "1" ? ms - 15000 : ms; write({ wait: ms }); };',
   "syncBuiltinESMExports();",
-  'if (process.env.TEST_DEADLINE === "1") AbortSignal.timeout = () => AbortSignal.abort();',
+  "const originalTimeout = AbortSignal.timeout;",
+  "AbortSignal.timeout = (ms) => {",
+  '  if (process.env.TEST_DEADLINE === "1") return AbortSignal.abort();',
+  '  if (process.env.TEST_SHORT_WINDOW === "1" && ms === 28 * 60_000) deadlineOffset = ms - 30_000;',
+  "  return originalTimeout(ms);",
+  "};",
   "globalThis.fetch = async (url) => {",
   '  assert.equal(String(url), "https://api.groq.com/openai/v1/chat/completions");',
   "  write({ dispatch: 1000 + elapsed });",
-  '  if (process.env.TEST_SHORT_WINDOW === "1") elapsed = 28 * 60_000 - 30_000;',
+  '  if (process.env.TEST_WALL_FORWARD === "1") now += 120_000;',
   '  if (process.env.TEST_UPSTREAM_429 === "1")',
   '    return new Response("{}", { status: 429, headers: { "retry-after": "45" } });',
   '  return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ results: [{ constraintId: "S1", verdict: "pass", evidence: [] }] }) } }], usage: { prompt_tokens: 200, completion_tokens: 10 } });',
@@ -135,6 +141,13 @@ test("marking CLI waits for a local minute window and dispatches each submission
 
 test("marking CLI's quota window stays stable when the wall clock moves backwards", (t) => {
   assert.deepEqual(evaluate(t, { TEST_WALL_SHIFT: "1" }), {
+    calls: [{ dispatch: 1000 }, { wait: 60100 }, { dispatch: 61100 }],
+    semantic: ["pass", "pass"],
+  });
+});
+
+test("marking CLI does not dispatch early if the wall clock jumps forwards", (t) => {
+  assert.deepEqual(evaluate(t, { TEST_WALL_FORWARD: "1" }), {
     calls: [{ dispatch: 1000 }, { wait: 60100 }, { dispatch: 61100 }],
     semantic: ["pass", "pass"],
   });

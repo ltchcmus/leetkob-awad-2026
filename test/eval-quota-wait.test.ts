@@ -34,7 +34,8 @@ test("exhausted day budget and in-flight capacity do not offer a minute retry", 
 });
 
 test("fake provider dispatches exactly once after waiting out a local quota denial", async (t) => {
-  t.mock.timers.enable({ apis: ["Date"], now: 1000 });
+  let now = 1000;
+  t.mock.method(performance, "now", () => now);
   const success = {
     kind: "success" as const,
     text: '[{"constraintId":"C1","verdict":"pass","evidence":[]}]',
@@ -75,10 +76,10 @@ test("fake provider dispatches exactly once after waiting out a local quota deni
     },
     {
       deadline: 120_000,
-      now: Date.now,
+      now: () => now,
       wait: async (ms) => {
         waits.push(ms);
-        t.mock.timers.tick(ms);
+        now += ms;
       },
     },
   );

@@ -188,7 +188,9 @@ export class ModelRouter {
         );
         return reject("budget");
       }
-      if (!breaker.acquire(Date.now())) {
+      // In-process cooldowns and rolling windows measure elapsed time.
+      const now = performance.now();
+      if (!breaker.acquire(now)) {
         outcome = "circuit_open";
         record(
           provider,
@@ -199,7 +201,6 @@ export class ModelRouter {
         );
         continue;
       }
-      const now = Date.now();
       const release = limiter.reserve(tokens, now);
       if (!release) {
         breaker.defer();
@@ -234,7 +235,7 @@ export class ModelRouter {
         this.budget.release(labId, tokens);
         breaker.defer();
       } else {
-        breaker.settle(result, Date.now());
+        breaker.settle(result, performance.now());
       }
       const validation =
         result.kind === "success"

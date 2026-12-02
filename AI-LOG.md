@@ -1818,3 +1818,5 @@ caught at line 13 by the original evaluator.
 
 - Changed: shared the quota-window retry between the hosted scorer and the Docker checker. The marking image enables it for model-on runs and caps model work at 28 minutes. Local minute-window denials wait before one admission retry, subject to a second attempt for clock drift. A fake transport verified the wait, a daily cap, an upstream throttle, the deadline and complete hard-rule and unsure rows.
 - Rejected: replaying a request already dispatched, raising provider caps, or using a real key for regression tests. The local tests use a simulated clock and no network.
+
+- Changed: quota windows and retry cooldowns now use elapsed monotonic time. In a Docker HTTPS rehearsal, the wall clock drifted during the first minute wait. The new fake-clock cases exercise forward and backward wall-clock changes while preserving the minute cap. Audit timestamps and durable ledger timestamps remain wall-clock values.
