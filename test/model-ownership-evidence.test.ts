@@ -3,10 +3,16 @@ import { test } from "node:test";
 import { FakeProvider } from "../src/ai/providers/fake.ts";
 import { ModelRouter } from "../src/ai/router.ts";
 
-async function evaluate(constraint: string, source: string, citedLine: number) {
-  const evidence = [
-    { line: citedLine, text: source.split("\n")[citedLine - 1] },
-  ];
+async function evaluate(
+  constraint: string,
+  source: string,
+  citedLines: number | number[],
+) {
+  const lines = source.split("\n");
+  const evidence = [citedLines].flat().map((line) => ({
+    line,
+    text: lines[line - 1],
+  }));
   const provider = new FakeProvider(
     "fixture",
     { requestsPerMinute: 10, tokensPerMinute: 50_000, concurrency: 1 },
@@ -36,6 +42,61 @@ async function evaluate(constraint: string, source: string, citedLine: number) {
 }
 
 const cleanup = "Release all allocated memory. Destructors count as cleanup.";
+
+test("an alias declaration and ordinary owning string mutation are insufficient leak evidence", async () => {
+  const source = [
+    "#include <string>",
+    "using Text = std::basic_string<char>;",
+    "void collect() {",
+    "  Text readings;",
+    "  while (next()) readings += 'x';",
+    "}",
+  ].join("\n");
+  const [result] = await evaluate(cleanup, source, [4, 5]);
+  assert.equal(result?.verdict, "unsure");
+  assert.equal(result?.reason, "invalid_evidence");
+  assert.deepEqual(result?.evidence, []);
+});
+
+test("a typedef to a standard owning container keeps automatic lifetime", async () => {
+  const source = [
+    "#include <vector>",
+    "typedef std::vector<double> Measurements;",
+    "void collect() {",
+    "  Measurements readings;",
+    "  readings.push_back(0.5);",
+    "}",
+  ].join("\n");
+  const [result] = await evaluate(cleanup, source, [4, 5]);
+  assert.equal(result?.verdict, "unsure");
+});
+
+test("a standard-container alias does not hide an explicit allocation elsewhere", async () => {
+  const source = [
+    "#include <string>",
+    "using Text = std::basic_string<char>;",
+    "void collect() {",
+    "  Text readings;",
+    "  readings += 'x';",
+    "  int* forgotten = new int(1);",
+    "}",
+  ].join("\n");
+  const [result] = await evaluate(cleanup, source, [4, 5, 6]);
+  assert.equal(result?.verdict, "violation");
+  assert.equal(result?.evidence.at(-1)?.line, 6);
+});
+
+test("a custom alias is insufficient to infer automatic ownership", async () => {
+  const source = [
+    "using Text = custom::Buffer<char>;",
+    "void collect() {",
+    "  Text readings;",
+    "  readings += 'x';",
+    "}",
+  ].join("\n");
+  const [result] = await evaluate(cleanup, source, [3, 4]);
+  assert.equal(result?.verdict, "violation");
+});
 
 test("a local owning value-container declaration alone cannot substantiate a memory leak", async () => {
   const source =
