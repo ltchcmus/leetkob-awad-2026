@@ -1776,3 +1776,8 @@ model scoring are recorded separately.
 
 - Changed: updated the locked ESLint dependencies cross-spawn and minimatch and moved the frontend test runner to Vitest 4.1.12. Fresh npm audits returned zero findings for both workspaces. The project runtime is Node 24.11.0. It passed the frontend typecheck, lint, formatting, 22 tests and production build.
 - Rejected: removing browser storage assertions to accommodate a different Node version. The assertions pass with jsdom on the pinned runtime.
+
+## PA4 network-restricted marking image
+
+- Changed: the checker image enables Node's proxy environment support. A local fake CONNECT proxy inside a network-disabled container saw no requests under the old startup configuration. With proxy handling enabled, it saw only api.groq.com:443 and the checker returned a complete unsure prediction when the fake proxy refused the tunnel.
+- Rejected: turning off TLS verification or treating a local proxy check as a held-out score. Real marking still needs the approved provider profile and a timed run through the actual marking network.
