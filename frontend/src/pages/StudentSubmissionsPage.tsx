@@ -1,14 +1,71 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ApiError, isAbort } from '../api/client';
+import type { PublishedResult, SubmissionListItem } from '../api/types';
 import { SubmissionStatusPanel } from '../components/SubmissionStatus';
 import { Banner, EmptyState, FieldError, PageHeader } from '../components/ui';
 import { formatLocal, shortId } from '../lib/format';
 import { normalizeUuid } from '../lib/validation';
 import { useData } from '../state/data';
+import { useClient } from '../state/session';
 
 export function StudentSubmissionsPage({ navigate }: { navigate: (to: string) => void }) {
   const { student, setStudent } = useData();
+  const client = useClient();
   const [lookup, setLookup] = useState('');
   const [err, setErr] = useState<string | null>(null);
+  const [history, setHistory] = useState<(SubmissionListItem & { labId: number })[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState<PublishedResult | null>(null);
+  const [resultPending, setResultPending] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void client
+      .getLabs()
+      .then(async ({ data }) =>
+        Promise.all(
+          data.items.map(async (lab) => {
+            const { items } = (await client.getSubmissions(lab.labId)).data;
+            return { labId: lab.labId, items };
+          }),
+        ),
+      )
+      .then((lists) => {
+        if (active)
+          setHistory(
+            lists.flatMap((list) => list.items.map((item) => ({ ...item, labId: list.labId }))),
+          );
+      })
+      .catch((error: unknown) => {
+        if (active && !isAbort(error))
+          setErr(error instanceof ApiError ? error.detail : 'Không tải được lịch sử bài nộp.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [client]);
+
+  useEffect(() => {
+    if (!student.selectedId) return;
+    let active = true;
+    setResult(null);
+    setResultPending(true);
+    void client
+      .getPublishedResult(student.selectedId)
+      .then(({ data }) => {
+        if (active) setResult(data);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setResultPending(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [client, student.selectedId]);
 
   const open = () => {
     const id = normalizeUuid(lookup);
@@ -26,7 +83,7 @@ export function StudentSubmissionsPage({ navigate }: { navigate: (to: string) =>
       <PageHeader
         crumb="Sinh viên / Bài nộp của tôi"
         title="Bài nộp của tôi"
-        subtitle="Chỉ gồm bài bạn đã nộp trong phiên này hoặc UUID của chính bạn nhập vào."
+        subtitle="Lịch sử từ server; kết quả chính thức chỉ hiển thị sau khi lab được công bố."
         actions={
           <button
             type="button"
@@ -38,19 +95,21 @@ export function StudentSubmissionsPage({ navigate }: { navigate: (to: string) =>
         }
       />
       <Banner tone="info">
-        API không có danh sách lịch sử nộp bài. Hãy lưu UUID bài nộp. Server chỉ trả bài của chính
-        tài khoản đang đăng nhập; UUID của người khác sẽ cho 404.
+        Server chỉ trả bài của chính tài khoản đang đăng nhập. Trước công bố, không có điểm hay
+        deduction tạm tính.
       </Banner>
       <div className="grid-2 top-gap">
         <section className="card" aria-labelledby="sub-list">
           <div className="card-head">
-            <h2 id="sub-list">Trong phiên ({student.receipts.length})</h2>
+            <h2 id="sub-list">Lịch sử ({history.length})</h2>
           </div>
-          {student.receipts.length === 0 ? (
-            <EmptyState title="Chưa có bài nộp trong phiên" />
+          {loading ? (
+            <p className="muted">Đang tải lịch sử…</p>
+          ) : history.length === 0 ? (
+            <EmptyState title="Chưa có bài nộp" />
           ) : (
             <div className="receipt-list">
-              {student.receipts.map((r) => (
+              {history.map((r) => (
                 <button
                   key={r.submissionId}
                   type="button"
@@ -63,6 +122,7 @@ export function StudentSubmissionsPage({ navigate }: { navigate: (to: string) =>
                   <strong>Lab #{r.labId}</strong>
                   <div className="mono small muted">{shortId(r.submissionId)}</div>
                   <div className="small muted">{formatLocal(r.createdAt)}</div>
+                  <div className="small muted">{r.status}</div>
                 </button>
               ))}
             </div>
@@ -98,6 +158,18 @@ export function StudentSubmissionsPage({ navigate }: { navigate: (to: string) =>
               Chọn một bài ở bên trái hoặc nhập UUID.
             </EmptyState>
           )}
+          {student.selectedId ? (
+            result ? (
+              <Banner tone="success" title="Kết quả chính thức đã công bố">
+                Điểm: {result.markTenths / 10} · Judge: {result.judgeVerdict} · Deductions:{' '}
+                {result.deductions.length}
+              </Banner>
+            ) : resultPending ? (
+              <p className="muted">Đang kiểm tra kết quả công bố…</p>
+            ) : (
+              <Banner tone="info">Kết quả chính thức chưa được công bố.</Banner>
+            )
+          ) : null}
         </div>
       </div>
     </>

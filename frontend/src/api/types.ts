@@ -14,6 +14,22 @@ export interface ClassSummary {
   name: string;
 }
 
+export interface AccountSummary {
+  id: string;
+  username: string;
+  displayName: string;
+  role: 'admin' | 'ta' | 'student';
+  disabled: boolean;
+  demo: boolean;
+}
+
+export interface ClassMember {
+  id: string;
+  username: string;
+  displayName: string;
+  role: 'ta' | 'student';
+}
+
 export interface ListedLab {
   labId: number;
   classId: number;
@@ -80,6 +96,23 @@ export interface StudentStatus {
   judgeVerdict: Verdict | null;
   testVerdicts: Verdict[];
   createdAt: string;
+}
+
+export interface SubmissionListItem {
+  submissionId: string;
+  studentId: string;
+  status: JobStatus;
+  judgeVerdict: Verdict | null;
+  createdAt: string;
+}
+
+export interface PublishedResult {
+  labId: number;
+  submissionId: string;
+  judgeVerdict: Verdict;
+  markTenths: number;
+  deductions: { constraintId: string; deductionTenths: number }[];
+  publishedAt: string;
 }
 
 export interface EvidenceLine {

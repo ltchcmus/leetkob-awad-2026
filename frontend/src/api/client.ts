@@ -7,11 +7,15 @@ import type {
   ReviewList,
   StudentStatus,
   SubmissionReceipt,
+  SubmissionListItem,
+  PublishedResult,
   VersionInfo,
   ClassSummary,
   ListedLab,
   HumanGateSummary,
   WorkspaceLab,
+  AccountSummary,
+  ClassMember,
 } from './types';
 
 /** Structured, token-free description of a failed request. */
@@ -80,7 +84,7 @@ export interface ClientHooks {
 }
 
 interface RequestOptions {
-  method: 'GET' | 'POST';
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   path: string;
   body?: unknown;
   headers?: Record<string, string>;
@@ -288,6 +292,31 @@ export function createClient(hooks: ClientHooks) {
       request<CreateLabResponse>({ method: 'POST', path: '/v1/labs', body, signal }),
     getClasses: (signal?: AbortSignal) =>
       request<{ items: ClassSummary[] }>({ method: 'GET', path: '/v1/classes', signal }),
+    createClass: (name: string) =>
+      request<{ classId: number }>({ method: 'POST', path: '/v1/classes', body: { name } }),
+    renameClass: (classId: number, name: string) =>
+      request<void>({ method: 'PATCH', path: `/v1/classes/${classId}`, body: { name } }),
+    getAccounts: (signal?: AbortSignal) =>
+      request<{ items: AccountSummary[] }>({ method: 'GET', path: '/v1/accounts', signal }),
+    updateAccount: (
+      id: string,
+      body: Partial<Pick<AccountSummary, 'role' | 'displayName' | 'disabled'>>,
+    ) => request<void>({ method: 'PATCH', path: `/v1/accounts/${encodeURIComponent(id)}`, body }),
+    getMembers: (classId: number) =>
+      request<{ items: ClassMember[] }>({ method: 'GET', path: `/v1/classes/${classId}/members` }),
+    assignTa: (classId: number, taId: string) =>
+      request<void>({ method: 'POST', path: `/v1/classes/${classId}/tas`, body: { taId } }),
+    enrollStudent: (classId: number, studentId: string) =>
+      request<void>({
+        method: 'POST',
+        path: `/v1/classes/${classId}/students/${encodeURIComponent(studentId)}`,
+        body: {},
+      }),
+    removeStudent: (classId: number, studentId: string) =>
+      request<void>({
+        method: 'DELETE',
+        path: `/v1/classes/${classId}/students/${encodeURIComponent(studentId)}`,
+      }),
     getLabs: (signal?: AbortSignal) =>
       request<{ items: ListedLab[] }>({ method: 'GET', path: '/v1/labs', signal }),
     getWorkspace: (labId: number, signal?: AbortSignal) =>
@@ -306,6 +335,18 @@ export function createClient(hooks: ClientHooks) {
       }),
     getSubmission: (submissionId: string, signal?: AbortSignal) =>
       request<StudentStatus>({ method: 'GET', path: `/v1/submissions/${submissionId}`, signal }),
+    getSubmissions: (labId: number, signal?: AbortSignal) =>
+      request<{ labId: number; classId: number; items: SubmissionListItem[] }>({
+        method: 'GET',
+        path: `/v1/labs/${labId}/submissions?limit=100&offset=0`,
+        signal,
+      }),
+    getPublishedResult: (submissionId: string, signal?: AbortSignal) =>
+      request<PublishedResult>({
+        method: 'GET',
+        path: `/v1/submissions/${submissionId}/result`,
+        signal,
+      }),
     getReviews: (labId: number, signal?: AbortSignal) =>
       request<ReviewList>({ method: 'GET', path: `/v1/labs/${labId}/reviews`, signal }),
     decide: (reviewId: string, body: DecisionRequest, signal?: AbortSignal) =>

@@ -2104,3 +2104,23 @@ into the draft store.
 build and `git diff --check` passed. This remains partial G4 work: the Admin
 management UI, authoritative submission-history/result UI, focused recovery
 tests, browser E2E and screenshots remain outstanding.
+
+## 2 December 2026 — PA4 G4a student results and admin workspace
+
+**Changed:** Student submissions now list each enrolled lab's scoped, bounded
+server history and select a server-returned submission without requiring a
+manual UUID. The published-result request is separate: it renders a result
+only when `GET /v1/submissions/{id}/result` succeeds; its normal 404 path is
+shown as pending publication and never derives marks/deductions from judge or
+checker data.
+
+**Changed:** Replaced the Admin placeholder with real `/accounts`, `/classes`
+and membership API calls. It supports permitted role/status updates, class
+create/rename, member listing, TA assignment and student enrollment/removal.
+The UI does not offer credential provisioning and disables actions for demo
+accounts; server authorization remains authoritative.
+
+**Evidence:** Frontend lint, Prettier, TypeScript, existing Vitest 22/22,
+production build and diff check passed. Focused new UI tests were not added in
+this execution, so this checkpoint remains partial despite the verified UI
+implementation.
