@@ -242,14 +242,20 @@ function predictionPath(data: string, output: string): string {
   return destination;
 }
 
-export async function runCli(arguments_: string[]): Promise<void> {
+export async function runCli(
+  arguments_: string[],
+  signal?: AbortSignal,
+): Promise<void> {
   const options = parseOptions(arguments_);
   const destination = predictionPath(options.data, options.predictions);
   const window =
     process.env.MODEL_OFF === "0" && process.env.LEETKOB_QUOTA_WAIT === "1"
       ? {
           deadline: performance.now() + MARKING_MODEL_WINDOW_MS,
-          signal: AbortSignal.timeout(MARKING_MODEL_WINDOW_MS),
+          signal: AbortSignal.any([
+            AbortSignal.timeout(MARKING_MODEL_WINDOW_MS),
+            ...(signal ? [signal] : []),
+          ]),
         }
       : undefined;
   let entries: CallLog[] = [];
@@ -288,7 +294,7 @@ export async function runCli(arguments_: string[]): Promise<void> {
             },
           },
         )
-      : await checkSubmission(input, router);
+      : await checkSubmission(input, router, signal);
     rows.push(
       ...checked.evaluations.map((evaluation) => ({
         solution: input.solution,
@@ -315,11 +321,19 @@ export async function runCli(arguments_: string[]): Promise<void> {
 }
 
 if (import.meta.main) {
+  const controller = new AbortController();
+  const interrupt = () => controller.abort();
+  process.once("SIGINT", interrupt);
+  process.once("SIGTERM", interrupt);
   try {
-    await runCli(process.argv.slice(2));
+    await runCli(process.argv.slice(2), controller.signal);
+    if (controller.signal.aborted) process.exitCode = 130;
   } catch (error) {
     const message = error instanceof Error ? error.message : "unknown error";
     process.stderr.write(`checker: ${message}\n`);
     process.exitCode = 2;
+  } finally {
+    process.removeListener("SIGINT", interrupt);
+    process.removeListener("SIGTERM", interrupt);
   }
 }
