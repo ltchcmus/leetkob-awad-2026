@@ -186,6 +186,31 @@ export class PublicationRepository {
         .run(labId);
       this.db
         .prepare(
+          `INSERT INTO published_results (
+             lab_id, submission_id, student_id, judge_status, score_tenths, deductions, published_at
+           )
+           SELECT ?, submission.id, counted.student_id, counted.judge_status,
+                  counted.score_tenths,
+                  COALESCE((
+                    SELECT json_group_array(json_object(
+                      'constraintId', review.constraint_id,
+                      'deductionTenths', json_extract(constraint_item.value, '$.deductionTenths')
+                    ))
+                    FROM reviews review
+                    JOIN submission_snapshots snapshot ON snapshot.submission_id = review.submission_id
+                    JOIN json_each(snapshot.payload, '$.constraints') constraint_item
+                      ON json_extract(constraint_item.value, '$.id') = review.constraint_id
+                    WHERE review.submission_id = submission.id
+                      AND review.decision = 'violation'
+                  ), '[]'), ?
+           FROM counted_submissions counted
+           JOIN counted_heads head ON head.counted_id = counted.id
+           JOIN submissions submission ON submission.id = head.submission_id
+           WHERE counted.lab_id = ?`,
+        )
+        .run(labId, receipt.publishedAt, labId);
+      this.db
+        .prepare(
           `INSERT INTO publication_audit (lab_id, actor_id, at, event)
            VALUES (?, ?, ?, 'lab.published')`,
         )

@@ -90,7 +90,7 @@ test("fresh schema prepares durable human-gate lifecycle tables", (t) => {
   }
   assert.equal(
     repo.db.prepare("SELECT COUNT(*) AS n FROM schema_migrations").get()?.n,
-    9,
+    10,
   );
   assert.equal(
     repo.db
@@ -305,7 +305,7 @@ test("Range A database upgrades without changing quota, reviews, or migration ch
     assert.equal(
       upgraded.db.prepare("SELECT COUNT(*) AS n FROM schema_migrations").get()
         ?.n,
-      9,
+      10,
     );
   } finally {
     upgraded.close();

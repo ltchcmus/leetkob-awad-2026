@@ -33,13 +33,27 @@ export async function httpFixture(t: TestContext) {
       },
       body: "{}",
     });
+  const request = (
+    path: string,
+    token = "student",
+    method = "GET",
+    body?: Record<string, unknown>,
+  ) =>
+    fetch(`http://127.0.0.1:${address.port}${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body ? { "Content-Type": "application/json" } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
   const snapshot = () =>
     JSON.stringify(
       ["publications", "published_marks", "publication_audit"].map((table) =>
         fixture.repo.db.prepare(`SELECT * FROM ${table}`).all(),
       ),
     );
-  return { ...fixture, publish, snapshot };
+  return { ...fixture, publish, request, snapshot };
 }
 
 export function finishChecking(fixture: ReturnType<typeof workflowFixture>) {

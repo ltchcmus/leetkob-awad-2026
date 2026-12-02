@@ -257,6 +257,8 @@ export function createApp(options: AppOptions): Server {
       const reviews = /^\/v1\/labs\/([1-9][0-9]*)\/reviews$/.exec(rawPath);
       const lab = /^\/v1\/labs\/([1-9][0-9]*)$/.exec(rawPath);
       const status = /^\/v1\/submissions\/([0-9a-f-]{36})$/.exec(rawPath);
+      const publishedResult =
+        /^\/v1\/submissions\/([0-9a-f-]{36})\/result$/.exec(rawPath);
       const reviewDecision = /^\/v1\/reviews\/([0-9a-f-]{36})\/decision$/.exec(
         rawPath,
       );
@@ -264,7 +266,11 @@ export function createApp(options: AppOptions): Server {
       const route = publish ?? submission ?? reviews ?? lab;
       const labId = Number(route?.[1]);
       if (
-        (!route && !status && !reviewDecision && !isCreateLab) ||
+        (!route &&
+          !status &&
+          !publishedResult &&
+          !reviewDecision &&
+          !isCreateLab) ||
         (route && !Number.isSafeInteger(labId))
       )
         throw new Problem("not-found");
@@ -281,9 +287,11 @@ export function createApp(options: AppOptions): Server {
               ? `/v1/labs/${labId}`
               : reviewDecision
                 ? `/v1/reviews/${reviewDecision[1]}/decision`
-                : status
-                  ? `/v1/submissions/${status[1]}`
-                  : "/v1/labs";
+                : publishedResult
+                  ? `/v1/submissions/${publishedResult[1]}/result`
+                  : status
+                    ? `/v1/submissions/${status[1]}`
+                    : "/v1/labs";
       const url = new URL(target, "http://localhost");
       if (request.method !== expectedMethod)
         throw new Problem("method-not-allowed");
@@ -313,7 +321,10 @@ export function createApp(options: AppOptions): Server {
         principal.role !== "ta"
       )
         throw new Problem("forbidden");
-      if ((submission || status) && principal.role !== "student")
+      if (
+        (submission || status || publishedResult) &&
+        principal.role !== "student"
+      )
         throw new Problem("forbidden");
       if (reviewDecision) {
         repository.reviewConstraint(
@@ -356,6 +367,17 @@ export function createApp(options: AppOptions): Server {
           testVerdicts: result.testVerdicts,
           createdAt: result.createdAt,
         });
+        return;
+      }
+      if (publishedResult) {
+        sendJson(
+          response,
+          200,
+          repository.getPublishedResultForStudent(
+            principal,
+            publishedResult[1]!,
+          ),
+        );
         return;
       }
       if (lab) {

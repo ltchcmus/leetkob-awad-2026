@@ -1007,6 +1007,50 @@ export class WorkflowRepository extends PublicationRepository {
     };
   }
 
+  getPublishedResultForStudent(
+    actor: Principal,
+    submissionId: string,
+  ): {
+    labId: number;
+    submissionId: string;
+    judgeVerdict: JudgeVerdict;
+    markTenths: number;
+    deductions: { constraintId: string; deductionTenths: number }[];
+    publishedAt: string;
+  } {
+    this.role(actor, "student");
+    const row = this.one<{
+      lab_id: number;
+      submission_id: string;
+      judge_status: JudgeVerdict;
+      score_tenths: number;
+      deductions: string;
+      published_at: string;
+    }>(
+      `SELECT result.lab_id, result.submission_id, result.judge_status,
+              result.score_tenths, result.deductions, result.published_at
+       FROM published_results result
+       JOIN labs lab ON lab.id = result.lab_id
+       JOIN enrollments enrollment
+         ON enrollment.class_id = lab.class_id AND enrollment.student_id = result.student_id
+       WHERE result.submission_id = ? AND result.student_id = ?`,
+      submissionId,
+      actor.id,
+    );
+    if (!row) throw new Problem("not-found");
+    return {
+      labId: row.lab_id,
+      submissionId: row.submission_id,
+      judgeVerdict: row.judge_status,
+      markTenths: row.score_tenths,
+      deductions: JSON.parse(row.deductions) as {
+        constraintId: string;
+        deductionTenths: number;
+      }[],
+      publishedAt: row.published_at,
+    };
+  }
+
   getReviewQueue(actor: Principal, labId: number): { items: ReviewItem[] } {
     this.requireOwnedLab(actor, labId);
     const rows = this.all<Omit<ReviewItem, "evidence"> & { evidence: string }>(
