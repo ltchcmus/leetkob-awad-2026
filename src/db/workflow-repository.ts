@@ -1,5 +1,5 @@
 import { AttemptPersistence } from "./attempt-persistence.ts";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { SQLInputValue } from "node:sqlite";
 import { PublicationRepository } from "../repository.ts";
 import type { Principal } from "../repository.ts";
@@ -47,6 +47,136 @@ export class WorkflowRepository extends PublicationRepository {
 
   private all<T>(sql: string, ...parameters: SQLInputValue[]): T[] {
     return this.db.prepare(sql).all(...parameters) as unknown as T[];
+  }
+
+  finalizeHumanGateSample(
+    labId: number,
+    now: number,
+    options: { seed?: Buffer } = {},
+  ): {
+    sampleId: string;
+    eligiblePassCount: number;
+    requiredSampleCount: number;
+    selected: { submissionId: string; constraintId: string }[];
+  } {
+    if (!Number.isSafeInteger(labId) || labId < 1 || !Number.isSafeInteger(now))
+      throw new WorkflowError("invalid-input");
+    return this.write(() => {
+      const existing = this.one<{
+        sample_id: string;
+        eligible_pass_count: number;
+        required_sample_count: number;
+      }>(
+        "SELECT sample_id, eligible_pass_count, required_sample_count FROM human_gate_labs WHERE lab_id=? AND state IN ('frozen','published')",
+        labId,
+      );
+      if (existing) {
+        return {
+          sampleId: existing.sample_id,
+          eligiblePassCount: existing.eligible_pass_count,
+          requiredSampleCount: existing.required_sample_count,
+          selected: this.all<{ submission_id: string; constraint_id: string }>(
+            "SELECT submission_id, constraint_id FROM human_gate_samples WHERE lab_id=? ORDER BY submission_id, constraint_id",
+            labId,
+          ).map((row) => ({
+            submissionId: row.submission_id,
+            constraintId: row.constraint_id,
+          })),
+        };
+      }
+      const deadline = this.one<{ deadline: string }>(
+        "SELECT deadline FROM labs WHERE id=?",
+        labId,
+      );
+      if (!deadline) throw new Problem("not-found");
+      if (now < Date.parse(deadline.deadline))
+        throw new WorkflowError("deadline-passed");
+      const incomplete = this.one(
+        `SELECT 1 FROM counted_heads h JOIN submissions s ON s.id=h.submission_id LEFT JOIN jobs j ON j.submission_id=s.id
+         WHERE s.lab_id=? AND (j.id IS NULL OR j.state <> 'completed' OR s.judge_status IS NULL OR s.checker_status NOT IN ('complete','not_required') OR (s.judge_status='AC' AND (s.review_initialized<>1 OR NOT EXISTS (SELECT 1 FROM verdict_sets v WHERE v.submission_id=s.id)))) LIMIT 1`,
+        labId,
+      );
+      if (incomplete) throw new Problem("reviews-pending");
+      const candidates = this.all<{
+        counted_id: number;
+        submission_id: string;
+        constraint_id: string;
+      }>(
+        `SELECT s.counted_id, v.submission_id, v.constraint_id FROM counted_heads h JOIN submissions s ON s.id=h.submission_id JOIN verdict_sets vs ON vs.submission_id=s.id JOIN verdicts v ON v.submission_id=s.id
+         WHERE s.lab_id=? AND s.judge_status='AC' AND s.checker_status='complete' AND s.review_initialized=1 AND v.verdict='pass'
+         ORDER BY v.submission_id, v.constraint_id`,
+        labId,
+      );
+      const seed = options.seed ?? randomBytes(32);
+      if (!Buffer.isBuffer(seed) || seed.length < 16)
+        throw new WorkflowError("invalid-input");
+      const requiredSampleCount = Math.ceil(candidates.length / 10);
+      const values = [...candidates];
+      let counter = 0;
+      const nextIndex = (bound: number) => {
+        const limit = Math.floor(0x1_0000_0000 / bound) * bound;
+        for (;;) {
+          const value = createHash("sha256")
+            .update(seed)
+            .update(String(counter++))
+            .digest()
+            .readUInt32BE(0);
+          if (value < limit) return value % bound;
+        }
+      };
+      for (let index = 0; index < requiredSampleCount; index++) {
+        const selectedIndex = index + nextIndex(values.length - index);
+        [values[index], values[selectedIndex]] = [
+          values[selectedIndex]!,
+          values[index]!,
+        ];
+      }
+      const selected = values.slice(0, requiredSampleCount);
+      const sampleId = randomUUID();
+      const fingerprint = createHash("sha256")
+        .update(
+          candidates
+            .map((row) => `${row.submission_id}:${row.constraint_id}`)
+            .join("\n"),
+        )
+        .digest("hex");
+      this.db
+        .prepare(
+          "INSERT INTO human_gate_labs(lab_id,state,policy_version,eligible_pass_count,required_sample_count,verdict_set_fingerprint,sample_seed_digest,sample_id,sample_seed,sampled_at,frozen_at) VALUES (?, 'frozen', 'pa4-v1', ?, ?, ?, ?, ?, ?, ?, ?)",
+        )
+        .run(
+          labId,
+          candidates.length,
+          requiredSampleCount,
+          fingerprint,
+          createHash("sha256").update(seed).digest("hex"),
+          sampleId,
+          seed,
+          now,
+          now,
+        );
+      for (const row of selected)
+        this.db
+          .prepare(
+            "INSERT INTO human_gate_samples(lab_id,counted_id,submission_id,constraint_id,selected_at) VALUES (?,?,?,?,?)",
+          )
+          .run(
+            labId,
+            row.counted_id,
+            row.submission_id,
+            row.constraint_id,
+            now,
+          );
+      return {
+        sampleId,
+        eligiblePassCount: candidates.length,
+        requiredSampleCount,
+        selected: selected.map((row) => ({
+          submissionId: row.submission_id,
+          constraintId: row.constraint_id,
+        })),
+      };
+    });
   }
 
   private write<T>(action: () => T): T {
