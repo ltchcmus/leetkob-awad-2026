@@ -1766,3 +1766,8 @@ evidence, logs, privacy and provider quotas using a subprocess fake. Provider
 credentials or requests from the environment are excluded from this test
 profile. These are unit and contract checks. Real Docker acceptance and live
 model scoring are recorded separately.
+
+## PA4 validation diagnostics and offline coverage
+
+- Changed: CLI input errors now identify the invalid argument or constraint row without printing untrusted values. Three focused tests failed before the fix and passed after it. Added independent CLI checks for missing options and inputs, non-array constraints, deduction bounds, output preservation and evidence at the first line.
+- Rejected: echoing parser errors or malformed IDs to stderr. Those values can contain private data, and the input category or row index is enough to locate the mistake.

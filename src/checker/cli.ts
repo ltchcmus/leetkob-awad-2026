@@ -44,14 +44,14 @@ function parseOptions(arguments_: string[]): CliOptions {
     const flag = arguments_[index];
     const value = arguments_[index + 1];
     if (value === undefined) {
-      throw new Error(`Missing value for ${flag ?? "argument"}`);
+      throw new Error("Missing argument value");
     }
     if (flag === "--data") {
       data = value;
     } else if (flag === "--predictions") {
       predictions = value;
     } else {
-      throw new Error(`Unknown argument: ${flag}`);
+      throw new Error("Unknown argument. Use --data and --predictions");
     }
   }
   if (data === undefined || predictions === undefined) {
@@ -89,11 +89,12 @@ function readConstraints(
   let parsed: unknown;
   try {
     parsed = JSON.parse(readText(root, path)) as unknown;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "unknown error";
+  } catch (cause) {
     throw new Error(
-      `Cannot read valid JSON constraints at ${path}: ${message}`,
-      { cause: error },
+      "Cannot read valid JSON constraints from constraints.json",
+      {
+        cause,
+      },
     );
   }
   if (!Array.isArray(parsed) || parsed.length === 0) {
@@ -126,7 +127,7 @@ function readConstraints(
       throw new Error(`Invalid deduction at index ${index}`);
     }
     if (ids.has(item.id)) {
-      throw new Error(`Duplicate constraint id: ${item.id}`);
+      throw new Error(`Duplicate constraint id at index ${index}`);
     }
     ids.add(item.id);
     return {
