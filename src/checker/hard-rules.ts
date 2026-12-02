@@ -387,7 +387,9 @@ function isBannedUse(
 ): boolean {
   const next = tokens[match.next]?.value;
   if (next === "(" || next === "<") return true;
-  return ["for", "while", "do", "goto"].includes(tokens[index]!.value);
+  return ["for", "while", "do", "goto", "new", "delete", "return"].includes(
+    tokens[index]!.value,
+  );
 }
 
 function isPreprocessorToken(tokens: Token[], index: number): boolean {
