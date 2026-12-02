@@ -6,11 +6,13 @@ import type { ReviewDecision } from "./queue/types.ts";
 import { Problem, problems } from "./problem.ts";
 import type { FieldError } from "./problem.ts";
 import type { Principal, PublicationRepository } from "./repository.ts";
+import { PersistentAuthenticator, requireSameOrigin } from "./auth.ts";
 
 export interface AppOptions {
   repository: PublicationRepository;
   authenticate: (request: IncomingMessage) => Principal | undefined;
   clock?: () => Date;
+  sessionAuthenticator?: PersistentAuthenticator;
 }
 
 const securityHeaders = {
@@ -96,9 +98,15 @@ async function readObject(
   return body as Record<string, unknown>;
 }
 
-function sendJson(res: ServerResponse, status: number, body: unknown): void {
+function sendJson(
+  res: ServerResponse,
+  status: number,
+  body: unknown,
+  headers: Record<string, string> = {},
+): void {
   res.writeHead(status, {
     ...securityHeaders,
+    ...headers,
     "Content-Type": "application/json",
   });
   res.end(JSON.stringify(body));
@@ -263,10 +271,15 @@ export function createApp(options: AppOptions): Server {
         rawPath,
       );
       const isCreateLab = rawPath === "/v1/labs";
+      const authRoute =
+        /^\/v1\/auth\/(login|logout|me|change-password|register)$/.exec(
+          rawPath,
+        );
       const route = publish ?? submission ?? reviews ?? lab;
       const labId = Number(route?.[1]);
       if (
         (!route &&
+          !authRoute &&
           !status &&
           !publishedResult &&
           !reviewDecision &&
@@ -275,28 +288,137 @@ export function createApp(options: AppOptions): Server {
       )
         throw new Problem("not-found");
       const expectedMethod =
-        publish || submission || reviewDecision || isCreateLab ? "POST" : "GET";
+        authRoute?.[1] === "me"
+          ? "GET"
+          : publish || submission || reviewDecision || isCreateLab || authRoute
+            ? "POST"
+            : "GET";
       allowedMethod = expectedMethod;
       instance = publish
         ? `/v1/labs/${labId}/publish`
-        : submission
-          ? `/v1/labs/${labId}/submissions`
-          : reviews
-            ? `/v1/labs/${labId}/reviews`
-            : lab
-              ? `/v1/labs/${labId}`
-              : reviewDecision
-                ? `/v1/reviews/${reviewDecision[1]}/decision`
-                : publishedResult
-                  ? `/v1/submissions/${publishedResult[1]}/result`
-                  : status
-                    ? `/v1/submissions/${status[1]}`
-                    : "/v1/labs";
+        : authRoute
+          ? `/v1/auth/${authRoute[1]}`
+          : submission
+            ? `/v1/labs/${labId}/submissions`
+            : reviews
+              ? `/v1/labs/${labId}/reviews`
+              : lab
+                ? `/v1/labs/${labId}`
+                : reviewDecision
+                  ? `/v1/reviews/${reviewDecision[1]}/decision`
+                  : publishedResult
+                    ? `/v1/submissions/${publishedResult[1]}/result`
+                    : status
+                      ? `/v1/submissions/${status[1]}`
+                      : "/v1/labs";
       const url = new URL(target, "http://localhost");
       if (request.method !== expectedMethod)
         throw new Problem("method-not-allowed");
-      const principal = options.authenticate(request);
-      if (!principal) throw new Problem("authentication-required");
+      const now = (options.clock ?? (() => new Date()))();
+      const sessionIdentity = options.sessionAuthenticator?.authenticate(
+        request,
+        now.getTime(),
+      );
+      if (authRoute) {
+        const auth = options.sessionAuthenticator;
+        if (!auth) throw new Problem("not-found");
+        if (request.headers.authorization && sessionIdentity) {
+          const bearer = options.authenticate(request);
+          if (!bearer || bearer.id !== sessionIdentity.principal.id)
+            throw new Problem("authentication-required");
+        }
+        const action = authRoute[1]!;
+        if (action === "login") {
+          requireSameOrigin(request);
+          const body = await readObject(
+            request,
+            new URL(target, "http://localhost"),
+          );
+          const result = auth.login(
+            { username: body.username, password: body.password },
+            now.getTime(),
+          );
+          sendJson(
+            response,
+            200,
+            { ...result.account, csrfToken: result.session.csrfToken },
+            { "Set-Cookie": auth.cookieHeader(result.session.token) },
+          );
+          return;
+        }
+        if (action === "register") {
+          requireSameOrigin(request);
+          const body = await readObject(
+            request,
+            new URL(target, "http://localhost"),
+          );
+          sendJson(
+            response,
+            201,
+            auth.register(
+              {
+                username: body.username,
+                password: body.password,
+                displayName: body.displayName,
+              },
+              now.getTime(),
+            ),
+          );
+          return;
+        }
+        if (!sessionIdentity) throw new Problem("authentication-required");
+        if (action === "me") {
+          sendJson(response, 200, auth.me(sessionIdentity));
+          return;
+        }
+        auth.requireCsrf(request, sessionIdentity);
+        if (action === "logout") {
+          response.writeHead(204, {
+            ...securityHeaders,
+            "Set-Cookie": auth.logout(sessionIdentity.sessionId, now.getTime()),
+          });
+          response.end();
+          return;
+        }
+        if (action === "change-password") {
+          const body = await readObject(
+            request,
+            new URL(target, "http://localhost"),
+          );
+          const session = auth.changePassword(
+            sessionIdentity,
+            {
+              currentPassword: body.currentPassword,
+              newPassword: body.newPassword,
+            },
+            now.getTime(),
+          );
+          sendJson(
+            response,
+            200,
+            { status: "password-changed", csrfToken: session.csrfToken },
+            { "Set-Cookie": auth.cookieHeader(session.token) },
+          );
+          return;
+        }
+        throw new Problem("not-found");
+      }
+      const bearerPrincipal = options.authenticate(request);
+      if (
+        request.headers.authorization &&
+        sessionIdentity &&
+        (!bearerPrincipal ||
+          bearerPrincipal.id !== sessionIdentity.principal.id)
+      )
+        throw new Problem("authentication-required");
+      const authenticated = sessionIdentity?.principal ?? bearerPrincipal;
+      if (!authenticated) throw new Problem("authentication-required");
+      const cookieAuthenticated = Boolean(
+        sessionIdentity && !request.headers.authorization,
+      );
+      if (cookieAuthenticated && request.method !== "GET")
+        options.sessionAuthenticator?.requireCsrf(request, sessionIdentity!);
+      const principal: Principal = authenticated;
       if (publish) {
         if (principal.role !== "ta") throw new Problem("forbidden");
         options.repository.assertAccess(labId, principal);
