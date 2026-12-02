@@ -2139,3 +2139,16 @@ provisional deductions, credentials, or sample metadata.
 **Evidence:** Vitest passed 25/25 (the pre-existing 22 plus three new tests).
 Frontend lint, Prettier check, TypeScript, production build and diff check
 passed. Browser E2E and backend work were outside this test-only checkpoint.
+
+## 2 December 2026 — PA4 G4b TA submission list slice
+
+**Changed:** The TA review workspace now loads the bounded authoritative
+submission list for the selected lab in addition to the active Human Gate
+review queue. Its summary exposes the current submission count while the
+existing review screen continues to use production source/evidence, versioned
+review decisions, stale-conflict refresh and server-authoritative Publish
+readiness.
+
+**Evidence:** Frontend lint, Prettier, TypeScript, Vitest 25/25, production
+build and diff check passed. Account Settings/password change/controlled
+registration screens remain unimplemented, so G4b is partial.
