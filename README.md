@@ -81,6 +81,35 @@ Estimated cost on the owner-confirmed Free tier is USD 0. Actual billing
 was unavailable. [Groq run](runs/pa3-dev-groq/README.md) ·
 [Published rates](https://console.groq.com/docs/models)
 
+### PA4 marking command
+
+Build the checker image with `Dockerfile.checker`. Set the three paths below to
+the separate marking environment file, the dataset directory and a prediction
+directory writable by the container's node user.
+
+```sh
+docker build --provenance=false -f Dockerfile.checker -t leetkob-checker:pa4 .
+docker run --rm --env-file "$MARKING_ENV" --env HTTPS_PROXY --env NO_PROXY \
+  --mount "type=bind,source=$DATA_DIR,target=/data,readonly" \
+  --mount "type=bind,source=$PREDICTIONS_DIR,target=/results" \
+  leetkob-checker:pa4 --data /data --predictions /results/predictions.jsonl
+```
+
+The marking profile uses `MODEL_OFF=0`, `LLM_PRIMARY=groq`,
+`LLM_ALLOW_PAID=false`, `LLM_LAB_BUDGET_USD=0`, `LLM_LAB_MAX_CALLS` and
+`LLM_LAB_MAX_TOKENS`. Supply `GROQ_API_KEY`, `GROQ_MODEL`,
+`GROQ_FREE_VERIFIED_MODEL`, `GROQ_RPM`, `GROQ_RPD`, `GROQ_TPM`, `GROQ_TPD` and
+`GROQ_CONCURRENCY` using the approved account limits. Leave the fallback
+provider variables unset. The only provider host for that profile is
+`api.groq.com:443`.
+
+The image waits for a reported local minute window before retrying an
+undispatched model request. The same configured quotas apply across the run.
+Daily and lab denials return unsure immediately. The model phase is bounded by
+28 minutes so the checker can finish hard rules and write predictions within
+the marking budget. For offline verification use `MODEL_OFF=1` with
+Docker's --network none and omit the environment file.
+
 ## PA#2 historical contract and release record
 
 ### Team Members

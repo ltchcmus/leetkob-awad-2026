@@ -62,6 +62,8 @@ export interface ModelProvider {
 export type CallLog = {
   timestamp?: string;
   dispatched?: boolean;
+  /** Adds retry timing only for local rolling-minute denials before dispatch. */
+  quotaRetryAfterMs?: number;
   correlationId: string;
   attempt: number;
   provider: string;

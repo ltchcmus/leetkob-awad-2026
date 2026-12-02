@@ -2178,3 +2178,118 @@ password fields are cleared.
 **Evidence:** Added a UI regression for disabled registration and exact
 Student-only payload. Frontend Vitest passed 26/26; lint, Prettier, TypeScript,
 production build and diff check passed.
+## 2 December 2026 — Hosted Eval quota pacing
+
+Thịnh used Codex to inspect the scored hosted attempt at `6818dd6`.
+The artifact showed two completed Groq calls and 47 local quota denials before
+dispatch. The runner slept only after a provider call and continued immediately
+after a local denial, so later submissions reached the same full window.
+
+**Changed.** The rate limiter now reports the next eligible minute-window slot
+when the daily limits and request size permit it. The serial Eval runner waits
+for that slot within its existing job time budget and retries the same submission.
+It records the final prediction once. A fake-provider regression checks the
+window boundary, counts dispatches and verifies the lab call budget.
+
+**Rejected.** Increasing account quotas, retrying HTTP rate limits or uncertain
+dispatches, and changing evaluation labels or thresholds. The retry path uses
+only a local pre-dispatch minute-window signal. Daily exhaustion and oversized
+requests remain visible failures.
+
+## 2 December 2026 — Cleanup evidence and Eval time budget
+
+Thịnh used Codex to review the hosted run at `79df17b`. All 39 official
+semantic requests dispatched. One compliant cleanup constraint was flagged
+with an owning container declaration as its sole evidence. Two additional
+cases hit the runner's 25-minute retry cutoff before their minute windows opened.
+
+**Changed.** Semantic guidance treats cleanup separately from manual allocation
+and accounts for destruction at scope exit. When a cleanup rule accepts
+destructors, an owning value-container declaration alone is insufficient evidence
+for a violation. A fake-provider test reproduced the false deduction before the
+guard. Separate tests verify the same declaration can still support a manual
+allocation violation and a raw allocation remains admissible leak evidence.
+
+The runner now allows 26 minutes 30 seconds for prediction generation in the
+existing 28-minute CI job. Inter-call spacing derives from the approved RPM
+and the rolling limiter still checks all configured quotas. No dataset, labels,
+evaluator thresholds or account caps were changed.
+
+The hosted cleanup verification at `44d3a17` passed the official dataset
+with 0 wrongful deductions, 37/37 violations caught, 4/102 unsure, and no
+missing pairs. The [same CI run](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46709027008)
+failed its combined score because seven own-case requests reached the runner
+deadline before local quota reopened. The scorer and all 202 prediction rows
+were retained. The CI job now allows 40 minutes for the four datasets, with a
+38-minute prediction deadline. The grading CLI and published account limits
+retain their existing time and quota settings. The longer run awaits sufficient
+approved daily quota before dispatch.
+
+## 2 December 2026 — Direct macro-call recognition
+
+Thịnh used Codex to inspect the failed own-case prediction and reproduced the
+miss offline before the implementation change. A directly qualified object
+macro now counts when used as a call under a known active definition. Evidence
+points at the invocation line. Conditional definitions, removed macros and
+qualified macro tokens do not independently prove that violation.
+
+The independent regression went red before the change and passes afterward.
+Existing routing tests now expect that proved call to be a hard-rule violation.
+Malformed rules still abstain and neither route invokes the semantic model.
+The official 128-file integrity check passed. The unchanged own case is now
+caught at line 13 by the original evaluator.
+
+## 2 December 2026 — Ownership evidence from an alias
+
+[Hosted Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46815909181) produced all 202 prediction rows. The official set caught 37/37 violations with 6 unsure and one wrongful cleanup deduction. All 33 violations in the own sets were caught with zero wrongful deductions. The run recorded 49 provider request IDs and 75,193 input, output and reasoning tokens in the approved free profile.
+
+- Changed: independently reproduced the faulty verdict with a fake model. The new guard abstains when the sole cleanup evidence is a recognized standard owning alias declaration and ordinary mutations of that value, and the source has no visible manual storage operations. Two new regressions failed before the guard and pass after it. A custom alias or a raw allocation remains outside this new rule.
+- Rejected: changing the labelled examples or crediting the archived replay as a green hosted job. Replaying the guard on the saved official outputs changed one violation to unsure. The unchanged scorer reported 0 wrongful, 37/37 caught, 7 unsure and 0 missing. This used no new provider calls. A fresh run still needs available quota.
+
+## 2 December 2026 — Marking checker quota deadlines
+
+- Changed: shared the quota-window retry between the hosted scorer and the Docker checker. The marking image enables it for model-on runs and caps model work at 28 minutes. Local minute-window denials wait before one admission retry, subject to a second attempt for clock drift. A fake transport verified the wait, a daily cap, an upstream throttle, the deadline and complete hard-rule and unsure rows.
+- Rejected: replaying a request already dispatched, raising provider caps, or using a real key for regression tests. The local tests use a simulated clock and no network.
+
+- Changed: quota windows and retry cooldowns now use elapsed monotonic time. In a Docker HTTPS rehearsal, the wall clock drifted during the first minute wait. The new fake-clock cases exercise forward and backward wall-clock changes while preserving the minute cap. Audit timestamps and durable ledger timestamps remain wall-clock values.
+## 2 December 2026 — Defensive admission verification
+
+Thịnh used Codex to expand CLI and sandbox coverage with disposable fixtures and
+synthetic transport. The new CLI tests found six failing cases before the fix:
+empty rules, bad UTF-8 in two input roles, a redirected solution directory,
+blank constraint fields, and an oversized source. Input reading now checks
+canonical containment, regular files, UTF-8 and size. Both published and
+single-problem layouts are retained.
+
+The sandbox admission tests exposed acceptance of a blank submission identifier
+and acceptance by coercion of array-valued image digests and run IDs. The
+validator now rejects those shapes. Fake engine attestation exercises incorrect
+network, user, privilege, resource, mount and environment settings before
+execution and verifies cleanup without launching student code.
+
+The offline CLI provider suite covers failed transport, schema, original
+evidence, logs, privacy and provider quotas using a subprocess fake. Provider
+credentials or requests from the environment are excluded from this test
+profile. These are unit and contract checks. Real Docker acceptance and live
+model scoring are recorded separately.
+
+## PA4 validation diagnostics and offline coverage
+
+- Changed: CLI input errors now identify the invalid argument or constraint row without printing untrusted values. Three focused tests failed before the fix and passed after it. Added independent CLI checks for missing options and inputs, non-array constraints, deduction bounds, output preservation and evidence at the first line.
+- Rejected: echoing parser errors or malformed IDs to stderr. Those values can contain private data, and the input category or row index is enough to locate the mistake.
+
+## PA4 build and test dependency audit
+
+- Changed: updated the locked ESLint dependencies cross-spawn and minimatch and moved the frontend test runner to Vitest 4.1.12. Fresh npm audits returned zero findings for both workspaces. The project runtime is Node 24.11.0. It passed the frontend typecheck, lint, formatting, 22 tests and production build.
+- Rejected: removing browser storage assertions to accommodate a different Node version. The assertions pass with jsdom on the pinned runtime.
+
+## PA4 network-restricted marking image
+
+- Changed: the checker image enables Node's proxy environment support. A local fake CONNECT proxy inside a network-disabled container saw no requests under the old startup configuration. With proxy handling enabled, it saw only api.groq.com:443 and the checker returned a complete unsure prediction when the fake proxy refused the tunnel.
+- Rejected: turning off TLS verification or treating a local proxy check as a held-out score. Real marking still needs the approved provider profile and a timed run through the actual marking network.
+
+## PA4 checker coverage and process recovery verification
+
+- Changed: expanded the offline checker suite to 100 cases across the three CLI files. New cases cover malformed provider envelopes, missing credentials and unsafe profile settings, evidence across multiple source lines, private data, larger complete output, safe paths and the original scorer on independently generated input.
+- Changed: gave healthy test worker subprocesses a realistic lease while retaining the short lease on the killed process. The all-suite run had once observed two attempts and no persisted verdict set under a 500 ms recovery lease. Three fresh focused runs passed afterwards. Production lease settings and the persistence assertions are unchanged.
+- Rejected: raising live provider limits or reusing stored predictions to make verification pass.
