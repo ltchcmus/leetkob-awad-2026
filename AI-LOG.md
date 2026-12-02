@@ -2377,3 +2377,8 @@ The manual profile uses smaller 20 RPM/200 RPD application caps and shared seria
 execution. Remaining usage is still subject to actual provider response enforcement.
 External marking profile prepared outside repository with existing authorized key;
 no new dedicated credential has been provisioned and no key value is logged.
+
+Evaluation provenance fix: the real-model job checks out the reviewed PR head SHA
+explicitly rather than GitHub's synthetic merge SHA. This makes CI run 1 and local
+repeats comparable at the identical checker commit. Fork source remains rejected
+before access to the protected environment. Main protection is unchanged.
