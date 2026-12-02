@@ -90,7 +90,7 @@ test("fresh schema prepares durable human-gate lifecycle tables", (t) => {
   }
   assert.equal(
     repo.db.prepare("SELECT COUNT(*) AS n FROM schema_migrations").get()?.n,
-    6,
+    7,
   );
   assert.equal(
     repo.db
@@ -305,10 +305,55 @@ test("Range A database upgrades without changing quota, reviews, or migration ch
     assert.equal(
       upgraded.db.prepare("SELECT COUNT(*) AS n FROM schema_migrations").get()
         ?.n,
-      6,
+      7,
     );
   } finally {
     upgraded.close();
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("sampling freezes the current pass population once with a deterministic test seed", (t) => {
+  const { repo, path, labId } = fixture(t);
+  const submissionId = persistAllVerdicts(repo, labId);
+  const first = repo.finalizeHumanGateSample(labId, now + 60_000, {
+    seed: Buffer.alloc(32, 7),
+  });
+  assert.equal(first.eligiblePassCount, 1);
+  assert.equal(first.requiredSampleCount, 1);
+  assert.deepEqual(first.selected, [{ submissionId, constraintId: "pass" }]);
+  assert.deepEqual(
+    repo.finalizeHumanGateSample(labId, now + 60_001, {
+      seed: Buffer.alloc(32, 8),
+    }),
+    first,
+  );
+  const reopened = new WorkflowRepository(path);
+  try {
+    assert.deepEqual(
+      reopened.finalizeHumanGateSample(labId, now + 60_002, {
+        seed: Buffer.alloc(32, 9),
+      }),
+      first,
+    );
+  } finally {
+    reopened.close();
+  }
+});
+
+test("sampling refuses premature or incomplete populations", (t) => {
+  const { repo, labId } = fixture(t);
+  assert.throws(
+    () =>
+      repo.finalizeHumanGateSample(labId, now, { seed: Buffer.alloc(32, 1) }),
+    /deadline-passed/,
+  );
+  repo.submit(student, labId, { source: "int main() {}" }, now);
+  assert.throws(
+    () =>
+      repo.finalizeHumanGateSample(labId, now + 60_000, {
+        seed: Buffer.alloc(32, 1),
+      }),
+    /reviews are not complete/,
+  );
 });
