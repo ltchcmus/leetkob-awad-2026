@@ -11,6 +11,7 @@ export function applyMigrations(db: DatabaseSync): void {
     [5, "005_quota_daily_tokens.sql"],
     [6, "006_human_gate_foundation.sql"],
     [7, "007_human_gate_sampling.sql"],
+    [8, "008_human_gate_sample_integrity.sql"],
   ] as const)
     applyMigration(db, version, file);
 }
