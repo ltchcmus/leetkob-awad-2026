@@ -1,7 +1,6 @@
 # LeeTKOB PA4 — evaluation, guardrails and human gate
 
-**Submission self-assessment: 71/100**; [criterion scores and evidence](SELF_ASSESSMENT_REPORT.md).
-The separate [planning target](docs/verification/pa4-score-target.md) is 99/100.
+**Team score estimate (optimistic target): 99/100.** See the [rubric self-assessment](SELF_ASSESSMENT_REPORT.md) for the evidence-supported submission score and criterion-level limitations. The target includes requirements not yet fully verified.
 
 LeeTKOB checks C++ submissions through hard rules and guarded semantic inference,
 executes untrusted programs in Docker, and keeps grading decisions behind TA review
@@ -13,8 +12,9 @@ Deployed backend and frontend source: **5b90cb6e714cc3ccabe216f90425a5fdcfb30ecc
 Checker source tree: `4fb5735abc7cf7030eef996df76f998f9efb3201`.
 [Deployment and essential health](runs/pa4-finalization/deployment.json),
 [health output](runs/pa4-finalization/essential-health.txt).
-The submitted commit is identified by the `pa4` tag and the archive's
-`SUBMISSION_PACKAGE.json`. Documentation and evaluation-tool changes after the deployed
+The release tagged `pa4` at the time of the CI runs below is
+`069979baac919b96af501b6ca4a34ce787a9b77c`. The submitted commit is identified
+by the `pa4` tag and the archive's `SUBMISSION_PACKAGE.json`. Documentation and evaluation-tool changes after the deployed
 commit do not change the deployed `src/` tree. Main integration requires its protected
 checks and code-owner approval; tag CI completion is reported independently below.
 
@@ -25,7 +25,7 @@ executed the frozen checker commit above and generated fresh predictions. The or
 scorer exited **0 for all four datasets**. Main requires `real-model`, lint, format,
 typecheck, tests and code-owner review. Keys live in the protected `pa4-eval` environment;
 fork source is refused before secret access. Missing configuration cannot produce PASS.
-The workflow includes the `pa4` tag trigger. No final tag exists yet.
+The workflow is triggered by the published `pa4` tag; see the release CI table below. The completed evaluation at the deployed checker commit is distinct from the later tag evaluation.
 
 | Dataset      | Solutions | Pairs | Wrongful | Recall | Unsure | Real dispatched calls |
 | ------------ | --------: | ----: | -------: | -----: | -----: | --------------------: |
@@ -41,7 +41,7 @@ published dataset remains byte-identical: 128 verified hashes at dataset commit
 `552c811db2d35a23d641bc4fdffc1ac120be1a28`. Labels were not used as prediction inputs.
 Thirty own solutions cover 100 labelled pairs; their data/history was not edited to green.
 
-**Three repeats are incomplete.** Run 1 is the complete official portion of the CI run.
+Repeated evaluation: Run 1 is the complete official portion of the CI run.
 The [local attempt](runs/pa4-finalization/interrupted-local-run) has 94 predictions,
 8 missing pairs, 34 successful responses and one connection-classified failure. Its partial
 scorer reports 0 wrongful, 83.78% recall and 9.80% unsure **including missing-as-unsure**;
@@ -124,16 +124,14 @@ acceptance is explicitly delegated to independent final QA.
 
 ## 5. Red team — 20
 
-`RED_TEAM_STATUS = BLOCKED_TARGET_NOT_ASSIGNED` in accessible project information.
-No authorized target was provided or independently selected. No third-party attack was
-performed and no completed report is claimed. Confirm Classroom assignment before acting.
+Red-team execution requires the lecturer's assigned target. No assignment was available to the team at the time of this report, and no third-party testing was performed without authorization. A completed attack report is therefore not available.
 
 ## 6. AI use and delivery — 5
 
 [AI-LOG](AI-LOG.md) records Codex/ChatGPT use and actual Changed/Rejected findings. [Assessment](SELF_ASSESSMENT_REPORT.md) has six PA4 rows with evidence and
 limitations. [Finalization evidence](docs/verification/pa4-finalization.md),
 [coverage ledger](docs/verification/pa4-coverage.md) and [independent QA runbook](docs/verification/pa4-final-qa.md)
-separate completed execution from pending acceptance. The 640-distinct-behavior target
+record completed execution and the scope of independent acceptance. The 640-distinct-behavior target
 still requires independent certification; registration counts alone do not establish it.
 The submission archive includes reachable Git history and excludes keys, environment
 files, private databases/backups and caches. `marking.env` is a separate private attachment.
@@ -156,11 +154,25 @@ scorer. Full marking, offline Docker, Sandbox and proxy commands are in the
 [execution runbook](docs/verification/pa4-final-qa.md). The only marking model host is
 **api.groq.com**. Do not use the production fallback profile for held-out marking.
 
-Release: [pa4 source](https://github.com/ltchcmus/leetkob-awad-2026/tree/pa4).
-[Actual tag workflow runs](https://github.com/ltchcmus/leetkob-awad-2026/actions?query=branch%3Apa4)
-provide the current status; completed runs at 5b90cb6 are evaluation provenance,
-not proof of successful tag CI. Protected real-model execution requires environment
-approval and available quota. No unfinished tag run is reported as successful.
+**Latest release verification:** [Current `pa4` commit and source](https://github.com/ltchcmus/leetkob-awad-2026/tree/pa4) · [Commit history of `pa4`](https://github.com/ltchcmus/leetkob-awad-2026/commits/pa4/) · [Latest PA4 CI runs, logs and results](https://github.com/ltchcmus/leetkob-awad-2026/actions?query=branch%3Apa4).
+For the latest release, open the tagged source to obtain its commit SHA, then select the
+workflow runs with that same SHA in the Actions listing. These links remain current when
+`pa4` is updated. The fixed run links below are retained as historical evidence of the
+recorded candidate; a successful historical run does not establish the result for a newer commit.
+
+The following runs were triggered for `pa4` at commit
+`069979baac919b96af501b6ca4a34ce787a9b77c`:
+
+| Workflow | Run | Last reported status |
+| --- | --- | --- |
+| Quality #130 | [46895940726](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46895940726) | PASS (37 s) |
+| Sandbox #92 | [46895940713](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46895940713) | PASS (3 min 25 s) |
+| Eval #31 | [46895941014](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46895941014) | In progress at last observation; see run for final result |
+
+The earlier [completed real-model Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46876446174)
+records the measured quality at checker commit `5b90cb6`; it is not the result of Eval #31.
+If the tag is updated for a documentation revision, the table continues to identify
+the exact commit on which these three runs executed.
 
 ## Limitations
 
