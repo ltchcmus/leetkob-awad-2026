@@ -20,7 +20,7 @@ const probe = [
   'import timers from "node:timers/promises";',
   "let now = 1000;",
   "Date.now = () => now;",
-  'const write = (entry) => appendFileSync(process.env.TEST_TIMING_LOG, JSON.stringify(entry) + "\n");',
+  'const write = (entry) => appendFileSync(process.env.TEST_TIMING_LOG, JSON.stringify(entry) + "\\n");',
   "timers.setTimeout = async (ms) => { now += ms; write({ wait: ms }); };",
   "syncBuiltinESMExports();",
   'if (process.env.TEST_DEADLINE === "1") AbortSignal.timeout = () => AbortSignal.abort();',
