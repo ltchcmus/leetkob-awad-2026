@@ -2165,3 +2165,16 @@ read-only in this screen.
 **Evidence:** Frontend lint, Prettier, TypeScript, Vitest 25/25, production
 build and diff check passed. Controlled registration UI is still pending, so
 G4b remains partial.
+
+## 2 December 2026 — PA4 G4b controlled Student registration
+
+**Changed:** Added a registration mode to the existing cookie login screen.
+It accepts only username, display name, password and confirmation; it exposes
+no role, enrollment or execution options. The server remains responsible for
+the disabled-by-default feature flag, duplicate handling and Student-only
+account creation. Successful registration returns the user to login and all
+password fields are cleared.
+
+**Evidence:** Added a UI regression for disabled registration and exact
+Student-only payload. Frontend Vitest passed 26/26; lint, Prettier, TypeScript,
+production build and diff check passed.

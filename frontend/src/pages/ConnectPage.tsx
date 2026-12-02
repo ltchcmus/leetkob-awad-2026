@@ -15,6 +15,10 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
   const [token, setToken] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [registering, setRegistering] = useState(false);
+  const [registrationMessage, setRegistrationMessage] = useState('');
   const [legacy, setLegacy] = useState(true);
   const busy = session.conn === 'checking';
   const connected = session.conn === 'accepted';
@@ -33,6 +37,27 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
       session.isDirty() &&
       !window.confirm('Chuyển tài khoản sẽ xoá bản nháp chưa gửi trong phiên hiện tại. Tiếp tục?')
     ) {
+      return;
+    }
+    if (registering) {
+      if (password !== confirmPassword || password.length < 12 || !displayName.trim()) {
+        setRegistrationMessage(
+          'Kiểm tra display name, xác nhận mật khẩu và mật khẩu tối thiểu 12 ký tự.',
+        );
+        return;
+      }
+      const ok = await session.register(username, password, displayName.trim());
+      setPassword('');
+      setConfirmPassword('');
+      setRegistrationMessage(
+        ok
+          ? 'Đăng ký Student thành công. Hãy đăng nhập.'
+          : 'Đăng ký bị từ chối hoặc hiện chưa được bật.',
+      );
+      if (ok) {
+        setRegistering(false);
+        setDisplayName('');
+      }
       return;
     }
     const ok = legacy
@@ -102,6 +127,16 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
           </label>
         ) : (
           <>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                setRegistering((value) => !value);
+                setRegistrationMessage('');
+              }}
+            >
+              {registering ? 'Quay lại đăng nhập' : 'Đăng ký Student'}
+            </button>
             <label className="field">
               <span className="label">Tên đăng nhập</span>
               <input
@@ -111,6 +146,17 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
                 required
               />
             </label>
+            {registering ? (
+              <label className="field">
+                <span className="label">Tên hiển thị</span>
+                <input
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  autoComplete="name"
+                  required
+                />
+              </label>
+            ) : null}
             <label className="field">
               <span className="label">Mật khẩu</span>
               <input
@@ -121,6 +167,18 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
                 required
               />
             </label>
+            {registering ? (
+              <label className="field">
+                <span className="label">Xác nhận mật khẩu</span>
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
+                  required
+                />
+              </label>
+            ) : null}
           </>
         )}
         <p id="token-help" className="hint">
@@ -132,9 +190,22 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
         <button
           type="submit"
           className="btn btn-primary btn-block"
-          disabled={busy || (legacy ? token.trim() === '' : !username || !password)}
+          disabled={
+            busy ||
+            (legacy
+              ? token.trim() === ''
+              : !username || !password || (registering && (!displayName || !confirmPassword)))
+          }
         >
-          {busy ? <Spinner label="Đang kiểm tra…" /> : legacy ? 'Mở workspace' : 'Đăng nhập'}
+          {busy ? (
+            <Spinner label="Đang kiểm tra…" />
+          ) : legacy ? (
+            'Mở workspace'
+          ) : registering ? (
+            'Đăng ký Student'
+          ) : (
+            'Đăng nhập'
+          )}
         </button>
 
         <div aria-live="polite">
@@ -149,6 +220,7 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
               {session.note}
             </Banner>
           ) : null}
+          {registrationMessage ? <Banner tone="info">{registrationMessage}</Banner> : null}
         </div>
       </form>
       <p className="muted small connect-foot">
