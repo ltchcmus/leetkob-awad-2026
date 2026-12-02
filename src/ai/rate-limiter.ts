@@ -1,5 +1,8 @@
 import type { Quota } from "./types.ts";
 
+const MINUTE_MS = 60_000;
+const DAY_MS = 86_400_000;
+
 export class RateLimiter {
   private minute: { at: number; tokens: number }[] = [];
   private day: { at: number; tokens: number }[] = [];
@@ -10,12 +13,45 @@ export class RateLimiter {
   }
   private readonly quota: Quota;
 
+  /** Earliest minute-window expiry that can admit this reservation. */
+  minuteRetryDelay(tokens: number, now: number): number | undefined {
+    if (
+      this.active >= this.quota.concurrency ||
+      tokens > this.quota.tokensPerMinute
+    )
+      return;
+
+    const day = this.day.filter((entry) => now - entry.at < DAY_MS);
+    if (
+      day.length >= (this.quota.requestsPerDay ?? Infinity) ||
+      day.reduce((sum, entry) => sum + entry.tokens, tokens) >
+        (this.quota.tokensPerDay ?? Infinity)
+    )
+      return;
+
+    const minute = this.minute.filter((entry) => now - entry.at < MINUTE_MS);
+    let remainingRequests = minute.length;
+    let remainingTokens = minute.reduce(
+      (sum, entry) => sum + entry.tokens,
+      tokens,
+    );
+    for (const entry of minute) {
+      remainingRequests--;
+      remainingTokens -= entry.tokens;
+      if (
+        remainingRequests < this.quota.requestsPerMinute &&
+        remainingTokens <= this.quota.tokensPerMinute
+      )
+        return entry.at + MINUTE_MS - now;
+    }
+  }
+
   reserve(
     tokens: number,
     now: number,
   ): ((measuredTokens?: number) => void) | undefined {
-    this.minute = this.minute.filter((entry) => now - entry.at < 60_000);
-    this.day = this.day.filter((entry) => now - entry.at < 86_400_000);
+    this.minute = this.minute.filter((entry) => now - entry.at < MINUTE_MS);
+    this.day = this.day.filter((entry) => now - entry.at < DAY_MS);
     if (
       this.active >= this.quota.concurrency ||
       this.minute.length >= this.quota.requestsPerMinute ||

@@ -32,7 +32,7 @@ jobs:
     needs: trusted-source
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 28
+    timeout-minutes: 40
     environment: ${{ needs.trusted-source.result == 'success' && 'pa4-eval' || 'pa4-no-secrets' }}
     steps:
       - name: Require trusted source

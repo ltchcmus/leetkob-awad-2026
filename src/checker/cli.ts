@@ -18,9 +18,15 @@ import {
   sep,
 } from "node:path";
 import { randomUUID } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import { loadModelRouter } from "../ai/config.ts";
+import type { CallLog } from "../ai/types.ts";
 import { checkSubmission } from "./orchestrator.ts";
 import type { CheckerConstraint, CheckerInput } from "./hard-rules.ts";
+import { evaluateWithQuotaWait } from "./quota-wait.ts";
+
+// Leave two minutes of the grading limit to finish hard rules and write output.
+const MARKING_MODEL_WINDOW_MS = 28 * 60_000;
 
 type CliOptions = { data: string; predictions: string };
 
@@ -239,8 +245,19 @@ function predictionPath(data: string, output: string): string {
 export async function runCli(arguments_: string[]): Promise<void> {
   const options = parseOptions(arguments_);
   const destination = predictionPath(options.data, options.predictions);
+  const window =
+    process.env.MODEL_OFF === "0" && process.env.LEETKOB_QUOTA_WAIT === "1"
+      ? {
+          deadline: performance.now() + MARKING_MODEL_WINDOW_MS,
+          signal: AbortSignal.timeout(MARKING_MODEL_WINDOW_MS),
+        }
+      : undefined;
+  let entries: CallLog[] = [];
   const router = loadModelRouter(process.env, {
-    write: (entry) => process.stderr.write(JSON.stringify(entry) + "\n"),
+    write(entry) {
+      if (window) entries.push(entry);
+      process.stderr.write(JSON.stringify(entry) + "\n");
+    },
   });
   if (process.env.MODEL_OFF === "0" && !router.ready)
     throw new Error(
@@ -248,7 +265,30 @@ export async function runCli(arguments_: string[]): Promise<void> {
     );
   const rows: PredictionRow[] = [];
   for (const input of readDataset(options.data)) {
-    const checked = await checkSubmission(input, router);
+    const checked = window
+      ? await evaluateWithQuotaWait(
+          async () => {
+            entries = [];
+            const signal =
+              performance.now() >= window.deadline
+                ? AbortSignal.abort()
+                : window.signal;
+            const result = await checkSubmission(input, router, signal);
+            return { result, entries };
+          },
+          {
+            ...window,
+            now: () => performance.now(),
+            wait: async (ms) => {
+              try {
+                await sleep(ms, undefined, { signal: window.signal });
+              } catch (error) {
+                if (!window.signal.aborted) throw error;
+              }
+            },
+          },
+        )
+      : await checkSubmission(input, router);
     rows.push(
       ...checked.evaluations.map((evaluation) => ({
         solution: input.solution,
