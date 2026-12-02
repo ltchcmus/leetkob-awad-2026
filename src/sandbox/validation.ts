@@ -54,6 +54,7 @@ export function validateInputs(
   if (
     !keys(request, ["submissionId", "source", "tests"]) ||
     !text(request.submissionId, 128) ||
+    !request.submissionId.trim() ||
     !keys(request.source, ["text", "sha256"]) ||
     !text(request.source.text, 1024 * 1024) ||
     request.source.sha256 !==
@@ -91,6 +92,7 @@ export function validateInputs(
     ]) ||
     !text(policy.version, 128) ||
     !policy.version ||
+    typeof policy.image !== "string" ||
     !/^[a-zA-Z0-9./:_-]+@sha256:[a-f0-9]{64}$/.test(policy.image) ||
     policy.compilerProfile !== "cpp17-o2" ||
     !Number.isFinite(policy.cpuQuota) ||
@@ -103,6 +105,7 @@ export function validateInputs(
     throw new SandboxFailure("invalid_policy");
   }
   if (
+    typeof context.runId !== "string" ||
     !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(
       context.runId,
     ) ||
