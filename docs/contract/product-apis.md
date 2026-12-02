@@ -51,3 +51,13 @@ registration route; the G4 Admin UI must not offer direct password provisioning.
 Unsupported: public enrollment, student access to source/verdict evidence,
 client-selected samples, and direct credential provisioning are intentionally
 not provided.
+
+## Finalize the Human Gate sample
+
+`POST /v1/labs/{id}/human-gate` with `{}` finalizes the server sample after
+the deadline and completed judging/checking. The owning TA is required.
+Students receive 403 and foreign TAs receive 404. Cookie callers require the
+session CSRF header. No client seed or selected identifiers are accepted.
+The response is the same safe summary as GET. Repeating POST keeps the
+persisted sample. GET remains read-only. The Publish screen exposes this
+action before loading the final review queue.

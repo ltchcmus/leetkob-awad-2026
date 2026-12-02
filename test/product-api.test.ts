@@ -129,3 +129,36 @@ test("G3: scoped product APIs keep class, source, and Human Gate data private", 
     403,
   );
 });
+
+test("quota visibility charges unresolved reservations and accepts an unused free-only cost cap", async (t) => {
+  const { DurableLedger } = await import("../src/db/durable-ledger.ts");
+  const { repo, labId, now } = workflowFixture(t);
+  const ledger = new DurableLedger(repo.db);
+  ledger.configure({
+    labId,
+    provider: "groq",
+    maxCalls: 10,
+    maxTokens: 1000,
+    maxCostMicrousd: 0,
+    requestsPerMinute: 10,
+    requestsPerDay: 10,
+    tokensPerMinute: 1000,
+    tokensPerDay: 1000,
+    concurrency: 1,
+    verifiedFree: true,
+  });
+  assert.equal(repo.quotaSummary(people.ta, labId).items[0].exhausted, false);
+  assert.equal(
+    ledger.reserveAttempt({
+      labId,
+      provider: "groq",
+      attemptId: "visibility",
+      reservedTokens: 1000,
+      now,
+    }).allowed,
+    true,
+  );
+  const summary = repo.quotaSummary(people.ta, labId).items[0];
+  assert.equal(summary.tokens, 1000);
+  assert.equal(summary.exhausted, true);
+});

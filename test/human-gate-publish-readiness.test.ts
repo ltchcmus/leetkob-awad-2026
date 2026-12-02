@@ -280,3 +280,58 @@ test("G3: the frozen 115-verdict summary is private, exact, and advances through
     repo.finalizeHumanGateSample(labId, publishedAt).selected,
   );
 });
+
+test("HTTP Human Gate freeze is authorized, deadline-bound and idempotent", async (t) => {
+  const { repo, classId } = fixture(t);
+  const labId = repo.createLab(ta, {
+    classId,
+    statement: "Empty lab",
+    deadline: new Date(publishedAt).toISOString(),
+    tests: [{ input: "", expectedOutput: "" }],
+    constraints: [{ id: "C1", text: "Return normally.", deductionTenths: 10 }],
+  });
+  let now = submittedAt;
+  const foreign: Principal = { id: "freeze-foreign", role: "ta" };
+  const student: Principal = { id: "freeze-student", role: "student" };
+  repo.provisionUser(foreign);
+  repo.provisionUser(student);
+  const server = createApp({
+    repository: repo,
+    authenticate: syntheticAuthenticator([
+      { token: "owner", principal: ta },
+      { token: "foreign", principal: foreign },
+      { token: "student", principal: student },
+    ]),
+    clock: () => new Date(now),
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(async () => {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const request = (token: string) =>
+    fetch(`http://127.0.0.1:${address.port}/v1/labs/${labId}/human-gate`, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+      },
+      body: "{}",
+    });
+  assert.equal((await request("student")).status, 403);
+  assert.equal((await request("foreign")).status, 404);
+  assert.notEqual((await request("owner")).status, 200);
+  assert.equal(repo.humanGateSummary(ta, labId).frozen, false);
+  now = publishedAt;
+  const response = await request("owner");
+  assert.equal(response.status, 200);
+  const summary = await response.json();
+  assert.equal(summary.frozen, true);
+  assert.equal(summary.sampledPassCount, 0);
+  assert.equal(summary.publicationReady, true);
+  assert.deepEqual(await (await request("owner")).json(), summary);
+  assert.equal(JSON.stringify(summary).includes("seed"), false);
+});

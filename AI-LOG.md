@@ -2178,6 +2178,7 @@ password fields are cleared.
 **Evidence:** Added a UI regression for disabled registration and exact
 Student-only payload. Frontend Vitest passed 26/26; lint, Prettier, TypeScript,
 production build and diff check passed.
+
 ## 2 December 2026 — Hosted Eval quota pacing
 
 Thịnh used Codex to inspect the scored hosted attempt at `6818dd6`.
@@ -2252,6 +2253,7 @@ caught at line 13 by the original evaluator.
 - Rejected: replaying a request already dispatched, raising provider caps, or using a real key for regression tests. The local tests use a simulated clock and no network.
 
 - Changed: quota windows and retry cooldowns now use elapsed monotonic time. In a Docker HTTPS rehearsal, the wall clock drifted during the first minute wait. The new fake-clock cases exercise forward and backward wall-clock changes while preserving the minute cap. Audit timestamps and durable ledger timestamps remain wall-clock values.
+
 ## 2 December 2026 — Defensive admission verification
 
 Thịnh used Codex to expand CLI and sandbox coverage with disposable fixtures and
@@ -2293,3 +2295,13 @@ model scoring are recorded separately.
 - Changed: expanded the offline checker suite to 100 cases across the three CLI files. New cases cover malformed provider envelopes, missing credentials and unsafe profile settings, evidence across multiple source lines, private data, larger complete output, safe paths and the original scorer on independently generated input.
 - Changed: gave healthy test worker subprocesses a realistic lease while retaining the short lease on the killed process. The all-suite run had once observed two attempts and no persisted verdict set under a 500 ms recovery lease. Three fresh focused runs passed afterwards. Production lease settings and the persistence assertions are unchanged.
 - Rejected: raising live provider limits or reusing stored predictions to make verification pass.
+
+## PA4 integration pilot
+
+Changed: connected durable sample finalization to an owning-TA POST action and
+the Publish UI, keeping GET read-only. Updated the public runner to compare
+all current verdicts with mandatory reviews and the server sample, then verify
+published student results. Fixed budget visibility to count unresolved bounds
+and avoid declaring a free-only zero-cost policy exhausted before any usage.
+Rejected: changing expected sampling identities or consuming real-model quota
+for the integration pilot.

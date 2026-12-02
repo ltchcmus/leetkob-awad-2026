@@ -165,6 +165,27 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
           ) : null}
 
           {humanGate ? (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={labId === null || humanGate.frozen || publishing}
+              onClick={() => {
+                if (labId === null) return;
+                setPublishing(true);
+                void client
+                  .freezeHumanGate(labId)
+                  .then(async (response) => {
+                    setHumanGate(response.data);
+                    await fetcher.refresh(labId);
+                  })
+                  .catch(setSummaryError)
+                  .finally(() => setPublishing(false));
+              }}
+            >
+              Chốt mẫu review sau deadline
+            </button>
+          ) : null}
+          {humanGate ? (
             <div className="metrics top-gap" aria-label="Human Gate summary từ server">
               <Metric label="Verdict gốc" value={humanGate.originalVerdictCount} />
               <Metric

@@ -323,6 +323,8 @@ export function createClient(hooks: ClientHooks) {
       request<WorkspaceLab>({ method: 'GET', path: `/v1/labs/${labId}/workspace`, signal }),
     getHumanGate: (labId: number, signal?: AbortSignal) =>
       request<HumanGateSummary>({ method: 'GET', path: `/v1/labs/${labId}/human-gate`, signal }),
+    freezeHumanGate: (labId: number) =>
+      request<HumanGateSummary>({ method: 'POST', path: `/v1/labs/${labId}/human-gate`, body: {} }),
     getLab: (labId: number, signal?: AbortSignal) =>
       request<LabSummary>({ method: 'GET', path: `/v1/labs/${labId}`, signal }),
     submit: (labId: number, source: string, idempotencyKey: string, signal?: AbortSignal) =>

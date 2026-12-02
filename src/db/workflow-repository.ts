@@ -692,7 +692,7 @@ export class WorkflowRepository extends PublicationRepository {
         costMicrousd: number;
       }>(
         `SELECT p.provider,p.max_calls AS maxCalls,p.max_tokens AS maxTokens,p.max_cost AS maxCostMicrousd,
-          COUNT(r.id) AS calls,COALESCE(SUM(r.usage_tokens),0) AS tokens,COALESCE(SUM(r.usage_cost),0) AS costMicrousd
+          COUNT(r.id) AS calls,COALESCE(SUM(COALESCE(r.usage_tokens,r.reserved_tokens)),0) AS tokens,COALESCE(SUM(COALESCE(r.usage_cost,r.reserved_cost)),0) AS costMicrousd
          FROM quota_policies p LEFT JOIN quota_reservations r ON r.lab_id=p.lab_id AND r.provider=p.provider
          WHERE p.lab_id=? GROUP BY p.provider ORDER BY p.provider`,
         labId,
@@ -701,7 +701,7 @@ export class WorkflowRepository extends PublicationRepository {
         exhausted:
           row.calls >= row.maxCalls ||
           row.tokens >= row.maxTokens ||
-          row.costMicrousd >= row.maxCostMicrousd,
+          row.costMicrousd > row.maxCostMicrousd,
       })),
     };
   }

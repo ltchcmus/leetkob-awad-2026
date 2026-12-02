@@ -335,7 +335,8 @@ export function createApp(options: AppOptions): Server {
                   authRoute ||
                   (classes && request.method === "POST") ||
                   taAssignment ||
-                  enrollment
+                  enrollment ||
+                  (humanGate && request.method === "POST")
                 ? "POST"
                 : "GET";
       allowedMethod = expectedMethod;
@@ -611,6 +612,11 @@ export function createApp(options: AppOptions): Server {
       }
       if (humanGate) {
         if (principal.role !== "ta") throw new Problem("forbidden");
+        if (request.method === "POST") {
+          await readObject(request, url);
+          repository.getAllVerdicts(principal, labId);
+          repository.finalizeHumanGateSample(labId, now.getTime());
+        }
         sendJson(response, 200, repository.humanGateSummary(principal, labId));
         return;
       }
