@@ -39,7 +39,7 @@ test("shared checker only sends explicitly semantic work to its router", async (
   assert.deepEqual(
     result.evaluations.map((row) => [row.verdict, row.source]),
     [
-      ["unsure", "hard-rule"],
+      ["violation", "hard-rule"],
       ["pass", "model"],
     ],
   );

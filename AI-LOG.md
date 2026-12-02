@@ -1792,3 +1792,17 @@ were retained. The CI job now allows 40 minutes for the four datasets, with a
 38-minute prediction deadline. The grading CLI and published account limits
 retain their existing time and quota settings. The longer run awaits sufficient
 approved daily quota before dispatch.
+
+## 2 December 2026 — Direct macro-call recognition
+
+Thịnh used Codex to inspect the failed own-case prediction and reproduced the
+miss offline before the implementation change. A directly qualified object
+macro now counts when used as a call under a known active definition. Evidence
+points at the invocation line. Conditional definitions, removed macros and
+qualified macro tokens do not independently prove that violation.
+
+The independent regression went red before the change and passes afterward.
+Existing routing tests now expect that proved call to be a hard-rule violation.
+Malformed rules still abstain and neither route invokes the semantic model.
+The official 128-file integrity check passed. The unchanged own case is now
+caught at line 13 by the original evaluator.
