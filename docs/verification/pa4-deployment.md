@@ -70,10 +70,15 @@ public production until scheduled. Never accept HTTP 200 alone as a quality verd
 
 ## Rollback
 
-Stop both services, atomically restore the recorded prior release symlink and start
-the prior services only if its schema is compatible. Do not automatically copy an old
-database over newer submissions. For schema incompatibility, preserve a new backup and
-follow a reviewed maintenance restore/migration procedure. Restore policy configuration
-only when compatible, retaining all uncertain usage accounting. Keep the failed candidate
-and redacted logs for diagnosis. No cloud resource creation, VM resize or paid billing
-change is part of this procedure.
+Stop both services before switching the release. Migration 012 requires a
+PA4-compatible publication writer. A rollback to PA3 needs the paired
+pre-cutover SQLite backup and a reviewed reconciliation of post-cutover
+submissions, reviews and quota usage.
+
+Retain the upgraded database and its matching WAL and shared-memory files in
+a separate recovery location. Check the backup with the SQLite integrity and
+foreign-key checks. Restore the backup to a fresh service-owned database file
+and keep the upgraded database sidecars out of its path. Restore the prior
+release symlink and compatible policy configuration, then verify an existing
+publication receipt and one recovered queued job before reopening intake.
+Preserve the failed release and redacted logs for reconciliation.
