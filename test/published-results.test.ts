@@ -93,6 +93,7 @@ test("published results require the owning student and reject other roles", asyn
 
   for (const [token, status] of [
     ["other", 404],
+    ["outsider", 404],
     ["foreign", 403],
     ["admin", 403],
     ["unknown", 401],

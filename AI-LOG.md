@@ -1944,7 +1944,7 @@ consumer change because the endpoint is additive and no existing UI consumes
 this result resource.
 
 **Evidence:** `published-results.test.ts` proves pre-publication 404 privacy,
-own-result HTTP access, cross-student 404, TA/admin 403, unauthenticated 401,
+own-result HTTP access, same- and cross-class student 404, TA/admin 403, unauthenticated 401,
 GET-only routing, configured-deduction snapshot integrity, byte-stable Publish
 replay, rejected late review mutation, and database-reopen persistence.
 `human-gate-review-publication.test.ts` uses independent SQLite connections to
