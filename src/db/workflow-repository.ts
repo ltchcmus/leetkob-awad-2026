@@ -771,11 +771,27 @@ export class WorkflowRepository extends PublicationRepository {
             JSON.stringify(evaluation.evidence),
             evaluation.reason ?? null,
           );
+        const reviewId = randomUUID();
         this.db
           .prepare(
             "INSERT INTO reviews (id, submission_id, constraint_id) VALUES (?, ?, ?)",
           )
-          .run(randomUUID(), submission.id, evaluation.constraintId);
+          .run(reviewId, submission.id, evaluation.constraintId);
+        this.db
+          .prepare(
+            "INSERT INTO review_obligations(review_id, submission_id, counted_id, constraint_id, classification) VALUES (?, ?, ?, ?, ?)",
+          )
+          .run(
+            reviewId,
+            submission.id,
+            submission.counted_id,
+            evaluation.constraintId,
+            evaluation.verdict === "violation"
+              ? "mandatory_violation"
+              : evaluation.verdict === "unsure"
+                ? "mandatory_unsure"
+                : "legacy_all",
+          );
         if (this.current(submission))
           this.db
             .prepare(

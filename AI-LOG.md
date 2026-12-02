@@ -1745,3 +1745,32 @@ edited to make a result pass.
 
 The hosted real-model job reported a missing approved environment profile.
 This is a configuration failure. It establishes no scored real-model result.
+
+## 2 December 2026 — PA4 Human Gate G1.1 foundation
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Establish the durable database foundation for PA4 Human Gate
+verdict persistence without activating partial sampling or weakening the
+existing publication gate.
+
+**Changed:** Added checksum-tracked migration 006 with durable lab sampling
+lifecycle and membership tables plus review-obligation records. Checker
+completion now creates an obligation atomically with each immutable original
+verdict and legacy review. Existing pass verdicts remain `legacy_all` until
+the future sampling policy is implemented; violation and unsure verdicts are
+classified mandatory.
+
+**Kept:** The worker/checker contract, original `verdicts` evidence and
+reasons, all-review publication readiness, student pre-publication privacy,
+lease fencing, quota accounting and five legacy bearer accounts.
+
+**Rejected:** Activating a 10% sample before final-population freeze semantics
+and tests exist, modifying historical verdicts or reviews during migration,
+or exposing Human Gate internals through student APIs.
+
+**Validation:** A new G1.1 test began red (4 failures due to missing schema),
+then passed 4/4 after implementation. Targeted foundation plus queue tests
+passed 25/25. `npm run lint`, `npm run format:check`, `npm run typecheck` and
+`npm test` exited 0; the complete backend suite passed 201 tests with zero
+failures or skips. Docker/Linux sandbox and paid model runs were not invoked.
