@@ -1,16 +1,19 @@
-# PA4 deployment preparation and rollback
+# PA4 deployment and rollback
 
-No new PA4 release was deployed during checker implementation. Read-only verification
-found API, Worker and Caddy active; public `/version` reported backend
-`5c0fba132a24ce1e4ce66a560c45c61f36c36df2`. Frontend version was not independently
-reverified here. Existing Azure host and accounts must be preserved.
+PA4 backend and frontend were deployed at **5b90cb6e714cc3ccabe216f90425a5fdcfb30ecc**.
+Public UI: https://lethanhcong.click/ui/. API, Worker and Caddy are active; migration
+011 and SQLite quick-check passed. [Deployment evidence](../../runs/pa4-finalization/deployment.json)
+and [essential health](../../runs/pa4-finalization/essential-health.txt) record source
+provenance. Documentation-only submission changes do not require redeployment.
 
-The current trusted `/etc/leetkob/model-policy.json` lacks `tokensPerDay`.
-Do not start the new Worker with that file: validation deliberately rejects it.
-Account RPM/TPD for all enabled providers still require operator verification.
-The pilot revealed only Groq RPD 1000 and TPM 8000. Disable any provider whose
-free eligibility/limits are unverified; do not guess a TPD or clear uncertain rows.
-The existing Gemini uncertain reservation remains charged and unreconciled.
+MODEL_OFF=0; Groq is eligible, free-only budget USD 0. Priority remains Groq → Gemini
+→ NVIDIA. Unverified fallbacks remain ineligible; their internal 1000 TPD caps do
+not claim provider quota. Existing uncertain reservations remain charged. The private
+cutover backup is `/var/backups/leetkob/pa4-cutover-20261202T131704Z`; previous release
+is `5c0fba132a24ce1e4ce66a560c45c61f36c36df2`. No production secrets are packaged.
+
+The commands below are the operational procedure, not an instruction to overwrite
+newer database writes. Revalidate the current source and backup before any rollback.
 
 ## Prerequisites
 

@@ -3,3 +3,6 @@
 
 datasets/official-dev/** -text
 datasets/official-dev/problems/dynamic-array/tests/01.out whitespace=-blank-at-eof
+
+# Raw evidence includes TAP diff lines whose trailing spaces are meaningful.
+runs/pa4-finalization/** -text whitespace=-blank-at-eol,-blank-at-eof

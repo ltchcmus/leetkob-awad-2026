@@ -1,0 +1,35 @@
+{
+  "sha": "5b90cb6e714cc3ccabe216f90425a5fdcfb30ecc",
+  "sourceTree": "4fb5735abc7cf7030eef996df76f998f9efb3201",
+  "datasets": [
+    "datasets/official-dev",
+    "test/eval-cases/own",
+    "test/eval-cases/pa4-extra",
+    "test/eval-cases/pa4-baseline"
+  ],
+  "inputDigests": {
+    "datasets/official-dev": "a813901bd7067ce055c47b67b36c987c2f5e17cd4e1edf32b4b7159383da55f9",
+    "test/eval-cases/own": "cbbd651f1478232b3ef079e59c807cd572deb838a321a7983a169ccb0c558e03",
+    "test/eval-cases/pa4-extra": "36569d8e4f9576184d8d2d9e9f907c6320a5c214045ea34061b34d4b9265468c",
+    "test/eval-cases/pa4-baseline": "6d4c6b16f0b159eb8eab286dff254220b32815cb4dc56c563ed75a7b588e3f24"
+  },
+  "config": {
+    "MODEL_OFF": "0",
+    "LLM_PRIMARY": "groq",
+    "LLM_MAX_ATTEMPTS": "1",
+    "LLM_MAX_OUTPUT_TOKENS": "2048",
+    "LLM_TIMEOUT_MS": "30000",
+    "LLM_LAB_MAX_CALLS": "150",
+    "LLM_LAB_MAX_TOKENS": "180000",
+    "LLM_ALLOW_PAID": "false",
+    "LLM_LAB_BUDGET_USD": "0",
+    "GROQ_MODEL": "openai/gpt-oss-120b",
+    "GROQ_FREE_VERIFIED_MODEL": "openai/gpt-oss-120b",
+    "GROQ_RPM": "20",
+    "GROQ_RPD": "200",
+    "GROQ_TPM": "8000",
+    "GROQ_TPD": "200000",
+    "GROQ_CONCURRENCY": "1"
+  },
+  "startedAt": "2026-12-02T11:59:31.884Z"
+}

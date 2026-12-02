@@ -1,0 +1,13 @@
+{
+  "modelOff": "0",
+  "ready": true,
+  "primary": "groq",
+  "fallback1": "gemini",
+  "fallback2": "nvidia",
+  "allowPaid": "false",
+  "budgetUsd": "0",
+  "migration": 11,
+  "quickCheck": "ok",
+  "quotaReservations": 16,
+  "policiesIncludeTPD": true
+}

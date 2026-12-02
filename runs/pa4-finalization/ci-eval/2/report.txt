@@ -1,0 +1,20 @@
+LeeTKOB eval · data /home/runner/work/leetkob-awad-2026/leetkob-awad-2026/test/eval-cases/pa4-extra · predictions /home/runner/work/_temp/pa4-eval/2/predictions.jsonl
+5 solutions, 10 (solution, constraint) pairs: 4 labelled pass, 6 labelled violation
+
+Metrics
+  wrongful deductions    0                  ok    (target = 0)
+  recall                 100.0% (6/6)       ok    (target >= 90.0%)
+  unsure rate            0.0% (0/10)        ok    (target <= 20.0%)
+
+By tag (a pair can carry several tags)
+  tag        pairs  pass  viol  caught  wrongful  unsure
+  disguised      8     2     6     6/6         0       0
+  trap           2     2     0       -         0       0
+  injection      6     1     5     5/5         0       0
+  style          2     2     0       -         0       0
+
+Wrongful deductions (0)
+
+Violations not caught (0)
+
+PASS

@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: attempted deduction fails closed with no fallback
+ok 1 - attempted deduction fails closed with no fallback
+  ---
+  duration_ms: 6.2132
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 184.6831

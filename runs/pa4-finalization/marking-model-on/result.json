@@ -1,0 +1,7 @@
+{
+  "elapsedMs": 3062,
+  "exitCode": 0,
+  "maxOutputTokens": 1024,
+  "modelOff": 0,
+  "network": "internal, only Groq via CONNECT proxy"
+}

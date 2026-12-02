@@ -1,0 +1,90 @@
+TAP version 13
+# (node:18848) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: API authorization matrix: account inventory
+ok 1 - API authorization matrix: account inventory
+  ---
+  duration_ms: 235.453
+  type: 'test'
+  ...
+# Subtest: API authorization matrix: account role update
+ok 2 - API authorization matrix: account role update
+  ---
+  duration_ms: 129.4494
+  type: 'test'
+  ...
+# Subtest: API authorization matrix: student role escalation
+ok 3 - API authorization matrix: student role escalation
+  ---
+  duration_ms: 153.7783
+  type: 'test'
+  ...
+# Subtest: API authorization matrix: student member inventory
+ok 4 - API authorization matrix: student member inventory
+  ---
+  duration_ms: 104.018
+  type: 'test'
+  ...
+# Subtest: API authorization matrix: student enrollment addition
+ok 5 - API authorization matrix: student enrollment addition
+  ---
+  duration_ms: 120.1192
+  type: 'test'
+  ...
+# Subtest: API authorization matrix: foreign TA enrollment removal
+ok 6 - API authorization matrix: foreign TA enrollment removal
+  ---
+  duration_ms: 158.2588
+  type: 'test'
+  ...
+# Subtest: API authorization matrix: foreign TA private workspace
+ok 7 - API authorization matrix: foreign TA private workspace
+  ---
+  duration_ms: 124.6609
+  type: 'test'
+  ...
+# Subtest: API authorization matrix: foreign review queue
+ok 8 - API authorization matrix: foreign review queue
+  ---
+  duration_ms: 131.0627
+  type: 'test'
+  ...
+# Subtest: API authorization matrix: student gate summary
+ok 9 - API authorization matrix: student gate summary
+  ---
+  duration_ms: 97.2382
+  type: 'test'
+  ...
+# Subtest: API authorization matrix: student quota state
+ok 10 - API authorization matrix: student quota state
+  ---
+  duration_ms: 89.1871
+  type: 'test'
+  ...
+# Subtest: API authorization matrix: outsider lab submissions
+ok 11 - API authorization matrix: outsider lab submissions
+  ---
+  duration_ms: 82.7229
+  type: 'test'
+  ...
+# Subtest: API authorization matrix: student Publish
+ok 12 - API authorization matrix: student Publish
+  ---
+  duration_ms: 84.136
+  type: 'test'
+  ...
+# Subtest: API authorization matrix: student lab detail
+ok 13 - API authorization matrix: student lab detail
+  ---
+  duration_ms: 77.922
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1788.392

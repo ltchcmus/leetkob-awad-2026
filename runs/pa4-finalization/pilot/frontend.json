@@ -1,0 +1,35 @@
+{
+  "sha": "6c8ebf606e6f63b194aa15efc1f930044c7674c0",
+  "part": "frontend",
+  "expected": 10,
+  "results": [
+    {
+      "category": "UI",
+      "file": "frontend/src/test/session-contract.test.ts",
+      "names": [
+        "cookie GET includes session but never synthesizes a bearer credential",
+        "cookie POST binds the CSRF token to Human Gate finalization",
+        "cookie PATCH protects account mutations with CSRF",
+        "cookie DELETE protects enrollment removal with CSRF",
+        "logout aborts an in-flight cookie request without returning another account data",
+        "anonymous version requests do not send a CSRF token",
+        "UTF-8 source validation measures bytes rather than JS characters",
+        "evidence matching preserves indentation rather than accepting trimmed quotes",
+        "evidence references cannot use zero-based indexes",
+        "CRLF evidence lines map to the original visible line"
+      ],
+      "expected": 10,
+      "reason": "Positive/negative risk coverage; exact assertions retained",
+      "sha": "6c8ebf606e6f63b194aa15efc1f930044c7674c0",
+      "exitCode": 0,
+      "tests": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "blocked": 0,
+      "accepted": true,
+      "log": "frontend-0.txt"
+    }
+  ],
+  "accepted": true
+}

@@ -2382,3 +2382,73 @@ Evaluation provenance fix: the real-model job checks out the reviewed PR head SH
 explicitly rather than GitHub's synthetic merge SHA. This makes CI run 1 and local
 repeats comparable at the identical checker commit. Fork source remains rejected
 before access to the protected environment. Main protection is unchanged.
+
+## 2026-12-02 — production cutover and provisional delivery (Công, Codex)
+
+Owner override changed priority to deployment, documentation and the two submission
+files; all further comprehensive evaluation/acceptance was delegated to Thinh.
+No additional inference or public E2E was initiated after that override.
+
+Actual completed Eval CI 46876446174 at frozen checker 5b90cb6: 102 official pairs,
+0 wrongful, 100% recall, 1.96% unsure; all three own sets (100 pairs) passed their
+original scorer. It used 49 dispatched calls and 78578 measured tokens including
+reasoning exactly once. Reference Developer prices were corrected from stale .15/.60
+to the provider's current .33/.71 per million; free estimate remains USD 0 and actual
+billing is unavailable. No labels, scorer or official files were changed.
+
+The local repeated-run attempt stopped at 94 pairs after a connection-classified
+failure (10.623 seconds). Preserve all 35 attempts, the partial score and the 8494-token
+uncertain bound. Its root cause is undetermined; the old metadata observer could also
+misclassify a non-JSON body. Added a response-preserving observer helper with 4/4 fake
+regressions before the override; no real retry was made. Fixed post-processing for
+proven hard-only datasets without call logs (10/10 regressions) and restricted the
+manual Eval driver's output destination (1/1 regression). These are not checker
+semantics changes. Rejected fabricating a completed third run, treating review-required
+as a quality-red merge block, or discarding uncertain usage to continue.
+
+The owner confirmed fixed CI and local Groq keys belong to two independent accounts.
+Recorded scope interpretation separately, preserving the original combined ledger and
+all cache-backed settlements/uncertain charges. No credential was rotated or reset.
+
+Deployed the already built 5b90cb6 backend/Worker/frontend to the existing Azure host.
+Fresh private backup: /var/backups/leetkob/pa4-cutover-20261202T131704Z. Migrated through
+011, preserved original users/submissions/reviews and all 16 quota reservations, retained
+legacy bearer accounts, and provisioned five private synthetic login credentials without
+changing user identities. HTTPS UI 200, unauthenticated API 401, version SHA and process
+working directories match; API/Worker/Caddy active with zero restart failures. Groq is
+ready with MODEL_OFF=0, free-only USD 0; Gemini/NVIDIA keep original keys/order but remain
+ineligible because limits are unverified. Their approved internal 1000-token/day bounds
+are not presented as provider quotas. No cloud resources were added or resized.
+
+Initially prepared PA4's six-row provisional 70-point assessment, subsequently replaced
+by the owner-proposed 99-point allocation below. Held-out performance is explicitly a dev-
+based estimate, red team is unassigned, repeated evaluation and full public QA remain
+pending. The existing PA3 assessment is archived, not rewritten in submitted tags.
+The provisional ZIP includes reachable Git history and excludes environment/key files,
+private data/backups, caches and external instruction materials. The real authorized
+Groq marking profile is delivered separately, never printed or committed.
+
+Owner-requested assessment change: the team lead requested a 99-point total. Recorded
+99 as an explicitly owner-proposed claim, with the unverified bands and missing red-team
+report prominently disclosed. Rejected inventing a report, a third evaluation or evidence
+that supports unearned points. Actual metrics and readiness statuses remain unchanged.
+
+## 2026-12-02 — submission documentation and packaging (Công, Codex)
+
+Changed: reviewed outstanding observer/tooling fixes, tests and safe evidence;
+consolidated the rubric report, deployment record, red-team status and marking/QA
+handoff. Kept 99 as the planning target; the submission claims 71 (16+19+16+15+0+5)
+based on the official bands and existing evidence. Corrected stale preparation-only
+text after the actual production cutover. No comprehensive tests, evaluation or public
+E2E were restarted for packaging. Existing failed attempts and uncertain accounting
+remain recorded. No source runtime changes or unnecessary redeployment were made.
+
+Rejected: claiming red-team points without an assigned target/report, treating a
+partial repeat as complete, claiming a private held-out result, or bypassing main's
+required checks/code-owner approval. The newly observed publication-writer branch
+130d226 is handed off for review rather than silently integrated without testing.
+Marking credentials remain a separate private attachment, never in Git or the ZIP.
+
+Preserved raw finalization capture bytes through Git/formatter attributes; TAP diff
+whitespace and synthetic input snapshots are retained rather than reformatted.
+Source/test formatting and lint requirements remain unchanged.

@@ -4,8 +4,13 @@ import { join } from "node:path";
 import { loadModelRouter } from "../src/ai/config.ts";
 import { readDataset } from "../src/checker/cli.ts";
 
-const root = process.argv[2];
-if (!root) throw new Error("Provide a fresh evidence directory");
+// CI uses its trusted runner temporary directory; manual runs have a fixed
+// ignored destination. CLI text cannot select another write target or argument.
+const root = process.env.RUNNER_TEMP
+  ? join(process.env.RUNNER_TEMP, "pa4-eval")
+  : "output/final-eval";
+if (process.argv.length > 3 || (process.argv[2] && process.argv[2] !== root))
+  throw new Error("Use the documented fixed evaluation evidence destination");
 if (
   process.env.MODEL_OFF !== "0" ||
   !process.env.GROQ_TPD ||

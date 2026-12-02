@@ -13,7 +13,7 @@ const manifest = JSON.parse(
 ) as { expectedTotal: number; entries: Entry[] };
 const part = process.argv[2] ?? "offline";
 if (!["offline", "sandbox", "frontend"].includes(part))
-  throw Error("Choose offline, sandbox or frontend");
+  throw new Error("Choose offline, sandbox or frontend");
 const root = "output/pa4-finalization/pilot";
 mkdirSync(root, { recursive: true });
 const git =
@@ -23,14 +23,13 @@ const git =
 const sha = execFileSync(git, ["rev-parse", "HEAD"], {
   encoding: "utf8",
 }).trim();
-const entries = manifest.entries.filter((e) =>
-  part === "sandbox"
-    ? e.category === "SAN"
-    : part === "frontend"
-      ? e.category === "UI"
-      : !["SAN", "UI"].includes(e.category),
-);
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+const entries = manifest.entries.filter((e) => {
+  if (part === "sandbox") return e.category === "SAN";
+  if (part === "frontend") return e.category === "UI";
+  return !["SAN", "UI"].includes(e.category);
+});
+const escape = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
 const results = [];
 for (const [index, e] of entries.entries()) {
   const pattern = e.names
@@ -65,7 +64,9 @@ for (const [index, e] of entries.entries()) {
   writeFileSync(`${root}/${part}-${index}.txt`, log);
   const number = (label: string) =>
     Number(
-      new RegExp("^# " + label + " (\\d+)$", "mu").exec(run.stdout)?.[1] ?? 0,
+      new RegExp("^# " + label + String.raw` (\d+)$`, "mu").exec(
+        run.stdout,
+      )?.[1] ?? 0,
     );
   let passed = number("pass"),
     failed = number("fail"),

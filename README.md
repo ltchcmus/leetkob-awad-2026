@@ -1,4 +1,4 @@
-# LeeTKOB — PA#3 prototype
+# LeeTKOB — PA4 submission
 
 **CSC13114 — Advanced Web Application Development (2026–2027)**
 
@@ -368,9 +368,9 @@ The final submission archive must include the repository history and required do
 
 The submission archive must be checked against the release tag, CI results and Gitleaks scan, then extracted and verified before upload.
 
-## 12. Future Development
+## Historical PA2 roadmap
 
-The following capabilities are outside the current PA#2 implementation:
+At the historical PA2 checkpoint, the following capabilities were future work. Current implementation and acceptance evidence are described in PA4.md:
 
 - Isolated C++ execution and sandboxing
 - AI-assisted grading and model integration
@@ -381,20 +381,34 @@ The following capabilities are outside the current PA#2 implementation:
 
 These capabilities are intended for subsequent development milestones.
 
-## PA4 checker implementation and final QA
+## PA4 deployed candidate (current)
 
-See [PA4 status](PA4.md), [final QA commands](docs/verification/pa4-final-qa.md),
-[coverage inventory](docs/verification/pa4-coverage.md) and
-[deployment preparation](docs/verification/pa4-deployment.md).
-Production routing remains Groq → Gemini → NVIDIA; official Eval and held-out
-marking use a separate Groq-only profile targeting api.groq.com. The ignored
-marking.env is never included in Git or submission archives. MODEL_OFF=1 is offline;
-MODEL_OFF=0 enables only providers with a complete approved free-only profile.
+Production UI: https://lethanhcong.click/ui/ · Backend and frontend source:
+`5b90cb6e714cc3ccabe216f90425a5fdcfb30ecc`. API, Worker and Caddy passed essential
+health checks after migration 011. MODEL_OFF=0 enables eligible Groq inference;
+configured priority remains Groq → Gemini → NVIDIA, with unverified fallbacks ineligible.
+No provider key or uncertain reservation was reset. Post-cutover application acceptance
+is delegated to independent QA; no new public E2E or model smoke was run after the
+deployment cutover. Comprehensive acceptance is a separate verification step.
 
-New tooling preserves same-source provenance, compares three serial runs without
-resetting router counters, and gracefully finishes safe predictions on interruption.
-One synthetic real Groq pilot passed schema and exact evidence validation; it does
-not establish official quality, held-out quality or deployment of this candidate.
-The 640 distinct-scenario engineering target is not yet certified. Full evaluation,
-restricted-proxy timing, genuine enforced red→green evidence and assigned red-team
-work remain acceptance tasks. No PA4 release tag has been created.
+[PA4 report](PA4.md) records the completed real CI: official 102 pairs, zero wrongful,
+100% recall, 1.96% unsure, all 100 own pairs passing. Three identical-checker repeats
+and enforced RED→GREEN proof remain incomplete. The interrupted 94-pair local attempt
+and its 8494-token uncertain bound are preserved. The 209-scenario pilot and prior
+hosted backend 574/frontend 40/Sandbox 104 results are evidence at their recorded SHAs,
+not a claim that final independent acceptance has run.
+
+The delivery contains two separate files: the repository ZIP with `.git`,
+and the actual `marking.env` beside it. Keep marking.env private and outside Git/ZIP.
+It uses only Groq `openai/gpt-oss-120b`, MODEL_OFF=0, one attempt, 1024 output tokens,
+30-second call timeout and USD 0/free-only. It targets only **api.groq.com**.
+MODEL_OFF=1 disables model inference. The original `.env` is ignored and unchanged.
+
+Use [final QA/marking commands](docs/verification/pa4-final-qa.md) and
+[actual finalization/deployment evidence](docs/verification/pa4-finalization.md).
+The [submission self-assessment](SELF_ASSESSMENT_REPORT.md) claims **71/100**.
+The separate [planning target](docs/verification/pa4-score-target.md) is **99/100**.
+The assessment explains each rubric band and the incomplete requirements. The ZIP
+filename uses 71. See [tag workflow status](https://github.com/ltchcmus/leetkob-awad-2026/actions?query=branch%3Apa4)
+and the [handoff](docs/verification/pa4-submission-handoff.md) for remaining verification.
+Classroom upload is performed manually by the team.

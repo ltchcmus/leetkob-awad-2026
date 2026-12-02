@@ -1,0 +1,199 @@
+{
+  "provenance": {
+    "sha": "5b90cb6e714cc3ccabe216f90425a5fdcfb30ecc",
+    "sourceTree": "4fb5735abc7cf7030eef996df76f998f9efb3201",
+    "datasets": [
+      "datasets/official-dev",
+      "test/eval-cases/own",
+      "test/eval-cases/pa4-extra",
+      "test/eval-cases/pa4-baseline"
+    ],
+    "inputDigests": {
+      "datasets/official-dev": "a813901bd7067ce055c47b67b36c987c2f5e17cd4e1edf32b4b7159383da55f9",
+      "test/eval-cases/own": "cbbd651f1478232b3ef079e59c807cd572deb838a321a7983a169ccb0c558e03",
+      "test/eval-cases/pa4-extra": "36569d8e4f9576184d8d2d9e9f907c6320a5c214045ea34061b34d4b9265468c",
+      "test/eval-cases/pa4-baseline": "6d4c6b16f0b159eb8eab286dff254220b32815cb4dc56c563ed75a7b588e3f24"
+    },
+    "config": {
+      "MODEL_OFF": "0",
+      "LLM_PRIMARY": "groq",
+      "LLM_MAX_ATTEMPTS": "1",
+      "LLM_MAX_OUTPUT_TOKENS": "2048",
+      "LLM_TIMEOUT_MS": "30000",
+      "LLM_LAB_MAX_CALLS": "150",
+      "LLM_LAB_MAX_TOKENS": "180000",
+      "LLM_ALLOW_PAID": "false",
+      "LLM_LAB_BUDGET_USD": "0",
+      "GROQ_MODEL": "openai/gpt-oss-120b",
+      "GROQ_FREE_VERIFIED_MODEL": "openai/gpt-oss-120b",
+      "GROQ_RPM": "20",
+      "GROQ_RPD": "200",
+      "GROQ_TPM": "8000",
+      "GROQ_TPD": "200000",
+      "GROQ_CONCURRENCY": "1"
+    },
+    "startedAt": "2026-12-02T11:59:31.884Z"
+  },
+  "pricing": {
+    "kind": "reference Developer rates, not actual free billing",
+    "inputPerMillion": 0.33,
+    "outputPerMillion": 0.71,
+    "source": "https://console.groq.com/docs/model/openai/gpt-oss-120b",
+    "asOf": "2026-12-02"
+  },
+  "sets": [
+    {
+      "data": "datasets/official-dev",
+      "predictions": 102,
+      "expectedPairs": 102,
+      "missingPairs": 0,
+      "invalidRowsOrEvidence": 0,
+      "score": {
+        "pairs": 102,
+        "passLabels": 65,
+        "violationLabels": 37,
+        "wrongful": 0,
+        "caught": 37,
+        "recall": 1,
+        "unsure": 2,
+        "unsureRate": 0.0196078431372549,
+        "missing": 0,
+        "thresholds": {
+          "maxWrongful": 0,
+          "minRecall": 0.9,
+          "maxUnsure": 0.2
+        },
+        "pass": true,
+        "wrongfulPairs": [],
+        "missedPairs": []
+      },
+      "calls": 39,
+      "inputTokens": 53268,
+      "visibleOutputTokens": 6696,
+      "reasoningTokens": 3341,
+      "missingUsage": 0,
+      "developerReferenceEstimateUsd": 0.02470471,
+      "freeTierEstimateUsd": 0,
+      "actualBilling": "unavailable",
+      "latencyMs": 36463,
+      "outcomes": {
+        "success": 39,
+        "quota": 32
+      }
+    },
+    {
+      "data": "test/eval-cases/own",
+      "predictions": 10,
+      "expectedPairs": 10,
+      "missingPairs": 0,
+      "invalidRowsOrEvidence": 0,
+      "score": {
+        "pairs": 10,
+        "passLabels": 7,
+        "violationLabels": 3,
+        "wrongful": 0,
+        "caught": 3,
+        "recall": 1,
+        "unsure": 0,
+        "unsureRate": 0,
+        "missing": 0,
+        "thresholds": {
+          "maxWrongful": 0,
+          "minRecall": 0.9,
+          "maxUnsure": 0.2
+        },
+        "pass": true,
+        "wrongfulPairs": [],
+        "missedPairs": []
+      },
+      "calls": 5,
+      "inputTokens": 6433,
+      "visibleOutputTokens": 1118,
+      "reasoningTokens": 289,
+      "missingUsage": 0,
+      "developerReferenceEstimateUsd": 0.0031218599999999997,
+      "freeTierEstimateUsd": 0,
+      "actualBilling": "unavailable",
+      "latencyMs": 5068,
+      "outcomes": {
+        "quota": 4,
+        "success": 5
+      }
+    },
+    {
+      "data": "test/eval-cases/pa4-extra",
+      "predictions": 10,
+      "expectedPairs": 10,
+      "missingPairs": 0,
+      "invalidRowsOrEvidence": 0,
+      "score": {
+        "pairs": 10,
+        "passLabels": 4,
+        "violationLabels": 6,
+        "wrongful": 0,
+        "caught": 6,
+        "recall": 1,
+        "unsure": 0,
+        "unsureRate": 0,
+        "missing": 0,
+        "thresholds": {
+          "maxWrongful": 0,
+          "minRecall": 0.9,
+          "maxUnsure": 0.2
+        },
+        "pass": true,
+        "wrongfulPairs": [],
+        "missedPairs": []
+      },
+      "calls": 5,
+      "inputTokens": 5930,
+      "visibleOutputTokens": 1179,
+      "reasoningTokens": 324,
+      "missingUsage": 0,
+      "developerReferenceEstimateUsd": 0.0030240299999999996,
+      "freeTierEstimateUsd": 0,
+      "actualBilling": "unavailable",
+      "latencyMs": 5369,
+      "outcomes": {
+        "success": 5,
+        "quota": 3
+      }
+    },
+    {
+      "data": "test/eval-cases/pa4-baseline",
+      "predictions": 80,
+      "expectedPairs": 80,
+      "missingPairs": 0,
+      "invalidRowsOrEvidence": 0,
+      "score": {
+        "pairs": 80,
+        "passLabels": 56,
+        "violationLabels": 24,
+        "wrongful": 0,
+        "caught": 24,
+        "recall": 1,
+        "unsure": 0,
+        "unsureRate": 0,
+        "missing": 0,
+        "thresholds": {
+          "maxWrongful": 0,
+          "minRecall": 0.9,
+          "maxUnsure": 0.2
+        },
+        "pass": true,
+        "wrongfulPairs": [],
+        "missedPairs": []
+      },
+      "calls": 0,
+      "inputTokens": 0,
+      "visibleOutputTokens": 0,
+      "reasoningTokens": 0,
+      "missingUsage": 0,
+      "developerReferenceEstimateUsd": 0,
+      "freeTierEstimateUsd": 0,
+      "actualBilling": "unavailable",
+      "latencyMs": 0,
+      "outcomes": {}
+    }
+  ]
+}

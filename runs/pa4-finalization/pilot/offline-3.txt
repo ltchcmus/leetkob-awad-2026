@@ -1,0 +1,106 @@
+TAP version 13
+# Subtest: hard-rule catalog: escaped quote
+ok 1 - hard-rule catalog: escaped quote
+  ---
+  duration_ms: 8.6313
+  type: 'test'
+  ...
+# Subtest: hard-rule catalog: raw custom delimiter
+ok 2 - hard-rule catalog: raw custom delimiter
+  ---
+  duration_ms: 0.5873
+  type: 'test'
+  ...
+# Subtest: hard-rule catalog: qualified allocation
+ok 3 - hard-rule catalog: qualified allocation
+  ---
+  duration_ms: 1.202
+  type: 'test'
+  ...
+# Subtest: hard-rule catalog: qualified deallocation
+ok 4 - hard-rule catalog: qualified deallocation
+  ---
+  duration_ms: 0.3693
+  type: 'test'
+  ...
+# Subtest: hard-rule catalog: stable algorithm call
+ok 5 - hard-rule catalog: stable algorithm call
+  ---
+  duration_ms: 0.2868
+  type: 'test'
+  ...
+# Subtest: hard-rule catalog: string type
+ok 6 - hard-rule catalog: string type
+  ---
+  duration_ms: 0.2252
+  type: 'test'
+  ...
+# Subtest: hard-rule catalog: queue type
+ok 7 - hard-rule catalog: queue type
+  ---
+  duration_ms: 0.1972
+  type: 'test'
+  ...
+# Subtest: hard-rule catalog: map type
+ok 8 - hard-rule catalog: map type
+  ---
+  duration_ms: 0.1938
+  type: 'test'
+  ...
+# Subtest: hard-rule catalog: set type
+ok 9 - hard-rule catalog: set type
+  ---
+  duration_ms: 0.2381
+  type: 'test'
+  ...
+# Subtest: hard-rule catalog: smart owner type
+ok 10 - hard-rule catalog: smart owner type
+  ---
+  duration_ms: 0.2919
+  type: 'test'
+  ...
+# Subtest: hard-rule catalog: deque type
+ok 11 - hard-rule catalog: deque type
+  ---
+  duration_ms: 0.1929
+  type: 'test'
+  ...
+# Subtest: hard-rule catalog: empty source
+ok 12 - hard-rule catalog: empty source
+  ---
+  duration_ms: 0.2672
+  type: 'test'
+  ...
+# Subtest: hard-rule catalog: adjacent strings
+ok 13 - hard-rule catalog: adjacent strings
+  ---
+  duration_ms: 0.196
+  type: 'test'
+  ...
+# Subtest: hard-rule catalog: wide string
+ok 14 - hard-rule catalog: wide string
+  ---
+  duration_ms: 0.2083
+  type: 'test'
+  ...
+# Subtest: hard-rule catalog: UTF8 string
+ok 15 - hard-rule catalog: UTF8 string
+  ---
+  duration_ms: 0.1527
+  type: 'test'
+  ...
+# Subtest: hard-rule catalog: raw delimiter with quote
+ok 16 - hard-rule catalog: raw delimiter with quote
+  ---
+  duration_ms: 0.1409
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 486.1691

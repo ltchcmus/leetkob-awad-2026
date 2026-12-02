@@ -1,0 +1,1 @@
+{"backupDirectory": "/var/backups/leetkob/pa4-finalization-20261202T120053Z", "integrity": "ok", "previousRelease": "/opt/leetkob/releases/5c0fba132a24ce1e4ce66a560c45c61f36c36df2", "databaseSha256": "77ed1ad2036916c0a5517f76d77fa8c79331c9123e969bf2ef19b6d04e02d594", "mode": "0700 directory; 0600 database", "kind": "consistent online SQLite backup; production not stopped"}

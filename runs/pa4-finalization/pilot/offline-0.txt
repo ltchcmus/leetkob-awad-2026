@@ -1,0 +1,28 @@
+TAP version 13
+# Subtest: an indirectly invoked banned function cannot be certified as a hard-rule pass
+ok 1 - an indirectly invoked banned function cannot be certified as a hard-rule pass
+  ---
+  duration_ms: 1.8558
+  type: 'test'
+  ...
+# Subtest: an address-taken banned callable is uncertain when invoked through its alias
+ok 2 - an address-taken banned callable is uncertain when invoked through its alias
+  ---
+  duration_ms: 0.3046
+  type: 'test'
+  ...
+# Subtest: an unused callable reference does not violate a call-only ban
+ok 3 - an unused callable reference does not violate a call-only ban
+  ---
+  duration_ms: 0.2043
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 161.6286

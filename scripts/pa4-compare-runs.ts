@@ -1,5 +1,7 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { readDataset } from "../src/checker/cli.ts";
+import { routeHardRules } from "../src/checker/hard-rules.ts";
 
 type Prediction = {
   solution: string;
@@ -82,9 +84,18 @@ export function compareRuns(paths: readonly string[], officialOnly = false) {
     (k) => new Set(maps.map((m) => m.get(k))).size > 1,
   );
   const logs = paths.map((p, run) =>
-    provenance[run]!.datasets.flatMap((_, i) =>
-      jsonLines<Record<string, unknown>>(join(p, String(i), "call-log.jsonl")),
-    ),
+    provenance[run]!.datasets.flatMap((data, i) => {
+      const log = join(p, String(i), "call-log.jsonl");
+      if (existsSync(log)) return jsonLines<Record<string, unknown>>(log);
+      // A hard-rule-only dataset never initializes a provider log in older drivers.
+      if (
+        readDataset(data).some((input) =>
+          routeHardRules(input).some((row) => row.kind === "semantic"),
+        )
+      )
+        throw new Error("Missing call log for model-bearing dataset");
+      return [];
+    }),
   );
   return {
     source: provenance[0],
@@ -148,8 +159,14 @@ export function compareRuns(paths: readonly string[], officialOnly = false) {
             e.provider === "groq" &&
             (e.modelActual ?? e.model) === "openai/gpt-oss-120b",
         )
-          ? (input * 0.15 + (output + reasoning) * 0.6) / 1_000_000
+          ? (input * 0.33 + (output + reasoning) * 0.71) / 1_000_000
           : null,
+        referencePricing: {
+          asOf: "2026-12-02",
+          source: "https://console.groq.com/docs/model/openai/gpt-oss-120b",
+          inputUsdPerMillion: 0.33,
+          outputUsdPerMillion: 0.71,
+        },
         usageEstimateIsPartial: unavailable > 0,
         actualBilling: "unavailable",
       };

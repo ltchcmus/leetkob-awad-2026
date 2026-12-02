@@ -1,0 +1,8 @@
+{
+  "guard": "schema",
+  "baseline": 0,
+  "mutant": 1,
+  "restored": 0,
+  "assertionFailure": true,
+  "held": true
+}

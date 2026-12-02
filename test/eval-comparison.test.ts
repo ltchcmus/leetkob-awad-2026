@@ -74,8 +74,40 @@ test("three independent runs report pair changes and exclusive reasoning usage",
   assert.equal(summary.distinctChangedPairs, 1);
   assert.equal(
     summary.accounting[0]?.developerRateEstimateUsd,
-    (100 * 0.15 + 25 * 0.6) / 1_000_000,
+    (100 * 0.33 + 25 * 0.71) / 1_000_000,
   );
+});
+
+test("a proven hard-rule-only auxiliary dataset can have no provider log", (t) => {
+  const f = fixture(t);
+  for (const path of f.paths)
+    writeFileSync(
+      join(path, "provenance.json"),
+      JSON.stringify({
+        ...f.provenance,
+        datasets: ["official", "test/eval-cases/pa4-baseline"],
+        inputDigests: {
+          official: "hash",
+          "test/eval-cases/pa4-baseline": "hard-hash",
+        },
+      }),
+    );
+  assert.equal(compareRuns(f.paths).accounting[0]?.realCalls, 1);
+});
+
+test("a missing provider log cannot hide model-bearing dataset usage", (t) => {
+  const f = fixture(t);
+  for (const path of f.paths)
+    writeFileSync(
+      join(path, "provenance.json"),
+      JSON.stringify({
+        ...f.provenance,
+        datasets: ["datasets/official-dev"],
+        inputDigests: { "datasets/official-dev": "hash" },
+      }),
+    );
+  rmSync(join(f.paths[2]!, "0", "call-log.jsonl"));
+  assert.throws(() => compareRuns(f.paths), /Missing call log/);
 });
 test("reusing a run directory cannot count as an independent repeat", (t) => {
   const f = fixture(t);

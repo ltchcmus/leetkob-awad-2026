@@ -1,0 +1,96 @@
+TAP version 13
+# (node:18912) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: fresh schema prepares durable human-gate lifecycle tables
+ok 1 - fresh schema prepares durable human-gate lifecycle tables
+  ---
+  duration_ms: 113.5205
+  type: 'test'
+  ...
+# Subtest: checker verdicts remain immutable originals while obligations track legacy review safety
+ok 2 - checker verdicts remain immutable originals while obligations track legacy review safety
+  ---
+  duration_ms: 78.5839
+  type: 'test'
+  ...
+# Subtest: human-gate persistence rolls back obligations with checker verdicts and rejects duplicates
+ok 3 - human-gate persistence rolls back obligations with checker verdicts and rejects duplicates
+  ---
+  duration_ms: 94.4743
+  type: 'test'
+  ...
+# Subtest: Range A database upgrades without changing quota, reviews, or migration checksums
+ok 4 - Range A database upgrades without changing quota, reviews, or migration checksums
+  ---
+  duration_ms: 107.1453
+  type: 'test'
+  ...
+# Subtest: sampling freezes the current pass population once with a deterministic test seed
+ok 5 - sampling freezes the current pass population once with a deterministic test seed
+  ---
+  duration_ms: 72.9628
+  type: 'test'
+  ...
+# Subtest: sampling refuses premature or incomplete populations
+ok 6 - sampling refuses premature or incomplete populations
+  ---
+  duration_ms: 59.9666
+  type: 'test'
+  ...
+# Subtest: sampling uses ceil ten-percent membership for every required population
+ok 7 - sampling uses ceil ten-percent membership for every required population
+  ---
+  duration_ms: 4210.5903
+  type: 'test'
+  ...
+# Subtest: sampling is deterministic across identical persisted populations and canonical candidate order
+ok 8 - sampling is deterministic across identical persisted populations and canonical candidate order
+  ---
+  duration_ms: 320.4897
+  type: 'test'
+  ...
+# Subtest: sampling isolates current accepted complete pass verdicts from mixed persisted data
+ok 9 - sampling isolates current accepted complete pass verdicts from mixed persisted data
+  ---
+  duration_ms: 223.1409
+  type: 'test'
+  ...
+# Subtest: sampling membership rejects duplicate and cross-lab pass verdicts
+ok 10 - sampling membership rejects duplicate and cross-lab pass verdicts
+  ---
+  duration_ms: 123.7473
+  type: 'test'
+  ...
+# Subtest: sampling metadata and empty samples survive restart without replacement
+ok 11 - sampling metadata and empty samples survive restart without replacement
+  ---
+  duration_ms: 99.3766
+  type: 'test'
+  ...
+# Subtest: sampling rolls back metadata and partial membership before a safe retry
+ok 12 - sampling rolls back metadata and partial membership before a safe retry
+  ---
+  duration_ms: 389.0498
+  type: 'test'
+  ...
+# Subtest: independent SQLite connections serialize finalization and replay one sample
+ok 13 - independent SQLite connections serialize finalization and replay one sample
+  ---
+  duration_ms: 500.627
+  type: 'test'
+  ...
+# Subtest: finalization activates sampled pass obligations and freezes population changes
+ok 14 - finalization activates sampled pass obligations and freezes population changes
+  ---
+  duration_ms: 484.0931
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7169.6734

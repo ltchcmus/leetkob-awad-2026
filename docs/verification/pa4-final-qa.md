@@ -26,7 +26,7 @@ Run once per candidate; repeat affected suites after an implementation fix.
 | Sandbox                  | Commands below                                                                                                                                                                        | Linux Docker cgroup v2, M1–M9, no unexpected skip or leftover                                                                                                                                                                        |
 | Public E2E/browser       | `npm run e2e:public`                                                                                                                                                                  | Approved deployment; `BASE_URL`, `E2E_ACCOUNTS_PATH` points to five synthetic account credentials. Consumes quota if MODEL_OFF=0. Follow UI login → create → submit → review → Publish → private student result, capture screenshots |
 | Secrets                  | `gitleaks git --redact --no-banner`; `git diff --check`                                                                                                                               | Exit 0; `.env` and `marking.env` ignored, no credentials in ZIP                                                                                                                                                                      |
-| CI                       | `gh pr checks 35`; `gh run list --branch integration/pa4`                                                                                                                             | Quality, Sandbox, Sonar; protected real-model gate requires explicit scheduling/approval                                                                                                                                             |
+| CI                       | `gh pr checks 36`; `gh run list --branch integration/pa4`                                                                                                                             | Quality, Sandbox, Sonar; protected real-model gate requires explicit scheduling/approval                                                                                                                                             |
 
 PowerShell expands wildcards differently from Node on some versions; use Node 24.11.0
 and its test runner glob support, or enumerate the matching paths with `rg --files test`.
@@ -84,7 +84,7 @@ The only model host is `api.groq.com`. In the isolated marking network, allow eg
 only through the lecturer's single-host proxy, pass its `HTTPS_PROXY` and trust settings
 to the container, and keep `NODE_USE_ENV_PROXY=1`. Do not disable TLS validation.
 Verify connectivity without credentials first; retain the actual proxy configuration
-and timing evidence. This restricted-proxy rehearsal has not yet been performed.
+and timing evidence. The two-case restricted-proxy rehearsal passed; see `runs/pa4-finalization/marking-model-on`.
 Checker deadline is bounded below the external 30-minute kill; SIGTERM writes complete
 safe unsure rows and exits nonzero rather than claiming an evaluation PASS.
 
@@ -102,4 +102,4 @@ deductions, and no duplicate persisted verdicts after Worker recovery. Record ev
 not only HTTP 200. Test only synthetic accounts and restore no production database backup
 over newer writes. Assigned red-team work remains blocked until the official target arrives.
 Review all six rubric rows in PA4.md, genuine enforced red→green chain and held-out setup.
-No main merge or final tag is authorized by this handoff.
+Main merge still requires all protected checks and code-owner approval. The submitted tag identifies the packaged integration commit; consult tag runs for their actual status.

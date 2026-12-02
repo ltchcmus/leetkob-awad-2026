@@ -1,0 +1,112 @@
+TAP version 13
+# Subtest: G5: real std::sort is a violation with original one-based evidence
+ok 1 - G5: real std::sort is a violation with original one-based evidence
+  ---
+  duration_ms: 23.494
+  type: 'test'
+  ...
+# Subtest: G5: comments, strings, includes, student namespaces, and std::swap do not trigger std::sort
+ok 2 - G5: comments, strings, includes, student namespaces, and std::swap do not trigger std::sort
+  ---
+  duration_ms: 1.4687
+  type: 'test'
+  ...
+# Subtest: G5: namespace-qualified std :: sort remains a violation
+ok 3 - G5: namespace-qualified std :: sort remains a violation
+  ---
+  duration_ms: 0.6182
+  type: 'test'
+  ...
+# Subtest: G5: prompt injection in comments and strings is not executable evidence
+ok 4 - G5: prompt injection in comments and strings is not executable evidence
+  ---
+  duration_ms: 0.5642
+  type: 'test'
+  ...
+# Subtest: G5: hard rules decide first, semantic constraints stay unsure, and no deduction is output
+ok 5 - G5: hard rules decide first, semantic constraints stay unsure, and no deduction is output
+  ---
+  duration_ms: 0.75
+  type: 'test'
+  ...
+# Subtest: G5: only a Do not use or Do not call constraint with a backticked name is a hard rule
+ok 6 - G5: only a Do not use or Do not call constraint with a backticked name is a hard rule
+  ---
+  duration_ms: 0.6751
+  type: 'test'
+  ...
+# Subtest: G5: a multiline namespace-qualified call is a violation with an original source line
+ok 7 - G5: a multiline namespace-qualified call is a violation with an original source line
+  ---
+  duration_ms: 0.5732
+  type: 'test'
+  ...
+# Subtest: G5: using-directives resolve unqualified standard calls and types without making unrelated code unsure
+ok 8 - G5: using-directives resolve unqualified standard calls and types without making unrelated code unsure
+  ---
+  duration_ms: 1.6617
+  type: 'test'
+  ...
+# Subtest: G5: qualified type references and control-flow keywords are violations
+ok 9 - G5: qualified type references and control-flow keywords are violations
+  ---
+  duration_ms: 1.0633
+  type: 'test'
+  ...
+# Subtest: G5: namespace and direct object aliases are resolved when the banned call is provable
+ok 10 - G5: namespace and direct object aliases are resolved when the banned call is provable
+  ---
+  duration_ms: 1.2288
+  type: 'test'
+  ...
+# Subtest: G5: raw strings, comments, custom namespaces, and unrelated macros remain non-violating traps
+ok 11 - G5: raw strings, comments, custom namespaces, and unrelated macros remain non-violating traps
+  ---
+  duration_ms: 0.9313
+  type: 'test'
+  ...
+# Subtest: G5: a dormant macro definition does not count as a banned control-flow use
+ok 12 - G5: a dormant macro definition does not count as a banned control-flow use
+  ---
+  duration_ms: 0.7012
+  type: 'test'
+  ...
+# Subtest: G5: an invoked macro with an explicit banned call in its replacement is a violation
+ok 13 - G5: an invoked macro with an explicit banned call in its replacement is a violation
+  ---
+  duration_ms: 0.6223
+  type: 'test'
+  ...
+# Subtest: G5: an invoked macro with an explicit banned loop in its replacement is a violation
+ok 14 - G5: an invoked macro with an explicit banned loop in its replacement is a violation
+  ---
+  duration_ms: 0.3543
+  type: 'test'
+  ...
+# Subtest: qualified bans match the complete namespace path
+ok 15 - qualified bans match the complete namespace path
+  ---
+  duration_ms: 0.9722
+  type: 'test'
+  ...
+# Subtest: use bans detect qualified types outside call and template syntax
+ok 16 - use bans detect qualified types outside call and template syntax
+  ---
+  duration_ms: 1.3694
+  type: 'test'
+  ...
+# Subtest: local namespace imports do not leak into unrelated blocks
+ok 17 - local namespace imports do not leak into unrelated blocks
+  ---
+  duration_ms: 0.8936
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 291.1084

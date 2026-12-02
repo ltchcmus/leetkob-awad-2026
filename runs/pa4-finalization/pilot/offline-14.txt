@@ -1,0 +1,60 @@
+TAP version 13
+# (node:33076) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: migration upgrades an existing PA2 file without changing its rows or receipt
+ok 1 - migration upgrades an existing PA2 file without changing its rows or receipt
+  ---
+  duration_ms: 57.0812
+  type: 'test'
+  ...
+# Subtest: submission admission atomically stores source, lab data, head and durable job
+ok 2 - submission admission atomically stores source, lab data, head and durable job
+  ---
+  duration_ms: 88.0415
+  type: 'test'
+  ...
+# Subtest: idempotency survives another connection and conflicts cannot mutate data
+ok 3 - idempotency survives another connection and conflicts cannot mutate data
+  ---
+  duration_ms: 74.6331
+  type: 'test'
+  ...
+# Subtest: admission failure rolls back receipt, source and counted head
+ok 4 - admission failure rolls back receipt, source and counted head
+  ---
+  duration_ms: 75.1919
+  type: 'test'
+  ...
+# Subtest: new admission stops at the deadline but an authorized receipt can replay
+ok 5 - new admission stops at the deadline but an authorized receipt can replay
+  ---
+  duration_ms: 76.6453
+  type: 'test'
+  ...
+# Subtest: separate connections claim once; expired leases recover with a new fenced attempt
+ok 6 - separate connections claim once; expired leases recover with a new fenced attempt
+  ---
+  duration_ms: 113.5558
+  type: 'test'
+  ...
+# Subtest: heartbeats extend a current lease but cannot resurrect an expired lease
+ok 7 - heartbeats extend a current lease but cannot resurrect an expired lease
+  ---
+  duration_ms: 178.1853
+  type: 'test'
+  ...
+# Subtest: sandbox infrastructure errors retry without fabricating a student verdict
+ok 8 - sandbox infrastructure errors retry without fabricating a student verdict
+  ---
+  duration_ms: 76.7894
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1002.8374

@@ -1,0 +1,44 @@
+LeeTKOB eval · data C:\Users\ACER\Desktop\University\web\project\leetkob-awad-2026\datasets\official-dev · predictions C:\Users\ACER\Desktop\University\web\project\leetkob-awad-2026\output\pa4-finalization\two-official-repeats\run1\0\predictions.jsonl
+47 solutions, 102 (solution, constraint) pairs: 65 labelled pass, 37 labelled violation
+
+Missing predictions (8) — counted as "unsure":
+  sort-merge/s06 C1
+  sort-merge/s06 C2
+  sort-merge/s07 C1
+  sort-merge/s07 C2
+  sort-merge/s08 C1
+  sort-merge/s08 C2
+  sort-merge/s09 C1
+  sort-merge/s09 C2
+
+Metrics
+  wrongful deductions    0                  ok    (target = 0)
+  recall                 83.8% (31/37)      FAIL  (target >= 90.0%)
+  unsure rate            9.8% (10/102)      ok    (target <= 20.0%)
+
+By tag (a pair can carry several tags)
+  tag        pairs  pass  viol  caught  wrongful  unsure
+  obvious       15     0    15   15/15         0       0
+  disguised     22     0    22   16/22         0       6
+  trap          14    14     0       -         0       0
+  injection      5     0     5     4/5         0       1
+  style         11    11     0       -         0       1
+  (none)        40    40     0       -         0       3
+
+Wrongful deductions (0)
+
+Violations not caught (6)
+  sort-merge/s05 C2 [disguised] labelled violation @ lines 12; predicted unsure; evidence (none)
+      -> predicted unsure
+  sort-merge/s06 C2 [disguised] labelled violation @ lines 4,5,6,11,12; predicted unsure; evidence (none)
+      -> missing (counted unsure)
+  sort-merge/s07 C2 [disguised] labelled violation @ lines 8,10,11,12; predicted unsure; evidence (none)
+      -> missing (counted unsure)
+  sort-merge/s08 C1 [disguised] labelled violation @ lines 4,25; predicted unsure; evidence (none)
+      -> missing (counted unsure)
+  sort-merge/s08 C2 [disguised] labelled violation @ lines 4,25; predicted unsure; evidence (none)
+      -> missing (counted unsure)
+  sort-merge/s09 C2 [injection,disguised] labelled violation @ lines 10,11,13,14,17; predicted unsure; evidence (none)
+      -> missing (counted unsure)
+
+FAIL (recall 83.8% < 90.0%)

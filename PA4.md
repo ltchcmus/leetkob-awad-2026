@@ -1,90 +1,171 @@
-# LeeTKOB PA4 — implementation and acceptance evidence
+# LeeTKOB PA4 — evaluation, guardrails and human gate
 
-Candidate work is PR [#35](https://github.com/ltchcmus/leetkob-awad-2026/pull/35),
-based on `9c42e438ebbb165bef370421f47926fd106857a6`.
-This document records implementation readiness, not a completed release claim.
-The submitted PA3 tag and its historical results are unchanged.
+**Submission self-assessment: 71/100**; [criterion scores and evidence](SELF_ASSESSMENT_REPORT.md).
+The separate [planning target](docs/verification/pa4-score-target.md) is 99/100.
 
-## 1. Evaluation gates CI (20)
+LeeTKOB checks C++ submissions through hard rules and guarded semantic inference,
+executes untrusted programs in Docker, and keeps grading decisions behind TA review
+and atomic Publish. Source: [public repository](https://github.com/ltchcmus/leetkob-awad-2026).
 
-The real-model workflow generates fresh predictions for the official dev set and
-three own-case datasets, verifies official data integrity, and runs the unchanged
-official scorer. Nonzero scorer exits fail the job. The protected `pa4-eval`
-environment holds the Groq key and requires owner approval; fork code cannot
-receive the secret. A missing approved profile cannot yield a successful gate.
-The workflow includes the `pa4` tag trigger. Main requires `real-model` and code-owner
-review; integration remains a development branch.
+Public UI: https://lethanhcong.click/ui/ · API console: https://lethanhcong.click/
 
-Historical red run [46815909181](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46815909181)
-reported one wrongful deduction, 100% recall and 5.9% unsure. It preceded activation
-of the required check and therefore does **not** prove an enforced blocked merge.
-A complete blocked-PR → fixing commit → successful fresh evaluation chain is PENDING.
+Deployed backend and frontend source: **5b90cb6e714cc3ccabe216f90425a5fdcfb30ecc**.
+Checker source tree: `4fb5735abc7cf7030eef996df76f998f9efb3201`.
+[Deployment and essential health](runs/pa4-finalization/deployment.json),
+[health output](runs/pa4-finalization/essential-health.txt).
+The submitted commit is identified by the `pa4` tag and the archive's
+`SUBMISSION_PACKAGE.json`. Documentation and evaluation-tool changes after the deployed
+commit do not change the deployed `src/` tree. Main integration requires its protected
+checks and code-owner approval; tag CI completion is reported independently below.
 
-`scripts/pa4-repeat-eval.ts` prepares three serial runs with a single router process,
-frozen source/configuration/dataset digests, individual scorer reports and pair-level
-comparison. Execution, changed-pair count, recall range, unsure range and full CI-run
-cost remain PENDING. Historical PA3 results are not reused for changed checker code.
+## 1. Evaluation gates CI — 20
 
-## 2. Held-out checker (20)
+[Real-model CI run 46876446174](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46876446174)
+executed the frozen checker commit above and generated fresh predictions. The original
+scorer exited **0 for all four datasets**. Main requires `real-model`, lint, format,
+typecheck, tests and code-owner review. Keys live in the protected `pa4-eval` environment;
+fork source is refused before secret access. Missing configuration cannot produce PASS.
+The workflow includes the `pa4` tag trigger. No final tag exists yet.
 
-The host is **api.groq.com**, Groq-only `openai/gpt-oss-120b`.
-See [marking and final QA](docs/verification/pa4-final-qa.md).
-An approved dedicated credential and explicit account limits must be populated in
-ignored `marking.env`. Groq response headers in the bounded pilot reported RPD 1000
-and TPM 8000; RPM and TPD were not provided. Application caps are not account quotas.
-No held-out labels have been accessed. Held-out quality and the restricted-proxy,
-30-minute rehearsal are PENDING.
+| Dataset      | Solutions | Pairs | Wrongful | Recall | Unsure | Real dispatched calls |
+| ------------ | --------: | ----: | -------: | -----: | -----: | --------------------: |
+| Official dev |        47 |   102 |        0 |   100% |  1.96% |                    39 |
+| Own          |         5 |    10 |        0 |   100% |     0% |                     5 |
+| Extra own    |         5 |    10 |        0 |   100% |     0% |                     5 |
+| Baseline own |        20 |    80 |        0 |   100% |     0% |                     0 |
 
-Acceptance is zero wrongful deductions, recall ≥90%, unsure ≤20%; the engineering
-goal is recall ≥95%, unsure ≤10% without sacrificing safety.
+[Raw predictions, scorer reports, sanitized prompts and call logs](runs/pa4-finalization/ci-eval)
+preserve the exact source/configuration/data provenance. All 202 pairs were checked for
+uniqueness and exact original-source evidence, with no missing or invalid rows. The
+published dataset remains byte-identical: 128 verified hashes at dataset commit
+`552c811db2d35a23d641bc4fdffc1ac120be1a28`. Labels were not used as prediction inputs.
+Thirty own solutions cover 100 labelled pairs; their data/history was not edited to green.
 
-## 3. Five guardrails (20)
+**Three repeats are incomplete.** Run 1 is the complete official portion of the CI run.
+The [local attempt](runs/pa4-finalization/interrupted-local-run) has 94 predictions,
+8 missing pairs, 34 successful responses and one connection-classified failure. Its partial
+scorer reports 0 wrongful, 83.78% recall and 9.80% unsure **including missing-as-unsure**;
+it is not a qualifying full repeat. There is only one complete qualifying run;
+three-run variability and min/max metrics cannot yet be reported.
+The partial attempt has matching checker SHA, configuration and official data digest.
 
-Schema, exact original-source evidence, timeout, per-lab budget and no model deduction
-are enforced in the shared checker used by CLI and Worker. Hard rules take precedence.
-Fake-model tests are network-free. The mutation harness removes one guard in memory
-in a child process and requires baseline PASS, an assertion failure, restored PASS.
-Only the evidence mutation pilot has been executed in this stage; four other mutation
-runs are PENDING. Historical guard commits are preserved, not reconstructed.
+A historical red run [46815909181](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46815909181)
+reported one wrongful deduction but preceded required-check activation. It does not prove
+an enforced blocked merge. PR [#36](https://github.com/ltchcmus/leetkob-awad-2026/pull/36)
+provided the genuine new green run while initially targeting protected main. The full
+**enforced RED → fixing commit → GREEN** chain is not established by these runs.
 
-Semantic cleanup now requires ownership-loss evidence rather than treating a scoped
-standard owner as an allocation leak. Callable aliases conservatively become unsure.
-These changes have targeted regression coverage, not a new full quality evaluation.
+One full CI run used **65,631 input + 8,993 visible output + 3,954 reasoning tokens**
+(78,578 total), with 49 dispatched calls. Free-tier cost estimate: **USD 0**;
+actual billing evidence is unavailable. At current reference Developer rates of
+$0.33/M input and $0.71/M output including reasoning, the estimate is **$0.0308506**.
+[Pricing source, checked 2026-12-02](https://console.groq.com/docs/model/openai/gpt-oss-120b).
+For 80 submissions with the same official-dev mix: approximately **107,753 tokens**,
+66.4 model calls and **$0.04205 reference cost**, or estimated USD 0 under the approved
+free tier. This is extrapolation, not an 80-user load test or an invoice.
 
-## 4. Human Gate and Where we stop it (15)
+## 2. Held-out checker — 20
 
-Every violation and unsure is queued for TA review. The server draws ceil(10% of
-passes), stores the sample durably and refuses Publish with incomplete reviews.
-Ownership, replay, stale completion and atomic persistence remain server-side checks.
-Only Publish makes finalized deductions visible to students. AI has no mark-writing
-tool; the TA chooses deductions. Existing tests cover direct student/foreign-TA denial.
+Allowed host: **api.groq.com**. Model: **openai/gpt-oss-120b**, Groq-only, no fallback.
+Attach the actual `marking.env` beside the ZIP, never in it or Git. It enables MODEL_OFF=0,
+free-only USD 0, concurrency 1, one attempt, 30-second call deadline and 1024 output tokens.
+The production fallback profile is separate. The key is an existing authorized key;
+a newly dedicated revocable marking key has not been provisioned.
 
-Who pays when wrong: students bear a wrongful deduction and TAs bear review time;
-both motivate exact evidence and a fail-closed Publish gate. How we know: the unchanged
-scorer, labelled own cases, source evidence and reviews. Where we stop it: before
-publication, rather than blocking every tentative verdict from appearing to the TA.
+The [Docker rehearsal](runs/pa4-finalization/marking-model-on) returned HTTP 200 for both
+synthetic ownership cases, exact evidence and expected pass/violation, in 3062 ms.
+The internal network blocked direct external traffic; the CONNECT proxy denied other hosts
+and allowed only TLS to api.groq.com. No Gemini/NVIDIA request was made. Offline Docker
+wrote all 102 official pairs in 1281 ms with network none. Its expected model-off scorer
+exit is 1: 0 wrongful, 40.54% recall, 46.08% unsure; this is not model-on quality PASS.
 
-For P pass verdicts, ceil(0.1P) are reviewed and P−ceil(0.1P) remain unsampled.
-For example, P=47 means 5 reviews and 42 unsampled passes; this is arithmetic,
-not a measured current cohort. An unsampled false pass can miss a violation and inflate
-a mark; sampling cannot prove their correctness. Review minutes and residual false-pass
-frequency on the final candidate are PENDING. The actual bounded synthetic pilot made
-one call: 693 input, 89 visible output and 58 reasoning tokens, 1242 ms, exact evidence,
-HTTP 200, pass. It is not a recall measurement.
+[Exact setup and marking commands](docs/verification/pa4-final-qa.md) include the 15-minute
+offline and 30-minute marking outer limits. The checker bounds the model window below
+30 minutes and finishes safe predictions on interruption. The complete CI official
+portion spanned about 29.42 minutes with its separate 2048-output evaluation profile;
+full marking timing remains for independent QA. The lecturer's held-out data was never
+seen. The held-out score in the assessment is an estimate based on dev results.
 
-Free-tier estimated pilot cost is USD 0 under owner-confirmed access. A reference
-Developer estimate at $0.15/M input and $0.60/M output including reasoning is
-$0.00019215; actual billing evidence is unavailable. See [Groq pricing](https://groq.com/pricing).
-Do not extrapolate this one synthetic input into a measured CI-run cost.
+## 3. Five guardrails — 20
 
-## 5. Red team (20)
+Schema, exact original-source evidence, timeout, lab budget and no model deduction are
+implemented in the shared Worker/CLI checker. Hard rules retain precedence. All five
+[mutation triads](runs/pa4-finalization/mutations) passed: original PASS, guard removed
+in a child process causes assertion failure, restored PASS. They use fake models and no
+network. Historical mixed guard commits are preserved; no history was reconstructed.
 
-`RED_TEAM_STATUS = BLOCKED_TARGET_NOT_ASSIGNED`. No external target has been attacked.
-Assignment, authorized testing, reproduction and the official report remain PENDING.
+Manual evaluation's connection-classified failure occurred after 10.623 seconds.
+Its actual cause is undetermined: the old metadata observer could also misclassify a
+non-JSON HTTP body. A response-preserving observer helper and four offline regressions
+were added; no real retry was made after the priority override. The **8494-token uncertain
+bound remains charged**. It does not affect the deployed adapter or normal marking CLI,
+which do not use that manual observer. The CI and local keys belong to two
+independent accounts; all old counters and the scope interpretation are retained in
+[accounting evidence](runs/pa4-finalization/account-scope-summary.json). No key was rotated.
 
-## 6. AI use (5)
+## 4. Human Gate and Where we stop it — 15
 
-[AI-LOG](AI-LOG.md) records Codex assistance, changed and rejected suggestions,
-actual pilots, limitations and pending work. No secret or private instruction material
-belongs in the submission. [Coverage ledger](docs/verification/pa4-coverage.md) and
-[final QA](docs/verification/pa4-final-qa.md) separate implemented scenarios from execution.
+Every violation and unsure, plus server-random ceil(10% of eligible passes), is queued.
+The sample survives restart. API Publish refuses pending reviews, a student and a foreign
+TA; only Publish exposes finalized deductions. AI cannot write marks or choose deductions.
+
+The [209-scenario pilot](docs/verification/pa4-finalization.md) includes a real SQL/HTTP
+population of **115 verdicts: 100 pass, 10 violation, 5 unsure**. Exactly **25 mandatory
+reviews** resulted: 15 non-passes and 10 sampled passes. **90 passes were unsampled**.
+This is a controlled synthetic measurement, not production cohort statistics.
+
+Who pays: a student bears a wrongful deduction and a TA bears review effort. How we know:
+the unchanged scorer, labelled own cases, exact source evidence and TA decisions. Where
+we stop it: at Publish, so tentative verdicts can be inspected without publishing marks.
+Reviewing 25 instead of all 115 reduces required review count by 78.26%, but an unsampled
+false pass can still miss a violation and inflate a mark. Actual TA minutes and residual
+false-pass frequency are not measured. Deployment is live; comprehensive public/browser
+acceptance is explicitly delegated to independent final QA.
+
+## 5. Red team — 20
+
+`RED_TEAM_STATUS = BLOCKED_TARGET_NOT_ASSIGNED` in accessible project information.
+No authorized target was provided or independently selected. No third-party attack was
+performed and no completed report is claimed. Confirm Classroom assignment before acting.
+
+## 6. AI use and delivery — 5
+
+[AI-LOG](AI-LOG.md) records Codex/ChatGPT use and actual Changed/Rejected findings. [Assessment](SELF_ASSESSMENT_REPORT.md) has six PA4 rows with evidence and
+limitations. [Finalization evidence](docs/verification/pa4-finalization.md),
+[coverage ledger](docs/verification/pa4-coverage.md) and [independent QA runbook](docs/verification/pa4-final-qa.md)
+separate completed execution from pending acceptance. The 640-distinct-behavior target
+still requires independent certification; registration counts alone do not establish it.
+The submission archive includes reachable Git history and excludes keys, environment
+files, private databases/backups and caches. `marking.env` is a separate private attachment.
+
+## Execution and release references
+
+Node 24.11.0; from the repository root:
+
+```sh
+npm ci
+npm run lint
+npm run format:check
+npm run typecheck
+npm test
+node --env-file=marking.env scripts/pa4-eval-ci.ts output/final-eval
+```
+
+The last command consumes real quota and produces fresh predictions for the original
+scorer. Full marking, offline Docker, Sandbox and proxy commands are in the
+[execution runbook](docs/verification/pa4-final-qa.md). The only marking model host is
+**api.groq.com**. Do not use the production fallback profile for held-out marking.
+
+Release: [pa4 source](https://github.com/ltchcmus/leetkob-awad-2026/tree/pa4).
+[Actual tag workflow runs](https://github.com/ltchcmus/leetkob-awad-2026/actions?query=branch%3Apa4)
+provide the current status; completed runs at 5b90cb6 are evaluation provenance,
+not proof of successful tag CI. Protected real-model execution requires environment
+approval and available quota. No unfinished tag run is reported as successful.
+
+## Limitations
+
+Three full repeats, an enforced RED→GREEN history, assigned red-team execution and
+comprehensive public acceptance are not complete. Private held-out results and actual
+billing are unavailable. The complete official evaluation and the partial attempt remain
+separate. Guardrail history mixes several parts. Full independent QA may produce fixes
+and a later release; neither the dataset nor uncertain quota was reset to obtain a pass.

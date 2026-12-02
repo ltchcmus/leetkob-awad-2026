@@ -1,0 +1,28 @@
+{
+  "ownerConfirmedIndependentAccounts": true,
+  "ciAccount": {
+    "knownRawTokens": 78578,
+    "knownQuotaCharge": 78578,
+    "cachedUsage": "unavailable; conservatively charged in full",
+    "inferenceCalls": 49,
+    "sourceRun": "46876446174"
+  },
+  "localAccount": {
+    "knownRawTokens": 57356,
+    "verifiedCachedInputTokens": 7424,
+    "knownMeasuredQuotaCharge": 49932,
+    "uncertainReservationTokens": 8494,
+    "totalQuotaChargeIncludingUncertain": 58426,
+    "includesEarlierPilotTokens": 840,
+    "finalizationInferenceCalls": 37
+  },
+  "finalization": {
+    "realDispatchCount": 86,
+    "knownRawTokens": 135094,
+    "unknownUsageAttempts": 1
+  },
+  "originalCombinedLedgerPreserved": true,
+  "noCounterReset": true,
+  "noCredentialRotation": true,
+  "actualProviderRemainingDailyUsage": "unavailable; do not infer from application counters"
+}

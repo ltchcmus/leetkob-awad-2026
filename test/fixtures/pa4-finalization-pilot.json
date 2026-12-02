@@ -77,7 +77,17 @@
       "category": "CLI",
       "file": "test/eval-comparison.test.ts",
       "expected": 8,
-      "reason": "Complete focused component suite; no duplicated registration"
+      "reason": "Complete focused component suite; no duplicated registration",
+      "names": [
+        "three independent runs report pair changes and exclusive reasoning usage",
+        "reusing a run directory cannot count as an independent repeat",
+        "mixed checker commits cannot become a repeatability report",
+        "a changed model profile invalidates repeated comparison",
+        "duplicate prediction pairs are rejected",
+        "missing pairs cannot be hidden by equal file line counts",
+        "the original scorer must report the complete pair population",
+        "official-only repeats can reuse the official portion of a complete CI run"
+      ]
     },
     {
       "category": "CLI",

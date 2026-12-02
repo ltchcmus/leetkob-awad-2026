@@ -1,0 +1,352 @@
+{
+  "cap": 200000,
+  "knownPriorTokens": 81176,
+  "chargedTokens": 137004,
+  "events": [
+    {
+      "at": "2026-12-02T12:43:06.763Z",
+      "kind": "measured",
+      "reserved": 8451,
+      "httpStatus": 200,
+      "inputTokens": 1428,
+      "completionTokensIncludingReasoning": 247,
+      "cachedInputTokens": null,
+      "chargedTokens": 1675
+    },
+    {
+      "at": "2026-12-02T12:44:06.878Z",
+      "kind": "measured",
+      "reserved": 8455,
+      "httpStatus": 200,
+      "inputTokens": 1461,
+      "completionTokensIncludingReasoning": 252,
+      "cachedInputTokens": null,
+      "chargedTokens": 1713
+    },
+    {
+      "at": "2026-12-02T12:45:06.985Z",
+      "kind": "measured",
+      "reserved": 8868,
+      "httpStatus": 200,
+      "inputTokens": 1518,
+      "completionTokensIncludingReasoning": 305,
+      "cachedInputTokens": null,
+      "chargedTokens": 1823
+    },
+    {
+      "at": "2026-12-02T12:46:07.088Z",
+      "kind": "measured",
+      "reserved": 8018,
+      "httpStatus": 200,
+      "inputTokens": 1306,
+      "completionTokensIncludingReasoning": 140,
+      "cachedInputTokens": 512,
+      "chargedTokens": 934
+    },
+    {
+      "at": "2026-12-02T12:47:07.201Z",
+      "kind": "measured",
+      "reserved": 8526,
+      "httpStatus": 200,
+      "inputTokens": 1452,
+      "completionTokensIncludingReasoning": 262,
+      "cachedInputTokens": null,
+      "chargedTokens": 1714
+    },
+    {
+      "at": "2026-12-02T12:48:07.302Z",
+      "kind": "measured",
+      "reserved": 8556,
+      "httpStatus": 200,
+      "inputTokens": 1475,
+      "completionTokensIncludingReasoning": 241,
+      "cachedInputTokens": null,
+      "chargedTokens": 1716
+    },
+    {
+      "at": "2026-12-02T12:49:07.415Z",
+      "kind": "measured",
+      "reserved": 8286,
+      "httpStatus": 200,
+      "inputTokens": 1387,
+      "completionTokensIncludingReasoning": 175,
+      "cachedInputTokens": null,
+      "chargedTokens": 1562
+    },
+    {
+      "at": "2026-12-02T12:50:07.522Z",
+      "kind": "measured",
+      "reserved": 9651,
+      "httpStatus": 200,
+      "inputTokens": 1701,
+      "completionTokensIncludingReasoning": 279,
+      "cachedInputTokens": 512,
+      "chargedTokens": 1468
+    },
+    {
+      "at": "2026-12-02T12:51:07.634Z",
+      "kind": "measured",
+      "reserved": 8558,
+      "httpStatus": 200,
+      "inputTokens": 1417,
+      "completionTokensIncludingReasoning": 251,
+      "cachedInputTokens": null,
+      "chargedTokens": 1668
+    },
+    {
+      "at": "2026-12-02T12:52:07.749Z",
+      "kind": "measured",
+      "reserved": 9684,
+      "httpStatus": 200,
+      "inputTokens": 1676,
+      "completionTokensIncludingReasoning": 325,
+      "cachedInputTokens": null,
+      "chargedTokens": 2001
+    },
+    {
+      "at": "2026-12-02T12:53:07.851Z",
+      "kind": "measured",
+      "reserved": 7867,
+      "httpStatus": 200,
+      "inputTokens": 1228,
+      "completionTokensIncludingReasoning": 280,
+      "cachedInputTokens": null,
+      "chargedTokens": 1508
+    },
+    {
+      "at": "2026-12-02T12:53:12.273Z",
+      "kind": "measured",
+      "reserved": 8037,
+      "httpStatus": 200,
+      "inputTokens": 1273,
+      "completionTokensIncludingReasoning": 310,
+      "cachedInputTokens": 768,
+      "chargedTokens": 815
+    },
+    {
+      "at": "2026-12-02T12:54:12.391Z",
+      "kind": "measured",
+      "reserved": 8299,
+      "httpStatus": 200,
+      "inputTokens": 1338,
+      "completionTokensIncludingReasoning": 278,
+      "cachedInputTokens": null,
+      "chargedTokens": 1616
+    },
+    {
+      "at": "2026-12-02T12:55:12.503Z",
+      "kind": "measured",
+      "reserved": 8809,
+      "httpStatus": 200,
+      "inputTokens": 1485,
+      "completionTokensIncludingReasoning": 460,
+      "cachedInputTokens": null,
+      "chargedTokens": 1945
+    },
+    {
+      "at": "2026-12-02T12:56:12.620Z",
+      "kind": "measured",
+      "reserved": 8187,
+      "httpStatus": 200,
+      "inputTokens": 1272,
+      "completionTokensIncludingReasoning": 230,
+      "cachedInputTokens": 512,
+      "chargedTokens": 990
+    },
+    {
+      "at": "2026-12-02T12:56:18.064Z",
+      "kind": "measured",
+      "reserved": 8122,
+      "httpStatus": 200,
+      "inputTokens": 1298,
+      "completionTokensIncludingReasoning": 266,
+      "cachedInputTokens": null,
+      "chargedTokens": 1564
+    },
+    {
+      "at": "2026-12-02T12:57:18.169Z",
+      "kind": "measured",
+      "reserved": 8119,
+      "httpStatus": 200,
+      "inputTokens": 1311,
+      "completionTokensIncludingReasoning": 171,
+      "cachedInputTokens": null,
+      "chargedTokens": 1482
+    },
+    {
+      "at": "2026-12-02T12:57:22.331Z",
+      "kind": "measured",
+      "reserved": 8081,
+      "httpStatus": 200,
+      "inputTokens": 1287,
+      "completionTokensIncludingReasoning": 277,
+      "cachedInputTokens": null,
+      "chargedTokens": 1564
+    },
+    {
+      "at": "2026-12-02T12:58:18.282Z",
+      "kind": "measured",
+      "reserved": 7495,
+      "httpStatus": 200,
+      "inputTokens": 1133,
+      "completionTokensIncludingReasoning": 116,
+      "cachedInputTokens": null,
+      "chargedTokens": 1249
+    },
+    {
+      "at": "2026-12-02T12:58:23.583Z",
+      "kind": "measured",
+      "reserved": 7885,
+      "httpStatus": 200,
+      "inputTokens": 1239,
+      "completionTokensIncludingReasoning": 213,
+      "cachedInputTokens": null,
+      "chargedTokens": 1452
+    },
+    {
+      "at": "2026-12-02T12:59:18.391Z",
+      "kind": "measured",
+      "reserved": 8020,
+      "httpStatus": 200,
+      "inputTokens": 1283,
+      "completionTokensIncludingReasoning": 246,
+      "cachedInputTokens": 512,
+      "chargedTokens": 1017
+    },
+    {
+      "at": "2026-12-02T13:00:18.502Z",
+      "kind": "measured",
+      "reserved": 8782,
+      "httpStatus": 200,
+      "inputTokens": 1488,
+      "completionTokensIncludingReasoning": 418,
+      "cachedInputTokens": null,
+      "chargedTokens": 1906
+    },
+    {
+      "at": "2026-12-02T13:01:18.615Z",
+      "kind": "measured",
+      "reserved": 8153,
+      "httpStatus": 200,
+      "inputTokens": 1261,
+      "completionTokensIncludingReasoning": 177,
+      "cachedInputTokens": null,
+      "chargedTokens": 1438
+    },
+    {
+      "at": "2026-12-02T13:01:22.802Z",
+      "kind": "measured",
+      "reserved": 8116,
+      "httpStatus": 200,
+      "inputTokens": 1274,
+      "completionTokensIncludingReasoning": 258,
+      "cachedInputTokens": 768,
+      "chargedTokens": 764
+    },
+    {
+      "at": "2026-12-02T13:02:22.910Z",
+      "kind": "measured",
+      "reserved": 8422,
+      "httpStatus": 200,
+      "inputTokens": 1360,
+      "completionTokensIncludingReasoning": 270,
+      "cachedInputTokens": 512,
+      "chargedTokens": 1118
+    },
+    {
+      "at": "2026-12-02T13:02:28.258Z",
+      "kind": "measured",
+      "reserved": 7416,
+      "httpStatus": 200,
+      "inputTokens": 1065,
+      "completionTokensIncludingReasoning": 144,
+      "cachedInputTokens": null,
+      "chargedTokens": 1209
+    },
+    {
+      "at": "2026-12-02T13:03:23.022Z",
+      "kind": "measured",
+      "reserved": 8041,
+      "httpStatus": 200,
+      "inputTokens": 1220,
+      "completionTokensIncludingReasoning": 165,
+      "cachedInputTokens": 768,
+      "chargedTokens": 617
+    },
+    {
+      "at": "2026-12-02T13:03:28.792Z",
+      "kind": "measured",
+      "reserved": 8196,
+      "httpStatus": 200,
+      "inputTokens": 1265,
+      "completionTokensIncludingReasoning": 256,
+      "cachedInputTokens": null,
+      "chargedTokens": 1521
+    },
+    {
+      "at": "2026-12-02T13:04:23.124Z",
+      "kind": "measured",
+      "reserved": 7924,
+      "httpStatus": 200,
+      "inputTokens": 1208,
+      "completionTokensIncludingReasoning": 180,
+      "cachedInputTokens": 512,
+      "chargedTokens": 876
+    },
+    {
+      "at": "2026-12-02T13:04:28.902Z",
+      "kind": "measured",
+      "reserved": 7943,
+      "httpStatus": 200,
+      "inputTokens": 1180,
+      "completionTokensIncludingReasoning": 156,
+      "cachedInputTokens": null,
+      "chargedTokens": 1336
+    },
+    {
+      "at": "2026-12-02T13:05:29.009Z",
+      "kind": "measured",
+      "reserved": 9113,
+      "httpStatus": 200,
+      "inputTokens": 1611,
+      "completionTokensIncludingReasoning": 224,
+      "cachedInputTokens": 512,
+      "chargedTokens": 1323
+    },
+    {
+      "at": "2026-12-02T13:06:29.118Z",
+      "kind": "measured",
+      "reserved": 8998,
+      "httpStatus": 200,
+      "inputTokens": 1594,
+      "completionTokensIncludingReasoning": 537,
+      "cachedInputTokens": 512,
+      "chargedTokens": 1619
+    },
+    {
+      "at": "2026-12-02T13:07:29.223Z",
+      "kind": "measured",
+      "reserved": 8963,
+      "httpStatus": 200,
+      "inputTokens": 1535,
+      "completionTokensIncludingReasoning": 348,
+      "cachedInputTokens": 512,
+      "chargedTokens": 1371
+    },
+    {
+      "at": "2026-12-02T13:07:35.376Z",
+      "kind": "measured",
+      "reserved": 7505,
+      "httpStatus": 200,
+      "inputTokens": 1136,
+      "completionTokensIncludingReasoning": 136,
+      "cachedInputTokens": 512,
+      "chargedTokens": 760
+    },
+    {
+      "at": "2026-12-02T13:08:35.482Z",
+      "kind": "uncertain-transport-bound-retained",
+      "reserved": 8494
+    }
+  ]
+}
