@@ -147,7 +147,9 @@ test("quota visibility charges unresolved reservations and accepts an unused fre
     concurrency: 1,
     verifiedFree: true,
   });
-  assert.equal(repo.quotaSummary(people.ta, labId).items[0].exhausted, false);
+  const initial = repo.quotaSummary(people.ta, labId).items[0];
+  assert.ok(initial);
+  assert.equal(initial.exhausted, false);
   assert.equal(
     ledger.reserveAttempt({
       labId,
@@ -159,6 +161,7 @@ test("quota visibility charges unresolved reservations and accepts an unused fre
     true,
   );
   const summary = repo.quotaSummary(people.ta, labId).items[0];
+  assert.ok(summary);
   assert.equal(summary.tokens, 1000);
   assert.equal(summary.exhausted, true);
 });
