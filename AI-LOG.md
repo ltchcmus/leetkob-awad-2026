@@ -1820,6 +1820,7 @@ caught at line 13 by the original evaluator.
 - Rejected: replaying a request already dispatched, raising provider caps, or using a real key for regression tests. The local tests use a simulated clock and no network.
 
 - Changed: quota windows and retry cooldowns now use elapsed monotonic time. In a Docker HTTPS rehearsal, the wall clock drifted during the first minute wait. The new fake-clock cases exercise forward and backward wall-clock changes while preserving the minute cap. Audit timestamps and durable ledger timestamps remain wall-clock values.
+
 ## 2 December 2026 — Defensive admission verification
 
 Thịnh used Codex to expand CLI and sandbox coverage with disposable fixtures and
