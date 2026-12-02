@@ -43,7 +43,7 @@ function evaluate(t: TestContext, overrides: Record<string, string> = {}) {
   writeFileSync(
     join(data, "constraints.json"),
     JSON.stringify([
-      { id: "H1", text: "Do not call std::sort.", deductionTenths: 5 },
+      { id: "H1", text: "Do not call `std::sort`.", deductionTenths: 5 },
       { id: "S1", text: "Return the sum of the values.", deductionTenths: 10 },
     ]),
   );
