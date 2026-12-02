@@ -90,7 +90,7 @@ test("fresh schema prepares durable human-gate lifecycle tables", (t) => {
   }
   assert.equal(
     repo.db.prepare("SELECT COUNT(*) AS n FROM schema_migrations").get()?.n,
-    7,
+    8,
   );
   assert.equal(
     repo.db
@@ -305,7 +305,7 @@ test("Range A database upgrades without changing quota, reviews, or migration ch
     assert.equal(
       upgraded.db.prepare("SELECT COUNT(*) AS n FROM schema_migrations").get()
         ?.n,
-      7,
+      8,
     );
   } finally {
     upgraded.close();
@@ -479,7 +479,14 @@ test("sampling is deterministic across identical persisted populations and canon
     assert.equal(
       repo.completeChecking(
         claim,
-        [{ constraintId: "C", verdict: "pass", source: "hard-rule", evidence: [] }],
+        [
+          {
+            constraintId: "C",
+            verdict: "pass",
+            source: "hard-rule",
+            evidence: [],
+          },
+        ],
         now,
       ),
       true,
@@ -491,7 +498,11 @@ test("sampling is deterministic across identical persisted populations and canon
     )
     .all(labId)
     .map((row) => row.member);
-  const copies = [join(tmpdir(), `leetkob-human-gate-copy-a-${Date.now()}.db`), join(tmpdir(), `leetkob-human-gate-copy-b-${Date.now()}.db`), join(tmpdir(), `leetkob-human-gate-copy-c-${Date.now()}.db`)];
+  const copies = [
+    join(tmpdir(), `leetkob-human-gate-copy-a-${Date.now()}.db`),
+    join(tmpdir(), `leetkob-human-gate-copy-b-${Date.now()}.db`),
+    join(tmpdir(), `leetkob-human-gate-copy-c-${Date.now()}.db`),
+  ];
   for (const copy of copies) copyFileSync(path, copy);
   const first = new WorkflowRepository(copies[0]!);
   const second = new WorkflowRepository(copies[1]!);
@@ -503,8 +514,12 @@ test("sampling is deterministic across identical persisted populations and canon
     copies.forEach((copy) => rmSync(copy, { force: true }));
   });
   const seed = Buffer.alloc(32, 4);
-  const firstSample = first.finalizeHumanGateSample(labId, now + 60_000, { seed });
-  const secondSample = second.finalizeHumanGateSample(labId, now + 60_000, { seed });
+  const firstSample = first.finalizeHumanGateSample(labId, now + 60_000, {
+    seed,
+  });
+  const secondSample = second.finalizeHumanGateSample(labId, now + 60_000, {
+    seed,
+  });
   const thirdSample = third.finalizeHumanGateSample(labId, now + 60_000, {
     seed: Buffer.alloc(32, 5),
   });
@@ -552,14 +567,46 @@ test("sampling isolates current accepted complete pass verdicts from mixed persi
     return receipt.submissionId;
   };
   const passVerdicts: ConstraintEvaluation[] = [
-    { constraintId: "pass", verdict: "pass", source: "hard-rule", evidence: [] },
-    { constraintId: "violation", verdict: "violation", source: "hard-rule", evidence: [{ line: 1, text: "int main() {}" }] },
-    { constraintId: "unsure", verdict: "unsure", source: "guardrail", evidence: [], reason: "fixture" },
+    {
+      constraintId: "pass",
+      verdict: "pass",
+      source: "hard-rule",
+      evidence: [],
+    },
+    {
+      constraintId: "violation",
+      verdict: "violation",
+      source: "hard-rule",
+      evidence: [{ line: 1, text: "int main() {}" }],
+    },
+    {
+      constraintId: "unsure",
+      verdict: "unsure",
+      source: "guardrail",
+      evidence: [],
+      reason: "fixture",
+    },
   ];
   const noPassVerdicts: ConstraintEvaluation[] = [
-    { constraintId: "pass", verdict: "violation", source: "hard-rule", evidence: [{ line: 1, text: "int main() {}" }] },
-    { constraintId: "violation", verdict: "violation", source: "hard-rule", evidence: [{ line: 1, text: "int main() {}" }] },
-    { constraintId: "unsure", verdict: "unsure", source: "guardrail", evidence: [], reason: "fixture" },
+    {
+      constraintId: "pass",
+      verdict: "violation",
+      source: "hard-rule",
+      evidence: [{ line: 1, text: "int main() {}" }],
+    },
+    {
+      constraintId: "violation",
+      verdict: "violation",
+      source: "hard-rule",
+      evidence: [{ line: 1, text: "int main() {}" }],
+    },
+    {
+      constraintId: "unsure",
+      verdict: "unsure",
+      source: "guardrail",
+      evidence: [],
+      reason: "fixture",
+    },
   ];
   const labId = createLab();
   const otherLab = createLab();
@@ -572,23 +619,59 @@ test("sampling isolates current accepted complete pass verdicts from mixed persi
     repo.provisionUser(actor);
     repo.enrollStudent(ta, classId, actor.id);
   }
-  const eligibleSubmissionId = complete(eligible, labId, "eligible", passVerdicts);
+  const eligibleSubmissionId = complete(
+    eligible,
+    labId,
+    "eligible",
+    passVerdicts,
+  );
   const staleSubmissionId = complete(stale, labId, "stale-first", passVerdicts);
   complete(stale, labId, "stale-second", noPassVerdicts);
-  const nonAcceptedReceipt = repo.submit(nonAccepted, labId, { source: "int main() {}" }, now);
-  const nonAcceptedClaim = repo.claimJob("non-accepted-worker", { now, leaseMs: 10_000 });
+  const nonAcceptedReceipt = repo.submit(
+    nonAccepted,
+    labId,
+    { source: "int main() {}" },
+    now,
+  );
+  const nonAcceptedClaim = repo.claimJob("non-accepted-worker", {
+    now,
+    leaseMs: 10_000,
+  });
   assert.ok(nonAcceptedClaim);
-  repo.recordJudgeResult(nonAcceptedClaim, { judgeStatus: "WA", tests: ["WA"] }, now);
+  repo.recordJudgeResult(
+    nonAcceptedClaim,
+    { judgeStatus: "WA", tests: ["WA"] },
+    now,
+  );
   const mixedSubmissionId = complete(mixed, labId, "mixed", noPassVerdicts);
   const otherSubmissionId = complete(other, otherLab, "other", passVerdicts);
-  const sample = repo.finalizeHumanGateSample(labId, now + 60_000, { seed: Buffer.alloc(32, 9) });
+  const sample = repo.finalizeHumanGateSample(labId, now + 60_000, {
+    seed: Buffer.alloc(32, 9),
+  });
   assert.equal(sample.eligiblePassCount, 1);
-  assert.deepEqual(sample.selected, [{ submissionId: eligibleSubmissionId, constraintId: "pass" }]);
-  assert.ok(!sample.selected.some((item) => item.submissionId === staleSubmissionId));
-  assert.ok(!sample.selected.some((item) => item.submissionId === mixedSubmissionId));
-  assert.ok(!sample.selected.some((item) => item.submissionId === nonAcceptedReceipt.submissionId));
-  assert.ok(!sample.selected.some((item) => item.submissionId === otherSubmissionId));
-  assert.equal(repo.finalizeHumanGateSample(otherLab, now + 60_000, { seed: Buffer.alloc(32, 10) }).eligiblePassCount, 1);
+  assert.deepEqual(sample.selected, [
+    { submissionId: eligibleSubmissionId, constraintId: "pass" },
+  ]);
+  assert.ok(
+    !sample.selected.some((item) => item.submissionId === staleSubmissionId),
+  );
+  assert.ok(
+    !sample.selected.some((item) => item.submissionId === mixedSubmissionId),
+  );
+  assert.ok(
+    !sample.selected.some(
+      (item) => item.submissionId === nonAcceptedReceipt.submissionId,
+    ),
+  );
+  assert.ok(
+    !sample.selected.some((item) => item.submissionId === otherSubmissionId),
+  );
+  assert.equal(
+    repo.finalizeHumanGateSample(otherLab, now + 60_000, {
+      seed: Buffer.alloc(32, 10),
+    }).eligiblePassCount,
+    1,
+  );
 
   const incompleteLab = createLab();
   const incomplete: Principal = { id: "incomplete", role: "student" };
@@ -596,7 +679,286 @@ test("sampling isolates current accepted complete pass verdicts from mixed persi
   repo.enrollStudent(ta, classId, incomplete.id);
   repo.submit(incomplete, incompleteLab, { source: "int main() {}" }, now);
   assert.throws(
-    () => repo.finalizeHumanGateSample(incompleteLab, now + 60_000, { seed: Buffer.alloc(32, 11) }),
+    () =>
+      repo.finalizeHumanGateSample(incompleteLab, now + 60_000, {
+        seed: Buffer.alloc(32, 11),
+      }),
     /reviews are not complete/,
   );
+});
+
+test("sampling membership rejects duplicate and cross-lab pass verdicts", (t) => {
+  const { repo, labId } = fixture(t);
+  const primarySubmissionId = persistAllVerdicts(repo, labId);
+  const sample = repo.finalizeHumanGateSample(labId, now + 60_000, {
+    seed: Buffer.alloc(32, 12),
+  });
+  const primaryCountedId = repo.db
+    .prepare("SELECT counted_id FROM submissions WHERE id=?")
+    .get(primarySubmissionId) as { counted_id: number };
+  assert.throws(
+    () =>
+      repo.db
+        .prepare(
+          "INSERT INTO human_gate_samples(lab_id,counted_id,submission_id,constraint_id,selected_at) VALUES (?,?,?,?,?)",
+        )
+        .run(
+          labId,
+          primaryCountedId.counted_id,
+          primarySubmissionId,
+          "pass",
+          now,
+        ),
+    /UNIQUE constraint failed/,
+  );
+  const classId = repo.db
+    .prepare("SELECT class_id FROM labs WHERE id=?")
+    .get(labId) as { class_id: number };
+  const otherLabId = repo.createLab(ta, {
+    classId: classId.class_id,
+    statement: "Return zero.",
+    deadline: new Date(now + 60_000).toISOString(),
+    tests: [{ input: "", expectedOutput: "" }],
+    constraints: [
+      { id: "pass", text: "Use a loop.", deductionTenths: 10 },
+      { id: "violation", text: "No goto.", deductionTenths: 20 },
+      { id: "unsure", text: "Stable.", deductionTenths: 30 },
+    ],
+  });
+  const otherSubmissionId = persistAllVerdicts(repo, otherLabId);
+  const otherCountedId = repo.db
+    .prepare("SELECT counted_id FROM submissions WHERE id=?")
+    .get(otherSubmissionId) as { counted_id: number };
+  assert.throws(
+    () =>
+      repo.db
+        .prepare(
+          "INSERT INTO human_gate_samples(lab_id,counted_id,submission_id,constraint_id,selected_at) VALUES (?,?,?,?,?)",
+        )
+        .run(labId, otherCountedId.counted_id, otherSubmissionId, "pass", now),
+    /human gate sample must reference a local pass verdict/,
+  );
+  assert.deepEqual(
+    repo.finalizeHumanGateSample(labId, now + 60_001, {
+      seed: Buffer.alloc(32, 13),
+    }),
+    sample,
+  );
+});
+
+test("sampling metadata and empty samples survive restart without replacement", (t) => {
+  const { repo, path, labId } = fixture(t);
+  const submissionId = persistAllVerdicts(repo, labId);
+  const sample = repo.finalizeHumanGateSample(labId, now + 60_000, {
+    seed: Buffer.alloc(32, 14),
+  });
+  const stored = repo.db
+    .prepare(
+      "SELECT sample_id, eligible_pass_count, required_sample_count, verdict_set_fingerprint, sample_seed_digest, sampled_at FROM human_gate_labs WHERE lab_id=?",
+    )
+    .get(labId) as {
+    sample_id: string;
+    eligible_pass_count: number;
+    required_sample_count: number;
+    verdict_set_fingerprint: string;
+    sample_seed_digest: string;
+    sampled_at: number;
+  };
+  assert.deepEqual(
+    {
+      sample_id: stored.sample_id,
+      eligible_pass_count: stored.eligible_pass_count,
+      required_sample_count: stored.required_sample_count,
+      sampled_at: stored.sampled_at,
+    },
+    {
+      sample_id: sample.sampleId,
+      eligible_pass_count: 1,
+      required_sample_count: 1,
+      sampled_at: now + 60_000,
+    },
+  );
+  assert.match(stored.verdict_set_fingerprint, /^[a-f0-9]{64}$/);
+  assert.match(stored.sample_seed_digest, /^[a-f0-9]{64}$/);
+  const reopened = new WorkflowRepository(path);
+  assert.deepEqual(
+    reopened.finalizeHumanGateSample(labId, now + 60_001, {
+      seed: Buffer.alloc(32, 15),
+    }),
+    sample,
+  );
+  assert.deepEqual(
+    reopened.db
+      .prepare(
+        "SELECT submission_id, constraint_id FROM human_gate_samples WHERE lab_id=?",
+      )
+      .all(labId)
+      .map((row) => ({ ...row })),
+    [{ submission_id: submissionId, constraint_id: "pass" }],
+  );
+  const classId = repo.db
+    .prepare("SELECT class_id FROM labs WHERE id=?")
+    .get(labId) as { class_id: number };
+  const emptyLabId = repo.createLab(ta, {
+    classId: classId.class_id,
+    statement: "Return zero.",
+    deadline: new Date(now + 60_000).toISOString(),
+    tests: [{ input: "", expectedOutput: "" }],
+    constraints: [{ id: "pass", text: "Return normally.", deductionTenths: 0 }],
+  });
+  const empty = repo.finalizeHumanGateSample(emptyLabId, now + 60_000, {
+    seed: Buffer.alloc(32, 16),
+  });
+  assert.deepEqual(empty, {
+    sampleId: empty.sampleId,
+    eligiblePassCount: 0,
+    requiredSampleCount: 0,
+    selected: [],
+  });
+  assert.deepEqual(
+    reopened.finalizeHumanGateSample(emptyLabId, now + 60_001, {
+      seed: Buffer.alloc(32, 17),
+    }),
+    empty,
+  );
+  reopened.close();
+});
+
+test("sampling rolls back metadata and partial membership before a safe retry", (t) => {
+  const { repo, labId } = fixture(t);
+  persistAllVerdicts(repo, labId);
+  repo.db.exec(
+    "CREATE TRIGGER fail_sample_metadata BEFORE INSERT ON human_gate_samples BEGIN SELECT RAISE(ABORT, 'sample membership unavailable'); END",
+  );
+  assert.throws(
+    () =>
+      repo.finalizeHumanGateSample(labId, now + 60_000, {
+        seed: Buffer.alloc(32, 18),
+      }),
+    /sample membership unavailable/,
+  );
+  assert.equal(
+    repo.db
+      .prepare("SELECT COUNT(*) AS n FROM human_gate_labs WHERE lab_id=?")
+      .get(labId)?.n,
+    0,
+  );
+  assert.equal(
+    repo.db.prepare("SELECT COUNT(*) AS n FROM human_gate_samples").get()?.n,
+    0,
+  );
+  repo.db.exec("DROP TRIGGER fail_sample_metadata");
+  const retry = repo.finalizeHumanGateSample(labId, now + 60_000, {
+    seed: Buffer.alloc(32, 18),
+  });
+  assert.equal(retry.selected.length, 1);
+
+  const classId = repo.db
+    .prepare("SELECT class_id FROM labs WHERE id=?")
+    .get(labId) as { class_id: number };
+  const partialLabId = repo.createLab(ta, {
+    classId: classId.class_id,
+    statement: "Return zero.",
+    deadline: new Date(now + 60_000).toISOString(),
+    tests: [{ input: "", expectedOutput: "" }],
+    constraints: [{ id: "pass", text: "Return normally.", deductionTenths: 0 }],
+  });
+  for (let index = 0; index < 11; index++) {
+    const actor: Principal = { id: `atomic-${index}`, role: "student" };
+    repo.provisionUser(actor);
+    repo.enrollStudent(ta, classId.class_id, actor.id);
+    repo.submit(actor, partialLabId, { source: "int main() {}" }, now);
+    const claim = repo.claimJob(`atomic-worker-${index}`, {
+      now,
+      leaseMs: 10_000,
+    });
+    assert.ok(claim);
+    repo.recordJudgeResult(claim, { judgeStatus: "AC", tests: ["AC"] }, now);
+    assert.equal(
+      repo.completeChecking(
+        claim,
+        [
+          {
+            constraintId: "pass",
+            verdict: "pass",
+            source: "hard-rule",
+            evidence: [],
+          },
+        ],
+        now,
+      ),
+      true,
+    );
+  }
+  repo.db.exec(
+    "CREATE TRIGGER fail_second_sample BEFORE INSERT ON human_gate_samples WHEN (SELECT COUNT(*) FROM human_gate_samples WHERE lab_id=NEW.lab_id) = 1 BEGIN SELECT RAISE(ABORT, 'second membership unavailable'); END",
+  );
+  assert.throws(
+    () =>
+      repo.finalizeHumanGateSample(partialLabId, now + 60_000, {
+        seed: Buffer.alloc(32, 19),
+      }),
+    /second membership unavailable/,
+  );
+  assert.equal(
+    repo.db
+      .prepare("SELECT COUNT(*) AS n FROM human_gate_labs WHERE lab_id=?")
+      .get(partialLabId)?.n,
+    0,
+  );
+  assert.equal(
+    repo.db
+      .prepare("SELECT COUNT(*) AS n FROM human_gate_samples WHERE lab_id=?")
+      .get(partialLabId)?.n,
+    0,
+  );
+  repo.db.exec("DROP TRIGGER fail_second_sample");
+  const recovered = repo.finalizeHumanGateSample(partialLabId, now + 60_000, {
+    seed: Buffer.alloc(32, 19),
+  });
+  assert.equal(recovered.selected.length, 2);
+  assert.equal(
+    new Set(recovered.selected.map((item) => item.submissionId)).size,
+    2,
+  );
+});
+
+test("independent SQLite connections serialize finalization and replay one sample", (t) => {
+  const { repo, path, labId } = fixture(t);
+  persistAllVerdicts(repo, labId);
+  const competing = new WorkflowRepository(path);
+  repo.db.exec("BEGIN IMMEDIATE");
+  try {
+    assert.throws(
+      () =>
+        competing.finalizeHumanGateSample(labId, now + 60_000, {
+          seed: Buffer.alloc(32, 20),
+        }),
+      /temporarily unavailable/,
+    );
+  } finally {
+    repo.db.exec("ROLLBACK");
+  }
+  const winner = repo.finalizeHumanGateSample(labId, now + 60_000, {
+    seed: Buffer.alloc(32, 20),
+  });
+  assert.deepEqual(
+    competing.finalizeHumanGateSample(labId, now + 60_001, {
+      seed: Buffer.alloc(32, 21),
+    }),
+    winner,
+  );
+  assert.equal(
+    repo.db
+      .prepare("SELECT COUNT(*) AS n FROM human_gate_labs WHERE lab_id=?")
+      .get(labId)?.n,
+    1,
+  );
+  assert.equal(
+    repo.db
+      .prepare("SELECT COUNT(*) AS n FROM human_gate_samples WHERE lab_id=?")
+      .get(labId)?.n,
+    1,
+  );
+  competing.close();
 });

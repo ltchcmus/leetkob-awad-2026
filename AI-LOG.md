@@ -1795,3 +1795,22 @@ activation of the partial sample as a replacement for the existing review gate.
 **Validation:** Human Gate foundation and sampling tests passed 6/6. The full
 offline backend suite passed 203 tests with zero failures or skips; no paid
 model, deployment, or Docker/Linux sandbox run occurred.
+
+## 2 December 2026 — PA4 Human Gate G1.2.1c persistence and atomicity
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Changed:** Added migration 008 with a database trigger that requires each
+sample membership to reference a pass verdict from the same lab and counted
+submission. Added database-backed regressions for restart/replay stability,
+zero-pass samples, duplicate and cross-lab membership rejection, rollback
+after metadata and partial membership failures, and independent SQLite
+connection contention.
+
+**Evidence:** The new cross-lab insertion regression failed against migration
+007 because SQLite accepted that invalid membership. It passes with migration 008. Finalization contention returns the existing retryable unavailable result;
+after release, the winner commits one frozen sample and the other connection
+replays it. Trigger-based fault injection leaves no metadata or membership
+rows after rollback; retry succeeds. The complete offline backend suite passed
+210 tests with zero failures or skips. No live model, deployment, or Docker
+run occurred.
