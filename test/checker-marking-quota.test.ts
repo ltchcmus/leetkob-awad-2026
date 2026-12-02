@@ -19,7 +19,9 @@ const probe = [
   'import { syncBuiltinESMExports } from "node:module";',
   'import timers from "node:timers/promises";',
   "let now = 1000;",
+  "let elapsed = 0;",
   "Date.now = () => now;",
+  'if (process.env.TEST_SHORT_WINDOW === "1") Object.defineProperty(performance, "now", { value: () => elapsed });',
   'const write = (entry) => appendFileSync(process.env.TEST_TIMING_LOG, JSON.stringify(entry) + "\\n");',
   "timers.setTimeout = async (ms) => { now += ms; write({ wait: ms }); };",
   "syncBuiltinESMExports();",
@@ -27,6 +29,7 @@ const probe = [
   "globalThis.fetch = async (url) => {",
   '  assert.equal(String(url), "https://api.groq.com/openai/v1/chat/completions");',
   "  write({ dispatch: now });",
+  "  elapsed = 28 * 60_000 - 30_000;",
   '  if (process.env.TEST_UPSTREAM_429 === "1")',
   '    return new Response("{}", { status: 429, headers: { "retry-after": "45" } });',
   '  return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify({ results: [{ constraintId: "S1", verdict: "pass", evidence: [] }] }) } }], usage: { prompt_tokens: 200, completion_tokens: 10 } });',
@@ -148,6 +151,13 @@ test("marking CLI does not replay a call that received an upstream throttle", (t
   assert.deepEqual(evaluate(t, { TEST_UPSTREAM_429: "1" }), {
     calls: [{ dispatch: 1000 }],
     semantic: ["unsure", "unsure"],
+  });
+});
+
+test("marking CLI writes remaining predictions when there is too little time to wait", (t) => {
+  assert.deepEqual(evaluate(t, { TEST_SHORT_WINDOW: "1" }), {
+    calls: [{ dispatch: 1000 }],
+    semantic: ["pass", "unsure"],
   });
 });
 

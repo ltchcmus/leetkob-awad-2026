@@ -1,4 +1,4 @@
-import type { CallLog } from "../src/ai/types.ts";
+import type { CallLog } from "../ai/types.ts";
 
 type AdmissionLog = Pick<
   CallLog,
@@ -11,10 +11,11 @@ export async function evaluateWithQuotaWait<T>(
     now: () => number;
     deadline: number;
     wait: (ms: number) => Promise<void>;
+    signal?: AbortSignal;
   },
 ): Promise<T> {
   let evaluated = await evaluate();
-  // One serial Groq session normally needs only one wait. A second covers clock drift.
+  // One serial provider session normally needs only one wait. A second covers clock drift.
   for (let retry = 0; retry < 2; retry++) {
     const [entry] = evaluated.entries;
     const delay = entry?.quotaRetryAfterMs;
@@ -29,8 +30,10 @@ export async function evaluateWithQuotaWait<T>(
     )
       break;
     const waitMs = Math.ceil(delay) + 100;
-    if (options.now() + waitMs >= options.deadline) break;
+    if (options.signal?.aborted || options.now() + waitMs >= options.deadline)
+      break;
     await options.wait(waitMs);
+    if (options.signal?.aborted) break;
     evaluated = await evaluate();
   }
   return evaluated.result;

@@ -1813,3 +1813,8 @@ caught at line 13 by the original evaluator.
 
 - Changed: independently reproduced the faulty verdict with a fake model. The new guard abstains when the sole cleanup evidence is a recognized standard owning alias declaration and ordinary mutations of that value, and the source has no visible manual storage operations. Two new regressions failed before the guard and pass after it. A custom alias or a raw allocation remains outside this new rule.
 - Rejected: changing the labelled examples or crediting the archived replay as a green hosted job. Replaying the guard on the saved official outputs changed one violation to unsure. The unchanged scorer reported 0 wrongful, 37/37 caught, 7 unsure and 0 missing. This used no new provider calls. A fresh run still needs available quota.
+
+## 2 December 2026 — Marking checker quota deadlines
+
+- Changed: shared the quota-window retry between the hosted scorer and the Docker checker. The marking image enables it for model-on runs and caps model work at 28 minutes. Local minute-window denials wait before one admission retry, subject to a second attempt for clock drift. A fake transport verified the wait, a daily cap, an upstream throttle, the deadline and complete hard-rule and unsure rows.
+- Rejected: replaying a request already dispatched, raising provider caps, or using a real key for regression tests. The local tests use a simulated clock and no network.

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { RateLimiter } from "../src/ai/rate-limiter.ts";
 import { FakeProvider } from "../src/ai/providers/fake.ts";
 import { ModelRouter } from "../src/ai/router.ts";
-import { evaluateWithQuotaWait } from "../scripts/eval-quota-wait.ts";
+import { evaluateWithQuotaWait } from "../src/checker/quota-wait.ts";
 import type { CallLog } from "../src/ai/types.ts";
 
 test("minute quota releases only after enough requests or tokens age out", () => {

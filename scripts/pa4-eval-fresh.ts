@@ -5,7 +5,7 @@ import { loadModelRouter } from "../src/ai/config.ts";
 import { readDataset } from "../src/checker/cli.ts";
 import { checkSubmission } from "../src/checker/orchestrator.ts";
 import type { CallLog } from "../src/ai/types.ts";
-import { evaluateWithQuotaWait } from "./eval-quota-wait.ts";
+import { evaluateWithQuotaWait } from "../src/checker/quota-wait.ts";
 
 const [root, ...datasets] = process.argv.slice(2);
 if (!root || !datasets.length)
