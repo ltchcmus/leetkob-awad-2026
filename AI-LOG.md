@@ -1774,3 +1774,24 @@ then passed 4/4 after implementation. Targeted foundation plus queue tests
 passed 25/25. `npm run lint`, `npm run format:check`, `npm run typecheck` and
 `npm test` exited 0; the complete backend suite passed 201 tests with zero
 failures or skips. Docker/Linux sandbox and paid model runs were not invoked.
+
+## 2 December 2026 — PA4 Human Gate G1.2 sampling
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Changed:** Added migration 007 and a server-side sampler that derives its
+candidate pass verdicts from current counted AC heads with complete checker
+sets. It uses cryptographic entropy in production, rejection sampling for an
+unbiased index, canonical candidate order, and one SQLite transaction to freeze
+the population fingerprint, seed digest, membership, and sample metadata.
+
+**Kept:** No HTTP sampling endpoint, no client seed, no student-visible sample
+data, and the legacy all-review publication gate. Sampling rejects pre-deadline
+or incomplete populations.
+
+**Rejected:** `Math.random()`, per-student rounding, query-order selection, and
+activation of the partial sample as a replacement for the existing review gate.
+
+**Validation:** Human Gate foundation and sampling tests passed 6/6. The full
+offline backend suite passed 203 tests with zero failures or skips; no paid
+model, deployment, or Docker/Linux sandbox run occurred.
