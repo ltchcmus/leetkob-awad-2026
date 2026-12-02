@@ -625,11 +625,12 @@ export class WorkflowRepository extends PublicationRepository {
   humanGateSummary(actor: Principal, labId: number) {
     this.requireOwnedLab(actor, labId);
     const counts = this.one<{
+      originalVerdictCount: number;
       passCount: number;
       violationCount: number;
       unsureCount: number;
     }>(
-      `SELECT COUNT(*) FILTER(WHERE v.verdict='pass') AS passCount,COUNT(*) FILTER(WHERE v.verdict='violation') AS violationCount,COUNT(*) FILTER(WHERE v.verdict='unsure') AS unsureCount FROM verdicts v JOIN submissions s ON s.id=v.submission_id JOIN counted_heads h ON h.submission_id=s.id WHERE s.lab_id=?`,
+      `SELECT COUNT(*) AS originalVerdictCount,COUNT(*) FILTER(WHERE v.verdict='pass') AS passCount,COUNT(*) FILTER(WHERE v.verdict='violation') AS violationCount,COUNT(*) FILTER(WHERE v.verdict='unsure') AS unsureCount FROM verdicts v JOIN submissions s ON s.id=v.submission_id JOIN counted_heads h ON h.submission_id=s.id WHERE s.lab_id=?`,
       labId,
     )!;
     const gate = this.one<{
@@ -650,22 +651,31 @@ export class WorkflowRepository extends PublicationRepository {
         labId,
       ),
     );
+    const sampledPassCount = this.one<{ count: number }>(
+      "SELECT COUNT(*) AS count FROM human_gate_samples WHERE lab_id=?",
+      labId,
+    )!.count;
+    const blockingReasons = [
+      ...(pendingProcessing ? ["processing-pending"] : []),
+      ...(reviews.required > reviews.completed ? ["reviews-pending"] : []),
+    ];
     return {
       state: gate?.state ?? "open",
       frozen: Boolean(gate),
+      originalVerdictCount: counts.originalVerdictCount,
       eligiblePopulationSize: gate?.eligible ?? counts.passCount,
       passCount: counts.passCount,
       violationCount: counts.violationCount,
       unsureCount: counts.unsureCount,
       requiredSampledPassCount:
         gate?.requiredSample ?? Math.ceil(counts.passCount / 10),
+      sampledPassCount,
+      nonSampledPassCount: Math.max(0, counts.passCount - sampledPassCount),
       requiredReviewCount: reviews.required,
       completedReviewCount: reviews.completed,
       pendingReviewCount: reviews.required - reviews.completed,
-      blockingReasons: [
-        ...(pendingProcessing ? ["processing-pending"] : []),
-        ...(reviews.required > reviews.completed ? ["reviews-pending"] : []),
-      ],
+      blockingReasons,
+      publicationReady: Boolean(gate) && blockingReasons.length === 0,
     };
   }
 

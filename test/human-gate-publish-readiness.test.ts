@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { once } from "node:events";
 import { test } from "node:test";
+import { createApp } from "../src/app.ts";
+import { syntheticAuthenticator } from "../src/auth.ts";
 import type { TestContext } from "node:test";
 import { WorkflowRepository } from "../src/db/workflow-repository.ts";
 import type { Principal } from "../src/repository.ts";
@@ -172,4 +175,108 @@ test("G1.4b: 115 persisted verdicts require exactly 25 active Human Gate reviews
       90,
     );
   }
+});
+
+test("G3: the frozen 115-verdict summary is private, exact, and advances through HTTP reviews", async (t) => {
+  const { repo, classId } = fixture(t);
+  const foreign: Principal = { id: "readiness-foreign", role: "ta" };
+  repo.provisionUser(foreign);
+  const foreignClass = repo.createClass(admin, "Foreign class");
+  repo.assignTa(admin, foreignClass, foreign.id);
+  const { labId, sample } = preparePopulation(repo, classId, "http-summary");
+  const student: Principal = { id: "http-summary-student-0", role: "student" };
+  const server = createApp({
+    repository: repo,
+    authenticate: syntheticAuthenticator([
+      { token: "readiness-ta", principal: ta },
+      { token: "readiness-foreign", principal: foreign },
+      { token: "readiness-student", principal: student },
+    ]),
+    clock: () => new Date(publishedAt),
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  t.after(async () => {
+    server.closeAllConnections();
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    );
+  });
+  const request = (
+    path: string,
+    token: string,
+    method = "GET",
+    body?: object,
+  ) =>
+    fetch(`http://127.0.0.1:${address.port}${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(body ? { "Content-Type": "application/json" } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+  const path = `/v1/labs/${labId}/human-gate`;
+  const summary = await request(path, "readiness-ta");
+  assert.equal(summary.status, 200);
+  assert.deepEqual(await summary.json(), {
+    state: "frozen",
+    frozen: true,
+    originalVerdictCount: 115,
+    eligiblePopulationSize: 100,
+    passCount: 100,
+    violationCount: 10,
+    unsureCount: 5,
+    requiredSampledPassCount: 10,
+    sampledPassCount: 10,
+    nonSampledPassCount: 90,
+    requiredReviewCount: 25,
+    completedReviewCount: 0,
+    pendingReviewCount: 25,
+    blockingReasons: ["reviews-pending"],
+    publicationReady: false,
+  });
+  assert.equal(
+    JSON.stringify(await (await request(path, "readiness-ta")).json()).includes(
+      "seed",
+    ),
+    false,
+  );
+  assert.equal((await request(path, "readiness-foreign")).status, 404);
+  assert.equal((await request(path, "readiness-student")).status, 403);
+
+  const queue = (await (
+    await request(`/v1/labs/${labId}/reviews`, "readiness-ta")
+  ).json()) as { items: ReviewItem[] };
+  for (const item of queue.items.slice(0, 24)) {
+    const decision = item.verdict === "violation" ? "violation" : "pass";
+    assert.equal(
+      (
+        await request(
+          `/v1/reviews/${item.reviewId}/decision`,
+          "readiness-ta",
+          "POST",
+          {
+            decision,
+            evidence: decision === "violation" ? item.evidence : [],
+            reason: "Verified against the submitted source.",
+            expectedVersion: item.reviewVersion,
+          },
+        )
+      ).status,
+      204,
+    );
+  }
+  const progressed = (await (
+    await request(path, "readiness-ta")
+  ).json()) as Record<string, unknown>;
+  assert.equal(progressed.completedReviewCount, 24);
+  assert.equal(progressed.pendingReviewCount, 1);
+  assert.equal(progressed.publicationReady, false);
+  assert.deepEqual(
+    sample.selected,
+    repo.finalizeHumanGateSample(labId, publishedAt).selected,
+  );
 });

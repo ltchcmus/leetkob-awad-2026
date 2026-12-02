@@ -20,6 +20,10 @@
   targeted API/auth/Human Gate tests 30/30; `npm test` 226/226; backend lint,
   format check, typecheck and diff check passed; frontend lint, format,
   typecheck, Vitest 22/22 and production build passed.
+- **G3 completion evidence:** HTTP testing now reuses the frozen 115-verdict
+  fixture and verifies exact original/pass/violation/unsure/sample/review counts
+  (115/100/10/5/10/25), 90 non-sampled passes, private seed handling, foreign
+  TA and student denial, and progress after 24 valid reviews without rerolling.
 
 ## Project information
 

@@ -81,12 +81,31 @@ test("G3: scoped product APIs keep class, source, and Human Gate data private", 
       .status,
     404,
   );
+  for (const route of [
+    `/v1/labs/${labId}`,
+    `/v1/labs/${labId}/reviews`,
+    `/v1/labs/${labId}/verdicts`,
+    `/v1/labs/${labId}/quota`,
+  ]) {
+    const denied = await request(route, "foreign");
+    assert.equal(denied.status, 404);
+    assert.equal((await denied.text()).includes("int main"), false);
+  }
   const ownerDetail = await request(
     `/v1/submissions/${receipt.submissionId}/detail`,
     "ta",
   );
   assert.equal(ownerDetail.status, 200);
   assert.equal(Object.hasOwn(await ownerDetail.json(), "source"), true);
+  assert.equal(
+    (await request(`/v1/submissions/${receipt.submissionId}/detail`, "other"))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await request(`/v1/labs/${labId}/verdicts`, "student")).status,
+    403,
+  );
 
   const summary = await request(`/v1/labs/${labId}/human-gate`, "ta");
   assert.equal(summary.status, 200);
@@ -105,4 +124,8 @@ test("G3: scoped product APIs keep class, source, and Human Gate data private", 
     false,
   );
   assert.equal((await request("/v1/accounts", "ta")).status, 403);
+  assert.equal(
+    (await request("/v1/classes", "ta", "POST", { name: "Denied" })).status,
+    403,
+  );
 });

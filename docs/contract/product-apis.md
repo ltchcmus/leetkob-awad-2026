@@ -24,9 +24,18 @@ and never expose credential material.
 | `GET /labs/{id}/human-gate`                              | assigned TA                                           | Authoritative population, review counts, freeze state and blocking reasons. No seed or fingerprint is returned.                                                                                                                                                  |
 | `GET /labs/{id}/quota`                                   | assigned TA                                           | Per-provider configured caps, recorded usage and safe exhaustion state.                                                                                                                                                                                          |
 
-`GET /labs/{id}/human-gate` derives all counts from persisted records. It does
-not finalize, resample, review, or publish. Existing `POST /labs/{id}/publish`
-continues to be the authoritative Human Gate publish operation.
+`GET /labs/{id}/human-gate` derives all counts from persisted records. It
+returns `originalVerdictCount`, verdict-category counts, frozen eligible and
+sampled-pass counts, non-sampled passes, completed/pending review counts,
+blocking reasons, and `publicationReady`; it never returns a seed or
+fingerprint. It does not finalize, resample, review, or publish. Existing
+`POST /labs/{id}/publish` continues to be the authoritative Human Gate publish
+operation.
+
+Demo authentication intentionally yields only the constrained demo TA identity;
+there is no demo Admin API authority over real account or class records. Real
+account provisioning is operator/bootstrap work plus the controlled student
+registration route; the G4 Admin UI must not offer direct password provisioning.
 
 ## G4 route-to-screen mapping
 
