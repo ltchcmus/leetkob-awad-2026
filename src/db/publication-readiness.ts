@@ -3,6 +3,14 @@ import { createHash } from "node:crypto";
 import { Problem } from "../problem.ts";
 
 export function assertWorkflowReady(db: DatabaseSync, labId: number): void {
+  const policy = db
+    .prepare("SELECT publication_policy FROM labs WHERE id=?")
+    .get(labId) as { publication_policy: string } | undefined;
+  if (
+    !policy ||
+    !["legacy_all_review", "human_gate_v1"].includes(policy.publication_policy)
+  )
+    throw new Problem("reviews-pending");
   const gate = db
     .prepare(
       "SELECT state, eligible_pass_count, required_sample_count, verdict_set_fingerprint FROM human_gate_labs WHERE lab_id=?",
@@ -15,7 +23,8 @@ export function assertWorkflowReady(db: DatabaseSync, labId: number): void {
         verdict_set_fingerprint: string;
       }
     | undefined;
-  if (gate) {
+  if (policy.publication_policy === "human_gate_v1") {
+    if (!gate) throw new Problem("reviews-pending");
     if (gate.state !== "frozen" && gate.state !== "published")
       throw new Problem("reviews-pending");
     const candidates = db

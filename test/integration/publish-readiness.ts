@@ -65,3 +65,15 @@ export function finishChecking(fixture: ReturnType<typeof workflowFixture>) {
     fixture.now,
   );
 }
+
+export function finalizeForPublication(
+  fixture: ReturnType<typeof workflowFixture>,
+) {
+  return fixture.repo.finalizeHumanGateSample(
+    fixture.labId,
+    fixture.now + 60_000,
+    {
+      seed: Buffer.alloc(32, 1),
+    },
+  );
+}

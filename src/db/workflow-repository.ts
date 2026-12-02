@@ -370,7 +370,9 @@ export class WorkflowRepository extends PublicationRepository {
         throw new WorkflowError("invalid-input");
       const labId = Number(
         this.db
-          .prepare("INSERT INTO labs (class_id, deadline) VALUES (?, ?)")
+          .prepare(
+            "INSERT INTO labs (class_id, deadline, publication_policy) VALUES (?, ?, 'human_gate_v1')",
+          )
           .run(input.classId, input.deadline).lastInsertRowid,
       );
       this.db
@@ -1095,7 +1097,7 @@ export class WorkflowRepository extends PublicationRepository {
         .run(input.decision, submission.counted_id, review.constraint_id);
       if (
         !this.one(
-          "SELECT 1 FROM reviews WHERE submission_id = ? AND decision IS NULL",
+          "SELECT 1 FROM reviews r JOIN review_obligations o ON o.review_id = r.id AND o.state = 'active' WHERE r.submission_id = ? AND r.decision IS NULL",
           submission.id,
         )
       ) {

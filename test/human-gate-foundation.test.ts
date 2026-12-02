@@ -90,7 +90,7 @@ test("fresh schema prepares durable human-gate lifecycle tables", (t) => {
   }
   assert.equal(
     repo.db.prepare("SELECT COUNT(*) AS n FROM schema_migrations").get()?.n,
-    8,
+    9,
   );
   assert.equal(
     repo.db
@@ -289,7 +289,7 @@ test("Range A database upgrades without changing quota, reviews, or migration ch
     );
   }
   db.exec(
-    "INSERT INTO labs VALUES (1, 1, '2026-12-03T00:00:00.000Z'); INSERT INTO quota_policies(lab_id, provider, max_calls, max_tokens, max_cost, rpd, rpm, tpm, concurrency, verified_free, tpd) VALUES (1, 'fake', 1, 2, 0, 1, 1, 2, 1, 1, 3);",
+    "INSERT INTO labs(id, class_id, deadline) VALUES (1, 1, '2026-12-03T00:00:00.000Z'); INSERT INTO quota_policies(lab_id, provider, max_calls, max_tokens, max_cost, rpd, rpm, tpm, concurrency, verified_free, tpd) VALUES (1, 'fake', 1, 2, 0, 1, 1, 2, 1, 1, 3);",
   );
   db.close();
   const upgraded = new WorkflowRepository(path);
@@ -305,7 +305,7 @@ test("Range A database upgrades without changing quota, reviews, or migration ch
     assert.equal(
       upgraded.db.prepare("SELECT COUNT(*) AS n FROM schema_migrations").get()
         ?.n,
-      8,
+      9,
     );
   } finally {
     upgraded.close();

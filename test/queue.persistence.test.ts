@@ -92,7 +92,7 @@ test("migration upgrades an existing PA2 file without changing its rows or recei
   const path = join(directory, "legacy.db");
   const old = new DatabaseSync(path);
   old.exec(schema);
-  old.exec(`INSERT INTO labs VALUES (1, 10, '2026-01-01T00:00:00.000Z');
+  old.exec(`INSERT INTO labs(id, class_id, deadline) VALUES (1, 10, '2026-01-01T00:00:00.000Z');
     INSERT INTO ta_classes VALUES ('ta-a', 10);
     INSERT INTO counted_submissions VALUES (11, 1, 'old-student', 'AC', 70);
     INSERT INTO publications VALUES (1, '{"original":true}');`);
@@ -111,7 +111,7 @@ test("migration upgrades an existing PA2 file without changing its rows or recei
   const reopened = new WorkflowRepository(path);
   assert.equal(
     reopened.db.prepare("SELECT COUNT(*) AS n FROM schema_migrations").get()?.n,
-    8,
+    9,
   );
   reopened.close();
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -310,6 +310,9 @@ test("non-AC finishes without invoking or initializing a model verdict set", (t)
     0,
   );
   assert.equal(repo.getReviewQueue(ta, labId).items.length, 0);
+  repo.finalizeHumanGateSample(labId, start + 60_000, {
+    seed: Buffer.alloc(32, 1),
+  });
   assert.equal(
     JSON.parse(repo.publish(labId, ta, new Date(start + 60_000)).receipt)
       .submissionCount,
@@ -406,6 +409,9 @@ test("incomplete or duplicate checker constraints cannot initialize reviews", (t
 test("TA review records evidence and audit; only configured deductions prepare marks", (t) => {
   const { repo, labId } = fixture(t);
   checked(repo, labId, true);
+  repo.finalizeHumanGateSample(labId, start + 60_000, {
+    seed: Buffer.alloc(32, 2),
+  });
   const items = repo.getReviewQueue(ta, labId).items;
   assert.equal(items[0]?.deductionTenths, 30);
   assert.throws(
@@ -602,7 +608,7 @@ test("admission size and unauthorized class creation fail without creating jobs"
 test("new classes never reuse a legacy class ID and inherit its private labs", (t) => {
   const { repo } = fixture(t);
   repo.db.exec(
-    "INSERT INTO labs VALUES (999, 3, '2026-01-01T00:00:00.000Z'); INSERT INTO ta_classes VALUES ('legacy-ta', 3)",
+    "INSERT INTO labs(id, class_id, deadline) VALUES (999, 3, '2026-01-01T00:00:00.000Z'); INSERT INTO ta_classes VALUES ('legacy-ta', 3)",
   );
   const newClass = repo.createClass(admin, "New unrelated class");
   repo.assignTa(admin, newClass, foreign.id);

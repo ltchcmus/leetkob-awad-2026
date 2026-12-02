@@ -1828,3 +1828,31 @@ and fail-closed pending G1.4.
 obligations, stale-review refusal and frozen-population admission denial.
 Targeted queue, publication and Human Gate checks passed 60/60; the complete
 offline backend suite passed 211 tests with zero failures or skips.
+
+## 2 December 2026 — PA4 Human Gate G1.4a publication fixture compatibility
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Complete the existing migration-009 implementation and restore
+the backend regression suite without adding G1.4b/G1.4c acceptance scenarios.
+
+**Changed:** Registered migration 009, which persists a publication policy:
+historical published labs without Human Gate metadata become
+`legacy_all_review`, while PA4 Human Gate publications retain their policy and
+unpublished/new labs require `human_gate_v1`. Publish now fails closed for
+missing Human Gate metadata under that policy. Reworked affected HTTP and
+workflow fixtures to complete the real submission, checker, sample-finalization
+and active-obligation review lifecycle. The review score finalizes after active
+obligations are decided, so invalidated non-sampled passes do not block it.
+
+**Kept:** Published historical receipts, PA3 bearer/API behavior, premature
+Publish rejection tests, migration 001--008, all Human Gate data privacy, and
+the user-owned `src/checker/hard-rules.ts.orig` file.
+
+**Evidence:** The initial backend run had 18 failures: 16 legacy publication
+fixtures bypassed the new Human Gate lifecycle and two workflow fixtures had no
+frozen sample. A subsequent full run exposed one PA3 completed-review fixture;
+it passed after real finalization was added. A lint run exposed one unused
+helper receipt and was corrected. The final quality gate passed: lint,
+format check, typecheck, `npm test` (211 pass, 0 fail, 0 skipped), and
+`git diff --check`.
