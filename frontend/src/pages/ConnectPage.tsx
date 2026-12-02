@@ -13,6 +13,9 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
   const session = useSession();
   const [workspace, setWorkspace] = useState<Workspace>(session.workspace ?? 'ta');
   const [token, setToken] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [legacy, setLegacy] = useState(true);
   const busy = session.conn === 'checking';
   const connected = session.conn === 'accepted';
 
@@ -26,10 +29,13 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
     ) {
       return;
     }
-    const ok = await session.connect(workspace, token);
+    const ok = legacy
+      ? await session.connect(workspace, token)
+      : await session.login(username, password);
     if (ok) {
       setToken('');
-      navigate(defaultRoute(workspace));
+      setPassword('');
+      navigate(defaultRoute(session.workspace ?? workspace));
     }
   };
 
@@ -43,54 +49,86 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
           <span>LeeTKOB</span>
         </div>
         <h1>Kết nối tài khoản</h1>
-        <p className="muted">Dùng bearer token do hệ thống cung cấp.</p>
+        <p className="muted">Đăng nhập bằng tài khoản LeeTKOB. Quyền được xác nhận bởi server.</p>
 
-        <fieldset className="ws-picker">
-          <legend>Workspace (bạn tự chọn)</legend>
-          {OPTIONS.map((o) => (
-            <label
-              key={o.value}
-              className={workspace === o.value ? 'ws-option selected' : 'ws-option'}
-            >
-              <input
-                type="radio"
-                name="workspace"
-                value={o.value}
-                checked={workspace === o.value}
-                onChange={() => setWorkspace(o.value)}
-              />
-              <span>
-                <strong>{o.title}</strong>
-                <small>{o.text}</small>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-
-        <label className="field">
-          <span className="label">Bearer token</span>
-          <input
-            type="password"
-            name="leetkob-token"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="Dán token (không hiển thị)"
-            aria-describedby="token-help"
-          />
+        <label className="row small">
+          <input type="checkbox" checked={legacy} onChange={(e) => setLegacy(e.target.checked)} />{' '}
+          Dùng bearer console legacy
         </label>
+
+        {legacy ? (
+          <fieldset className="ws-picker">
+            <legend>Workspace (bạn tự chọn)</legend>
+            {OPTIONS.map((o) => (
+              <label
+                key={o.value}
+                className={workspace === o.value ? 'ws-option selected' : 'ws-option'}
+              >
+                <input
+                  type="radio"
+                  name="workspace"
+                  value={o.value}
+                  checked={workspace === o.value}
+                  onChange={() => setWorkspace(o.value)}
+                />
+                <span>
+                  <strong>{o.title}</strong>
+                  <small>{o.text}</small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        ) : null}
+
+        {legacy ? (
+          <label className="field">
+            <span className="label">Bearer token</span>
+            <input
+              type="password"
+              name="leetkob-token"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="Dán token (không hiển thị)"
+              aria-describedby="token-help"
+            />
+          </label>
+        ) : (
+          <>
+            <label className="field">
+              <span className="label">Tên đăng nhập</span>
+              <input
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="username"
+                required
+              />
+            </label>
+            <label className="field">
+              <span className="label">Mật khẩu</span>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </label>
+          </>
+        )}
         <p id="token-help" className="hint">
-          Token chỉ nằm trong bộ nhớ của tab này; reload hoặc đóng tab sẽ mất. Server mới là nơi
-          quyết định quyền — lựa chọn workspace không xác nhận danh tính.
+          {legacy
+            ? 'Bearer token chỉ dùng cho console legacy.'
+            : 'Cookie phiên HttpOnly và CSRF do server cấp; không lưu mật khẩu hoặc token trong localStorage.'}
         </p>
 
         <button
           type="submit"
           className="btn btn-primary btn-block"
-          disabled={busy || token.trim() === ''}
+          disabled={busy || (legacy ? token.trim() === '' : !username || !password)}
         >
-          {busy ? <Spinner label="Đang kiểm tra…" /> : 'Mở workspace'}
+          {busy ? <Spinner label="Đang kiểm tra…" /> : legacy ? 'Mở workspace' : 'Đăng nhập'}
         </button>
 
         <div aria-live="polite">

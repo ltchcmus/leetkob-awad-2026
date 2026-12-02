@@ -26,12 +26,20 @@ interface SessionState {
   conn: ConnState;
   note: string;
   probeStatus: number | null;
+  identity: {
+    id: string;
+    username: string;
+    displayName: string;
+    role: Workspace;
+    demo: boolean;
+  } | null;
 }
 
 export interface SessionApi extends SessionState {
   /** null until a token has been accepted by the server. The token itself is never exposed. */
   client: ApiClient | null;
   connect: (workspace: Workspace, token: string) => Promise<boolean>;
+  login: (username: string, password: string) => Promise<boolean>;
   logout: () => void;
   inspector: InspectorEntry[];
   setDirty: (id: string, dirty: boolean) => void;
@@ -48,6 +56,7 @@ const INITIAL: SessionState = {
   conn: 'idle',
   note: '',
   probeStatus: null,
+  identity: null,
 };
 
 const MAX_INSPECTOR = 40;
@@ -68,6 +77,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const controllerRef = useRef<AbortController | null>(null);
   const dirtyRef = useRef<Set<string>>(new Set());
   const entryId = useRef(0);
+  const csrfRef = useRef<string | null>(null);
 
   const publicClient = useMemo(
     () =>
@@ -91,7 +101,88 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return epochRef.current;
   }, []);
 
+  const activateCookie = useCallback(
+    (identity: NonNullable<SessionState['identity']>, csrfToken: string) => {
+      csrfRef.current = csrfToken;
+      const controller = new AbortController();
+      const epoch = reset({
+        workspace: identity.role,
+        conn: 'accepted',
+        note: `Đã đăng nhập ${identity.displayName}.`,
+        identity,
+      });
+      controllerRef.current = controller;
+      const next = createClient({
+        getToken: () => null,
+        cookieAuth: true,
+        getCsrfToken: () => csrfToken,
+        onUnauthorized: () => {
+          if (epochRef.current === epoch)
+            reset({ conn: 'expired', note: 'Phiên đã hết hạn. Hãy đăng nhập lại.' });
+        },
+        onInspect: (entry) => {
+          if (epochRef.current !== epoch) return;
+          entryId.current += 1;
+          setInspector((previous) =>
+            [{ ...entry, id: entryId.current }, ...previous].slice(0, MAX_INSPECTOR),
+          );
+        },
+        sessionSignal: controller.signal,
+      });
+      setClient(next);
+      return next;
+    },
+    [reset],
+  );
+
+  const login = useCallback(
+    async (username: string, password: string): Promise<boolean> => {
+      reset({ conn: 'checking', note: 'Đang đăng nhập…' });
+      try {
+        const response = await fetch('/v1/auth/login', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        });
+        if (!response.ok) {
+          reset({
+            conn: response.status === 401 ? 'rejected' : 'error',
+            note: 'Không thể đăng nhập. Kiểm tra tài khoản hoặc mật khẩu.',
+          });
+          return false;
+        }
+        const account = (await response.json()) as NonNullable<SessionState['identity']> & {
+          csrfToken: string;
+        };
+        activateCookie(
+          {
+            id: account.id,
+            username: account.username,
+            displayName: account.displayName,
+            role: account.role,
+            demo: account.demo,
+          },
+          account.csrfToken,
+        );
+        return true;
+      } catch {
+        reset({ conn: 'error', note: 'Không kết nối được tới máy chủ.' });
+        return false;
+      }
+    },
+    [activateCookie, reset],
+  );
+
   const logout = useCallback(() => {
+    if (csrfRef.current) {
+      void fetch('/v1/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'X-CSRF-Token': csrfRef.current },
+      });
+    }
+    csrfRef.current = null;
     reset({});
   }, [reset]);
 
@@ -194,8 +285,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<SessionApi>(
-    () => ({ ...state, client, connect, logout, inspector, setDirty, isDirty, publicClient }),
-    [state, client, connect, logout, inspector, setDirty, isDirty, publicClient],
+    () => ({
+      ...state,
+      client,
+      connect,
+      login,
+      logout,
+      inspector,
+      setDirty,
+      isDirty,
+      publicClient,
+    }),
+    [state, client, connect, login, logout, inspector, setDirty, isDirty, publicClient],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

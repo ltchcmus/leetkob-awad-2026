@@ -1,5 +1,18 @@
 # LeeTKOB v1.0 — Task and AI Assistance Log
 
+## G4 — verified session-client slice (2 December 2026)
+
+- **Changed:** the frontend client now supports cookie-authenticated requests
+  with `credentials: include` and attaches the server-issued CSRF value to
+  mutations. The connect screen offers username/password login while retaining
+  the bearer-token console workflow as a separate legacy option.
+- **Rejected/limited:** eager `/auth/me` recovery was removed after it broke
+  the no-hidden-request legacy-console regression. A full reload recovery flow,
+  role workspace conversion, and the remaining Admin/TA/Student UX work remain
+  for the next approved slice.
+- **Evidence:** frontend typecheck, lint, Prettier check, Vitest 22/22 and
+  production build passed after preserving the legacy `Mở workspace` flow.
+
 ## G3 — Product APIs, authorization, and frontend contract handoff (2 December 2026)
 
 - **Changed:** added repository-backed scoped APIs for account inventory/status

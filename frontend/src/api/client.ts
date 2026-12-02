@@ -66,6 +66,9 @@ export interface InspectorEntry {
 
 export interface ClientHooks {
   getToken: () => string | null;
+  /** Persistent G2 cookie session; bearer console leaves this false. */
+  cookieAuth?: boolean;
+  getCsrfToken?: () => string | null;
   onUnauthorized: () => void;
   onInspect: (entry: Omit<InspectorEntry, 'id'>) => void;
   /** Aborted when the session (account) changes or on logout. */
@@ -130,7 +133,7 @@ export function createClient(hooks: ClientHooks) {
     const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers };
     if (!opts.anonymous) {
       const token = hooks.getToken();
-      if (!token) {
+      if (!token && !hooks.cookieAuth) {
         clearTimeout(timer);
         throw new ApiError({
           status: 401,
@@ -139,7 +142,11 @@ export function createClient(hooks: ClientHooks) {
           detail: 'Chưa nhập bearer token cho phiên này.',
         });
       }
-      headers.Authorization = `Bearer ${token}`;
+      if (token) headers.Authorization = `Bearer ${token}`;
+      if (hooks.cookieAuth && opts.method !== 'GET') {
+        const csrf = hooks.getCsrfToken?.();
+        if (csrf) headers['X-CSRF-Token'] = csrf;
+      }
     }
     let payload: string | undefined;
     if (opts.body !== undefined) {
@@ -164,7 +171,7 @@ export function createClient(hooks: ClientHooks) {
         body: payload,
         signal,
         cache: 'no-store',
-        credentials: 'omit',
+        credentials: hooks.cookieAuth ? 'include' : 'omit',
         redirect: 'error',
       });
     } catch {
