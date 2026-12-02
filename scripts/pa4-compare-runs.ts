@@ -56,7 +56,7 @@ export function compareRuns(paths: readonly string[]) {
     if (!map.size) throw new Error("Empty predictions");
     return map;
   });
-  const keys = [...maps[0]!.keys()].sort();
+  const keys = [...maps[0]!.keys()].sort((a, b) => a.localeCompare(b));
   if (maps.some((m) => m.size !== keys.length || keys.some((k) => !m.has(k))))
     throw new Error("Prediction populations differ");
   const scores = paths.map((p) => json<Score>(join(p, "0", "score.json")));

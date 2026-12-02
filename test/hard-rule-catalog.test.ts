@@ -8,7 +8,7 @@ const cases: Case[] = [
   ["string literal", 'const char* x="std::sort(a,b);";', "std::sort", "pass"],
   [
     "escaped quote",
-    'const char* x="\\\" std::sort(a,b);";',
+    String.raw`const char* x="\" std::sort(a,b);";`,
     "std::sort",
     "pass",
   ],

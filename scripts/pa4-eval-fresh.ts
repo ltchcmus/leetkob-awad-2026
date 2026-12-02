@@ -26,7 +26,13 @@ if (
 )
   throw new Error("Evaluation requires the single-host Groq-only profile");
 const git = (...args: string[]) =>
-  execFileSync("git", args, { encoding: "utf8" }).trim();
+  execFileSync(
+    process.platform === "win32"
+      ? "C:/Program Files/Git/cmd/git.exe"
+      : "/usr/bin/git",
+    args,
+    { encoding: "utf8" },
+  ).trim();
 if (git("status", "--porcelain", "--untracked-files=no"))
   throw new Error("Freeze and commit checker source before evaluation");
 mkdirSync(root, { recursive: true });
