@@ -2340,3 +2340,7 @@ student data, API key or private instructions appear in that artifact. No full e
 was repeated. Read-only production verification still reported backend 5c0fba1;
 this candidate was not deployed. Full quality, repeated runs, marking rehearsal,
 production TPD approval, coverage certification and assigned red-team work remain pending.
+
+Hosted candidate f6670b7 passed backend tests, lint, root format and typecheck;
+frontend stopped at its separate formatter. Applied that frontend formatter without
+changing assertions. Final CI on the successor remains to be observed.
