@@ -1856,3 +1856,30 @@ it passed after real finalization was added. A lint run exposed one unused
 helper receipt and was corrected. The final quality gate passed: lint,
 format check, typecheck, `npm test` (211 pass, 0 fail, 0 skipped), and
 `git diff --check`.
+
+## 2 December 2026 — PA4 Human Gate G1.4b frozen readiness acceptance
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Continue from the approved G1.4a baseline with the frozen Human
+Gate acceptance matrix, stopping before the separate G1.4c atomicity and
+concurrency scenarios.
+
+**Changed:** Added a production-repository regression with three independent
+115-verdict populations. Each contains 100 pass, 10 violation and 5 unsure
+verdicts. Finalization selects exactly 10 passes, leaves 90 non-selected pass
+obligations invalidated and unreviewed, and activates exactly 25 obligations.
+Each run holds back one different required type (violation, unsure, then
+sampled pass), observes failed-closed Publish, completes that real TA decision,
+and then publishes all 115 counted submissions.
+
+**Kept:** The policy, sample identity, original verdicts, configured deduction
+source, PA3 HTTP contract coverage, and G1.4a compatibility fixtures. No
+production code, migration or Human Gate enforcement was weakened. G1.4c fault
+injection and new concurrency coverage were deliberately not started.
+
+**Evidence:** The new acceptance test passed directly. Focused Human Gate,
+Publish, PA3 integration and queue suites passed 66/66. The final quality gate
+passed lint, format check, typecheck, `npm test` (212 pass, 0 fail, 0 skipped)
+and `git diff --check`. No real-model, deployment or frontend work ran because
+this backend-only checkpoint did not change frontend contracts.
