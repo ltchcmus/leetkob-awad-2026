@@ -268,6 +268,21 @@ function noPublication(repository: PublicationRepository) {
   }
 }
 
+function frozenSample(repository: PublicationRepository) {
+  return JSON.stringify({
+    metadata: repository.db
+      .prepare(
+        "SELECT sample_id, eligible_pass_count, required_sample_count, verdict_set_fingerprint FROM human_gate_labs WHERE lab_id = 1",
+      )
+      .get(),
+    members: repository.db
+      .prepare(
+        "SELECT submission_id, constraint_id FROM human_gate_samples WHERE lab_id = 1 ORDER BY submission_id, constraint_id",
+      )
+      .all(),
+  });
+}
+
 test("§§3-4: publish snapshots prepared marks and records exactly one auditable receipt", async (t) => {
   const { repository, request } = await fixture(t);
   const response = await request();
@@ -694,6 +709,7 @@ test("§§2,4: exclusive lock during access check is safe 503 with no partial wr
 
 test("§§2,4: audit failure rolls back receipt and marks; retry succeeds with no partial state", async (t) => {
   const { request, repository } = await fixture(t);
+  const sample = frozenSample(repository);
   repository.db.exec(
     "CREATE TRIGGER fail_audit BEFORE INSERT ON publication_audit BEGIN SELECT RAISE(ABORT, 'secret-fixture /private.db SQL failure'); END",
   );
@@ -705,8 +721,36 @@ test("§§2,4: audit failure rolls back receipt and marks; retry succeeds with n
   );
   assert.equal(body.detail, "The request could not be completed.");
   noPublication(repository);
+  assert.equal(frozenSample(repository), sample);
   repository.db.exec("DROP TRIGGER fail_audit");
   assert.equal((await request()).status, 200);
+  assert.equal(frozenSample(repository), sample);
+});
+
+test("§4: frozen Human Gate publication rolls back a marks write failure before audit and retries once", async (t) => {
+  const { request, repository } = await fixture(t);
+  const sample = frozenSample(repository);
+  repository.db.exec(
+    "CREATE TRIGGER fail_marks BEFORE INSERT ON published_marks BEGIN SELECT RAISE(ABORT, 'marks unavailable'); END",
+  );
+  await problem(await request(), 500, "internal", "Internal error");
+  noPublication(repository);
+  assert.equal(frozenSample(repository), sample);
+  repository.db.exec("DROP TRIGGER fail_marks");
+  const first = await request();
+  assert.equal(first.status, 200);
+  const receipt = await first.text();
+  const replay = await request();
+  assert.equal(replay.status, 200);
+  assert.equal(replay.headers.get("idempotent-replayed"), "true");
+  assert.equal(await replay.text(), receipt);
+  assert.equal(frozenSample(repository), sample);
+  assert.equal(
+    repository.db
+      .prepare("SELECT COUNT(*) AS count FROM publication_audit")
+      .get()?.count,
+    1,
+  );
 });
 
 test("§2: unexpected identity adapter exception is a generic 500 without its secret", async (t) => {

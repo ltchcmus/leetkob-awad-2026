@@ -1883,3 +1883,30 @@ Publish, PA3 integration and queue suites passed 66/66. The final quality gate
 passed lint, format check, typecheck, `npm test` (212 pass, 0 fail, 0 skipped)
 and `git diff --check`. No real-model, deployment or frontend work ran because
 this backend-only checkpoint did not change frontend contracts.
+
+## 2 December 2026 — PA4 Human Gate G1.4c frozen publication atomicity
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Asked for:** Verify frozen Human Gate publication fault handling,
+idempotency and the applicable existing independent-connection concurrency
+coverage without weakening readiness or changing architecture.
+
+**Changed:** Extended the real HTTP Publish contract fixture, which now uses a
+frozen Human Gate sample, to fingerprint sample metadata and membership before
+controlled failures. Audit insertion failure (after receipt and mark writes)
+and new `published_marks` insertion failure (before audit) both roll back the
+publication artifacts. Each test verifies the frozen sample is byte-stable,
+then removes only its test trigger and confirms one successful receipt, one
+audit event and a byte-identical replay.
+
+**Kept:** Existing independent SQLite lock/contention tests, the 24-request
+publication convergence test, post-publication review refusal, all frozen
+review-set checks, and the fail-closed policy. No production code, migrations,
+or review readiness conditions changed.
+
+**Evidence:** The Publish contract passed 26/26, including both injected
+publication-stage failures. Focused Human Gate, PA3 integration, Publish and
+queue coverage passed 67/67. The complete backend quality gate passed lint,
+format check, typecheck, `npm test` (213 pass, 0 fail, 0 skipped) and
+`git diff --check`. No frontend or real-model run was applicable.
