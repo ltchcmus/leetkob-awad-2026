@@ -40,6 +40,8 @@ export interface SessionApi extends SessionState {
   client: ApiClient | null;
   connect: (workspace: Workspace, token: string) => Promise<boolean>;
   login: (username: string, password: string) => Promise<boolean>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
+  register: (username: string, password: string, displayName: string) => Promise<boolean>;
   logout: () => void;
   inspector: InspectorEntry[];
   setDirty: (id: string, dirty: boolean) => void;
@@ -192,6 +194,53 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     reset({});
   }, [reset]);
 
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      if (!csrfRef.current) return false;
+      try {
+        const response = await fetch('/v1/auth/change-password', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfRef.current },
+          body: JSON.stringify({ currentPassword, newPassword }),
+        });
+        if (!response.ok) return false;
+        const account = (await response.json()) as NonNullable<SessionState['identity']> & {
+          csrfToken: string;
+        };
+        activateCookie(
+          {
+            id: state.identity!.id,
+            username: state.identity!.username,
+            displayName: state.identity!.displayName,
+            role: state.identity!.role,
+            demo: state.identity!.demo,
+          },
+          account.csrfToken,
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [activateCookie, state.identity],
+  );
+
+  const register = useCallback(async (username: string, password: string, displayName: string) => {
+    try {
+      return (
+        await fetch('/v1/auth/register', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password, displayName }),
+        })
+      ).ok;
+    } catch {
+      return false;
+    }
+  }, []);
+
   const connect = useCallback(
     async (workspace: Workspace, rawToken: string): Promise<boolean> => {
       window.sessionStorage.removeItem(COOKIE_SESSION_MODE);
@@ -323,13 +372,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       client,
       connect,
       login,
+      changePassword,
+      register,
       logout,
       inspector,
       setDirty,
       isDirty,
       publicClient,
     }),
-    [state, client, connect, login, logout, inspector, setDirty, isDirty, publicClient],
+    [
+      state,
+      client,
+      connect,
+      login,
+      changePassword,
+      register,
+      logout,
+      inspector,
+      setDirty,
+      isDirty,
+      publicClient,
+    ],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

@@ -2152,3 +2152,16 @@ readiness.
 **Evidence:** Frontend lint, Prettier, TypeScript, Vitest 25/25, production
 build and diff check passed. Account Settings/password change/controlled
 registration screens remain unimplemented, so G4b is partial.
+
+## 2 December 2026 — PA4 G4b account settings slice
+
+**Changed:** Added a cookie-session Account Settings route showing only the
+server-confirmed username and role. Password changes send the current and new
+password to the G2 endpoint with the session CSRF token. On success the
+returned CSRF secret replaces the current client session secret; no password,
+hash or opaque session token is persisted or rendered. Legacy bearer remains
+read-only in this screen.
+
+**Evidence:** Frontend lint, Prettier, TypeScript, Vitest 25/25, production
+build and diff check passed. Controlled registration UI is still pending, so
+G4b remains partial.

@@ -10,6 +10,7 @@ export interface RouteDef {
 
 export const ROUTES: RouteDef[] = [
   { path: '/connect', label: 'Kết nối tài khoản', workspace: 'any', icon: '◉' },
+  { path: '/settings', label: 'Cài đặt tài khoản', workspace: 'any', icon: '⚙' },
   { path: '/ta/overview', label: 'Tổng quan phiên', workspace: 'ta', icon: '▦' },
   { path: '/ta/create', label: 'Tạo lab', workspace: 'ta', icon: '＋' },
   { path: '/ta/reviews', label: 'Lab & kiểm duyệt', workspace: 'ta', icon: '☷' },
