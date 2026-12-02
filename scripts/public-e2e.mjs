@@ -78,7 +78,7 @@ try {
     })),
     tests: readdirSync(root + "/tests")
       .filter((n) => n.endsWith(".in"))
-      .sort()
+      .sort((a, b) => a.localeCompare(b))
       .map((n) => ({
         input: read(root + "/tests/" + n),
         expectedOutput: read(root + "/tests/" + n.replace(/\.in$/, ".out")),
@@ -185,8 +185,10 @@ try {
   const latest = report.submissions.filter((s) => s.caseId !== "s01");
   assert.equal(all.items.length, latest.length * 2);
   assert.deepEqual(
-    [...new Set(all.items.map((v) => v.submissionId))].sort(),
-    latest.map((s) => s.submissionId).sort(),
+    [...new Set(all.items.map((v) => v.submissionId))].sort((a, b) =>
+      a.localeCompare(b),
+    ),
+    latest.map((s) => s.submissionId).sort((a, b) => a.localeCompare(b)),
   );
   await request("/v1/labs/" + labId + "/verdicts", "student", 403);
   await request("/v1/labs/" + labId + "/verdicts", "foreign", 404);
@@ -215,7 +217,7 @@ try {
   );
   const queue = await request("/v1/labs/" + labId + "/reviews", "ta", 200);
   const key = (r) => r.submissionId + ":" + r.constraintId;
-  const keys = queue.items.map(key).sort();
+  const keys = queue.items.map(key).sort((a, b) => a.localeCompare(b));
   assert.equal(new Set(keys).size, keys.length);
   assert.equal(keys.length, gate.requiredReviewCount);
   for (const row of mandatory) assert.ok(keys.includes(key(row)));
@@ -229,7 +231,7 @@ try {
   assert.deepEqual(
     (await request("/v1/labs/" + labId + "/reviews", "ta", 200)).items
       .map(key)
-      .sort(),
+      .sort((a, b) => a.localeCompare(b)),
     keys,
   );
   report.humanGate = gate;
