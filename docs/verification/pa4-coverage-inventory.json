@@ -1,0 +1,537 @@
+{
+  "method": "Conservative AST registration inventory; no tests executed. Counts do not certify distinct behaviors.",
+  "targetTotal": 640,
+  "rows": [
+    {
+      "category": "SAN",
+      "target": 100,
+      "staticRegistrations": 92,
+      "unresolvedLoops": 4,
+      "distinctScenarioStatus": "requires behavioral de-duplication",
+      "files": [
+        "test/sandbox/admission-boundaries.test.ts",
+        "test/sandbox/attestation-boundaries.test.ts",
+        "test/sandbox/execution-worker.integration.test.ts",
+        "test/sandbox/exit-state.test.ts",
+        "test/sandbox/harness.test.ts",
+        "test/sandbox/own-cases.integration.test.ts",
+        "test/sandbox/persistence-recovery.integration.test.ts",
+        "test/sandbox/product-startup.test.ts",
+        "test/sandbox/runner.integration.test.ts",
+        "test/sandbox/runner.unit.test.ts",
+        "test/sandbox/sandbox.contract.test.ts"
+      ]
+    },
+    {
+      "category": "HRD",
+      "target": 120,
+      "staticRegistrations": 114,
+      "unresolvedLoops": 2,
+      "distinctScenarioStatus": "requires behavioral de-duplication",
+      "files": [
+        "test/hard-rule-callable-alias.test.ts",
+        "test/hard-rule-catalog.test.ts",
+        "test/hard-rule-macro-alias.test.ts",
+        "test/hard-rules.test.ts"
+      ]
+    },
+    {
+      "category": "CLI",
+      "target": 100,
+      "staticRegistrations": 119,
+      "unresolvedLoops": 1,
+      "distinctScenarioStatus": "requires behavioral de-duplication",
+      "files": [
+        "test/checker-cli.test.ts",
+        "test/checker-input-boundaries.test.ts",
+        "test/checker-interruption.test.ts",
+        "test/checker-marking-quota.test.ts",
+        "test/checker-provider-boundaries.test.ts",
+        "test/checker.image.test.ts",
+        "test/checker.routing.test.ts",
+        "test/checker.shared.test.ts",
+        "test/eval-quota-wait.test.ts"
+      ]
+    },
+    {
+      "category": "GRD",
+      "target": 70,
+      "staticRegistrations": 121,
+      "unresolvedLoops": 3,
+      "distinctScenarioStatus": "requires behavioral de-duplication",
+      "files": [
+        "test/eval-comparison.test.ts",
+        "test/model-config-boundaries.test.ts",
+        "test/model-guards.test.ts",
+        "test/model-ownership-evidence.test.ts",
+        "test/model-semantic-guidance.test.ts",
+        "test/model-smoke.test.ts",
+        "test/model-source-lines.test.ts",
+        "test/model-three-providers.test.ts"
+      ]
+    },
+    {
+      "category": "AUTH",
+      "target": 80,
+      "staticRegistrations": 80,
+      "unresolvedLoops": 2,
+      "distinctScenarioStatus": "requires behavioral de-duplication",
+      "files": [
+        "test/api-authorization-matrix.test.ts",
+        "test/api-authz.test.ts",
+        "test/api-workflow.test.ts",
+        "test/auth-session.test.ts",
+        "test/auth.test.ts",
+        "test/deployment-auth.test.ts",
+        "test/product-api.test.ts",
+        "test/product-policy.test.ts",
+        "test/startup-auth-hardening.test.ts",
+        "test/startup.test.ts",
+        "test/synthetic-accounts.test.ts"
+      ]
+    },
+    {
+      "category": "QUA",
+      "target": 60,
+      "staticRegistrations": 81,
+      "unresolvedLoops": 5,
+      "distinctScenarioStatus": "requires behavioral de-duplication",
+      "files": [
+        "test/durable-quota-boundaries.test.ts",
+        "test/eval-cases.test.ts",
+        "test/execution-worker.test.ts",
+        "test/operator-policy.test.ts",
+        "test/pa3.contract.test.ts",
+        "test/pa3.integration.test.ts",
+        "test/pa4-admission.test.ts",
+        "test/persistence-followup.test.ts",
+        "test/queue.persistence.test.ts"
+      ]
+    },
+    {
+      "category": "HUM",
+      "target": 50,
+      "staticRegistrations": 48,
+      "unresolvedLoops": 10,
+      "distinctScenarioStatus": "requires behavioral de-duplication",
+      "files": [
+        "test/human-gate-foundation.test.ts",
+        "test/human-gate-publish-readiness.test.ts",
+        "test/human-gate-review-publication.test.ts",
+        "test/publish.contract.test.ts",
+        "test/published-results.test.ts"
+      ]
+    },
+    {
+      "category": "UI",
+      "target": 40,
+      "staticRegistrations": 40,
+      "unresolvedLoops": 0,
+      "distinctScenarioStatus": "requires behavioral de-duplication",
+      "files": [
+        "frontend/src/test/client.test.ts",
+        "frontend/src/test/connect.test.tsx",
+        "frontend/src/test/lib.test.ts",
+        "frontend/src/test/session-contract.test.ts"
+      ]
+    },
+    {
+      "category": "E2E",
+      "target": 20,
+      "staticRegistrations": 12,
+      "unresolvedLoops": 1,
+      "distinctScenarioStatus": "requires behavioral de-duplication",
+      "files": [
+        "test/sandbox/review-http.integration.test.ts",
+        "test/worker.pipeline.test.ts",
+        "test/worker.process.test.ts"
+      ]
+    }
+  ],
+  "inventory": [
+    {
+      "file": "test/api-authorization-matrix.test.ts",
+      "category": "AUTH",
+      "staticRegistrations": 55,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/api-authz.test.ts",
+      "category": "AUTH",
+      "staticRegistrations": 3,
+      "unresolvedLoops": 1
+    },
+    {
+      "file": "test/api-workflow.test.ts",
+      "category": "AUTH",
+      "staticRegistrations": 4,
+      "unresolvedLoops": 1
+    },
+    {
+      "file": "test/auth-session.test.ts",
+      "category": "AUTH",
+      "staticRegistrations": 7,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/auth.test.ts",
+      "category": "AUTH",
+      "staticRegistrations": 1,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/checker-cli.test.ts",
+      "category": "CLI",
+      "staticRegistrations": 5,
+      "unresolvedLoops": 1
+    },
+    {
+      "file": "test/checker-input-boundaries.test.ts",
+      "category": "CLI",
+      "staticRegistrations": 48,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/checker-interruption.test.ts",
+      "category": "CLI",
+      "staticRegistrations": 1,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/checker-marking-quota.test.ts",
+      "category": "CLI",
+      "staticRegistrations": 9,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/checker-provider-boundaries.test.ts",
+      "category": "CLI",
+      "staticRegistrations": 47,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/checker.image.test.ts",
+      "category": "CLI",
+      "staticRegistrations": 2,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/checker.routing.test.ts",
+      "category": "CLI",
+      "staticRegistrations": 1,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/checker.shared.test.ts",
+      "category": "CLI",
+      "staticRegistrations": 2,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/deployment-auth.test.ts",
+      "category": "AUTH",
+      "staticRegistrations": 1,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/durable-quota-boundaries.test.ts",
+      "category": "QUA",
+      "staticRegistrations": 10,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/eval-cases.test.ts",
+      "category": "QUA",
+      "staticRegistrations": 5,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/eval-comparison.test.ts",
+      "category": "GRD",
+      "staticRegistrations": 7,
+      "unresolvedLoops": 1
+    },
+    {
+      "file": "test/eval-quota-wait.test.ts",
+      "category": "CLI",
+      "staticRegistrations": 4,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/execution-worker.test.ts",
+      "category": "QUA",
+      "staticRegistrations": 6,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/hard-rule-callable-alias.test.ts",
+      "category": "HRD",
+      "staticRegistrations": 3,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/hard-rule-catalog.test.ts",
+      "category": "HRD",
+      "staticRegistrations": 90,
+      "unresolvedLoops": 1
+    },
+    {
+      "file": "test/hard-rule-macro-alias.test.ts",
+      "category": "HRD",
+      "staticRegistrations": 4,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/hard-rules.test.ts",
+      "category": "HRD",
+      "staticRegistrations": 17,
+      "unresolvedLoops": 1
+    },
+    {
+      "file": "test/human-gate-foundation.test.ts",
+      "category": "HUM",
+      "staticRegistrations": 14,
+      "unresolvedLoops": 1
+    },
+    {
+      "file": "test/human-gate-publish-readiness.test.ts",
+      "category": "HUM",
+      "staticRegistrations": 3,
+      "unresolvedLoops": 3
+    },
+    {
+      "file": "test/human-gate-review-publication.test.ts",
+      "category": "HUM",
+      "staticRegistrations": 1,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/model-config-boundaries.test.ts",
+      "category": "GRD",
+      "staticRegistrations": 51,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/model-guards.test.ts",
+      "category": "GRD",
+      "staticRegistrations": 29,
+      "unresolvedLoops": 1
+    },
+    {
+      "file": "test/model-ownership-evidence.test.ts",
+      "category": "GRD",
+      "staticRegistrations": 12,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/model-semantic-guidance.test.ts",
+      "category": "GRD",
+      "staticRegistrations": 3,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/model-smoke.test.ts",
+      "category": "GRD",
+      "staticRegistrations": 4,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/model-source-lines.test.ts",
+      "category": "GRD",
+      "staticRegistrations": 2,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/model-three-providers.test.ts",
+      "category": "GRD",
+      "staticRegistrations": 13,
+      "unresolvedLoops": 1
+    },
+    {
+      "file": "test/operator-policy.test.ts",
+      "category": "QUA",
+      "staticRegistrations": 2,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/pa3.contract.test.ts",
+      "category": "QUA",
+      "staticRegistrations": 11,
+      "unresolvedLoops": 2
+    },
+    {
+      "file": "test/pa3.integration.test.ts",
+      "category": "QUA",
+      "staticRegistrations": 5,
+      "unresolvedLoops": 1
+    },
+    {
+      "file": "test/pa4-admission.test.ts",
+      "category": "QUA",
+      "staticRegistrations": 9,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/persistence-followup.test.ts",
+      "category": "QUA",
+      "staticRegistrations": 12,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/product-api.test.ts",
+      "category": "AUTH",
+      "staticRegistrations": 2,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/product-policy.test.ts",
+      "category": "AUTH",
+      "staticRegistrations": 1,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/publish.contract.test.ts",
+      "category": "HUM",
+      "staticRegistrations": 26,
+      "unresolvedLoops": 3
+    },
+    {
+      "file": "test/published-results.test.ts",
+      "category": "HUM",
+      "staticRegistrations": 4,
+      "unresolvedLoops": 3
+    },
+    {
+      "file": "test/queue.persistence.test.ts",
+      "category": "QUA",
+      "staticRegistrations": 21,
+      "unresolvedLoops": 2
+    },
+    {
+      "file": "test/sandbox/admission-boundaries.test.ts",
+      "category": "SAN",
+      "staticRegistrations": 23,
+      "unresolvedLoops": 1
+    },
+    {
+      "file": "test/sandbox/attestation-boundaries.test.ts",
+      "category": "SAN",
+      "staticRegistrations": 15,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/sandbox/execution-worker.integration.test.ts",
+      "category": "SAN",
+      "staticRegistrations": 1,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/sandbox/exit-state.test.ts",
+      "category": "SAN",
+      "staticRegistrations": 2,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/sandbox/harness.test.ts",
+      "category": "SAN",
+      "staticRegistrations": 16,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/sandbox/own-cases.integration.test.ts",
+      "category": "SAN",
+      "staticRegistrations": 1,
+      "unresolvedLoops": 1
+    },
+    {
+      "file": "test/sandbox/persistence-recovery.integration.test.ts",
+      "category": "SAN",
+      "staticRegistrations": 1,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/sandbox/product-startup.test.ts",
+      "category": "SAN",
+      "staticRegistrations": 1,
+      "unresolvedLoops": 1
+    },
+    {
+      "file": "test/sandbox/review-http.integration.test.ts",
+      "category": "E2E",
+      "staticRegistrations": 2,
+      "unresolvedLoops": 1
+    },
+    {
+      "file": "test/sandbox/runner.integration.test.ts",
+      "category": "SAN",
+      "staticRegistrations": 12,
+      "unresolvedLoops": 1
+    },
+    {
+      "file": "test/sandbox/runner.unit.test.ts",
+      "category": "SAN",
+      "staticRegistrations": 7,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/sandbox/sandbox.contract.test.ts",
+      "category": "SAN",
+      "staticRegistrations": 13,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/startup-auth-hardening.test.ts",
+      "category": "AUTH",
+      "staticRegistrations": 4,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/startup.test.ts",
+      "category": "AUTH",
+      "staticRegistrations": 1,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/synthetic-accounts.test.ts",
+      "category": "AUTH",
+      "staticRegistrations": 1,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/worker.pipeline.test.ts",
+      "category": "E2E",
+      "staticRegistrations": 8,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "test/worker.process.test.ts",
+      "category": "E2E",
+      "staticRegistrations": 2,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "frontend/src/test/client.test.ts",
+      "category": "UI",
+      "staticRegistrations": 12,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "frontend/src/test/connect.test.tsx",
+      "category": "UI",
+      "staticRegistrations": 3,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "frontend/src/test/lib.test.ts",
+      "category": "UI",
+      "staticRegistrations": 11,
+      "unresolvedLoops": 0
+    },
+    {
+      "file": "frontend/src/test/session-contract.test.ts",
+      "category": "UI",
+      "staticRegistrations": 14,
+      "unresolvedLoops": 0
+    }
+  ]
+}

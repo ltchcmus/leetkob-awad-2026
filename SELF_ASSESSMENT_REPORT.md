@@ -98,3 +98,19 @@ The [SQLite and secret scan record](docs/evidence/thinh-sqlite-and-gitleaks.md) 
 PA2 covers the lab publication boundary. Student C++ execution, sandboxing, model review, eval gates, full interfaces, deployment and the later load requirement belong to subsequent milestones. The model budget and actual cost at this checkpoint are USD 0 per lab and USD 0 total.
 
 A team member submits the verified repository ZIP through Classroom using their student account by 11 November 2026 at 22:00 Vietnam time.
+
+## PA4 checker implementation — provisional assessment
+
+The PA3 assessment above is historical and does not award PA4 points.
+
+| PA4 criterion   | Maximum | Current evidence                                                  | Pending acceptance                                                              |
+| --------------- | ------: | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Eval gates CI   |      20 | Fresh real-model workflow, required main check and owner approval | Enforced blocked PR→fix→green chain; three same-source runs and CI cost         |
+| Held-out run    |      20 | Groq-only Docker checker and strict CLI                           | Lecturer held-out result, restricted-proxy timing and dedicated approved limits |
+| Five guardrails |      20 | Fake-model guards, exact evidence; evidence mutation pilot passed | Remaining four mutation executions and final candidate regression               |
+| Human Gate      |      15 | Durable random sample and server Publish boundary integrated      | Candidate deployment and full direct-request/browser acceptance                 |
+| Red team        |      20 | No unauthorized attacks                                           | Official target assignment and report                                           |
+| AI log          |       5 | Actual changed/rejected findings and limitations recorded         | Final submission review                                                         |
+
+No PA4 numeric total is claimed before these measurements. See PA4.md and the
+final QA handoff for evidence and exact acceptance commands.
