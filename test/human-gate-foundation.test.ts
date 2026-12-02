@@ -357,3 +357,99 @@ test("sampling refuses premature or incomplete populations", (t) => {
     /reviews are not complete/,
   );
 });
+
+test("sampling uses ceil ten-percent membership for every required population", (t) => {
+  const { repo } = fixture(t);
+  const classId = repo.createClass(admin, "Sampling matrix");
+  repo.assignTa(admin, classId, ta.id);
+  const labId = repo.createLab(ta, {
+    classId,
+    statement: "Return zero.",
+    deadline: new Date(now + 60_000).toISOString(),
+    tests: [{ input: "", expectedOutput: "" }],
+    constraints: [{ id: "pass", text: "Return normally.", deductionTenths: 0 }],
+  });
+  for (const [population, expected] of [
+    [0, 0],
+    [1, 1],
+    [9, 1],
+    [10, 1],
+    [11, 2],
+    [19, 2],
+    [20, 2],
+    [21, 3],
+    [100, 10],
+  ] as const) {
+    const caseLab = repo.createLab(ta, {
+      classId,
+      statement: "Return zero.",
+      deadline: new Date(now + 60_000).toISOString(),
+      tests: [{ input: "", expectedOutput: "" }],
+      constraints: [
+        { id: "pass", text: "Return normally.", deductionTenths: 0 },
+      ],
+    });
+    const eligible = new Set<string>();
+    for (let index = 0; index < population; index++) {
+      const user: Principal = {
+        id: `matrix-${population}-${index}`,
+        role: "student",
+      };
+      repo.provisionUser(user);
+      repo.enrollStudent(ta, classId, user.id);
+      const receipt = repo.submit(
+        user,
+        caseLab,
+        { source: "int main() {}" },
+        now,
+      );
+      const claim = repo.claimJob(`matrix-worker-${population}-${index}`, {
+        now,
+        leaseMs: 10_000,
+      });
+      assert.ok(claim);
+      repo.recordJudgeResult(claim, { judgeStatus: "AC", tests: ["AC"] }, now);
+      assert.equal(
+        repo.completeChecking(
+          claim,
+          [
+            {
+              constraintId: "pass",
+              verdict: "pass",
+              source: "hard-rule",
+              evidence: [],
+            },
+          ],
+          now,
+        ),
+        true,
+      );
+      eligible.add(`${receipt.submissionId}:pass`);
+    }
+    const sample = repo.finalizeHumanGateSample(caseLab, now + 60_000, {
+      seed: Buffer.alloc(32, population + 1),
+    });
+    const returned = sample.selected.map(
+      (item) => `${item.submissionId}:${item.constraintId}`,
+    );
+    assert.equal(sample.eligiblePassCount, population);
+    assert.equal(sample.requiredSampleCount, expected);
+    assert.equal(returned.length, expected);
+    assert.equal(new Set(returned).size, expected);
+    assert.ok(returned.every((item) => eligible.has(item)));
+    const stored = repo.db
+      .prepare(
+        "SELECT submission_id, constraint_id FROM human_gate_samples WHERE lab_id=? ORDER BY submission_id, constraint_id",
+      )
+      .all(caseLab)
+      .map((row) => `${row.submission_id}:${row.constraint_id}`);
+    assert.deepEqual([...stored].sort(), [...returned].sort());
+    assert.deepEqual(
+      repo.finalizeHumanGateSample(caseLab, now + 60_001, {
+        seed: Buffer.alloc(32, 255),
+      }),
+      sample,
+    );
+  }
+  assert.ok(labId > 0);
+});

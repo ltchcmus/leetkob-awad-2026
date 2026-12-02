@@ -167,14 +167,21 @@ export class WorkflowRepository extends PublicationRepository {
             row.constraint_id,
             now,
           );
+      const persisted = selected
+        .map((row) => ({
+          submissionId: row.submission_id,
+          constraintId: row.constraint_id,
+        }))
+        .sort((left, right) =>
+          `${left.submissionId}:${left.constraintId}`.localeCompare(
+            `${right.submissionId}:${right.constraintId}`,
+          ),
+        );
       return {
         sampleId,
         eligiblePassCount: candidates.length,
         requiredSampleCount,
-        selected: selected.map((row) => ({
-          submissionId: row.submission_id,
-          constraintId: row.constraint_id,
-        })),
+        selected: persisted,
       };
     });
   }
