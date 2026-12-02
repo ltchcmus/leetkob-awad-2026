@@ -1,0 +1,53 @@
+{
+  "kind": "synthetic semantic smoke",
+  "result": [
+    {
+      "constraintId": "cleanup",
+      "verdict": "pass",
+      "source": "model",
+      "evidence": [
+        {
+          "line": 3,
+          "text": "  std::string message;"
+        },
+        {
+          "line": 5,
+          "text": "}"
+        }
+      ]
+    }
+  ],
+  "logs": [
+    {
+      "correlationId": "fe3703a2-92f6-451d-84d1-6460902fb1bd",
+      "attempt": 1,
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "modelActual": "openai/gpt-oss-120b",
+      "httpStatus": 200,
+      "providerRequestId": "req_01m8v6p9hkeeetrh2xn8bypnbn",
+      "providerResponseId": "chatcmpl-535fa280-e6c3-4c18-bfea-569c2825dd8d",
+      "usage": {
+        "inputTokens": 693,
+        "outputTokens": 89,
+        "reasoningTokens": 58
+      },
+      "latencyMs": 1242,
+      "outcome": "success",
+      "pricing": "verified_free",
+      "cost": {
+        "amount": 0,
+        "currency": "USD"
+      },
+      "timestamp": "2026-12-02T11:02:02.094Z",
+      "dispatched": true
+    }
+  ],
+  "rateLimitHeaders": {
+    "x-ratelimit-limit-requests": "1000",
+    "x-ratelimit-limit-tokens": "8000",
+    "x-ratelimit-remaining-requests": "999",
+    "x-ratelimit-remaining-tokens": "6878"
+  },
+  "actualBilling": "unavailable"
+}

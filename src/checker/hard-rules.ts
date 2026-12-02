@@ -387,7 +387,9 @@ function isBannedUse(
 ): boolean {
   const next = tokens[match.next]?.value;
   if (next === "(" || next === "<") return true;
-  return ["for", "while", "do", "goto"].includes(tokens[index]!.value);
+  return ["for", "while", "do", "goto", "new", "delete", "return"].includes(
+    tokens[index]!.value,
+  );
 }
 
 function isPreprocessorToken(tokens: Token[], index: number): boolean {
@@ -572,6 +574,25 @@ function evaluateBanList(
         parts,
         alias ? new Map([[first, alias.target]]) : new Map(),
       );
+      if (match && !banReferences) {
+        const assignment =
+          tokens[index - 1]?.value === "&" ? index - 2 : index - 1;
+        const local = tokens[assignment - 1]?.value;
+        if (
+          tokens[assignment]?.value === "=" &&
+          local &&
+          tokens.some(
+            (token, later) =>
+              later > match.next &&
+              token.value === local &&
+              tokens[later + 1]?.value === "(" &&
+              scopeContains(scope, facts.scopeAt[later]!),
+          )
+        ) {
+          // Function pointer flow and later rebinding need more analysis.
+          uncertain = true;
+        }
+      }
       if (
         match &&
         tokens[index - 1]?.value !== "::" &&

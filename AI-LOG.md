@@ -2305,3 +2305,55 @@ published student results. Fixed budget visibility to count unresolved bounds
 and avoid declaring a free-only zero-cost policy exhausted before any usage.
 Rejected: changing expected sampling identities or consuming real-model quota
 for the integration pilot.
+
+## 2026-12-02 — PA4 checker and verification tooling (Công, Codex)
+
+Changed: conservative handling of indirect banned callable invocation; ownership-loss
+evidence guards for scoped standard owners; generic semantic prompt guidance.
+Tests preceded the two implementation fixes (6a4a576, 672a683 → d17eac0).
+CLI interruption now writes complete safe predictions through the shared checker.
+Added frozen provenance and a single-process three-run evaluation/comparison tool,
+child-only guard mutations, route/role authorization cases, frontend session contracts,
+and trusted operator TPD validation that preserves uncertain reservations.
+
+Kept: hard-rule precedence, exact original-source evidence, schema and 30-second
+provider deadline, zero monetary cap, immutable data/scorer, TA-only deductions,
+production provider order and all existing reservation/settlement rows.
+Rejected: auto-passing all RAII, accepting invented evidence, resetting quota counters,
+claiming static registrations are distinct coverage, and using historical PA3 quality
+as proof for changed PA4 checker behavior.
+
+Actual pilots: callable aliases 3/3; new ownership cases 5/5; interruption 1/1;
+comparison 7/7; operator policy 2/2; selected API cases 3/3; frontend session subset
+4/4. Evidence mutation: baseline pass, mutant assertion failure, restored pass.
+A broad discovery command accidentally executed 463 tests without Docker setup:
+432 passed, 31 failed. This is retained as an execution mistake, not Sandbox evidence.
+The subsequent required root regression executed 573 tests: 572 passed and one
+failed because blank optional TPD entries disabled a synthetic profile. The template
+now documents optional TPD as comments; the unchanged failing assertion passed on
+focused retest. Final hosted results must be checked separately.
+
+Exactly one synthetic real Groq request returned HTTP 200, pass and valid evidence:
+693 input / 89 visible output / 58 reasoning tokens, 1242 ms, request and response IDs
+retained in runs/pa4-pilot. Free estimate USD 0; actual billing unavailable. No real
+student data, API key or private instructions appear in that artifact. No full evaluation
+was repeated. Read-only production verification still reported backend 5c0fba1;
+this candidate was not deployed. Full quality, repeated runs, marking rehearsal,
+production TPD approval, coverage certification and assigned red-team work remain pending.
+
+Hosted candidate f6670b7 passed backend tests, lint, root format and typecheck;
+frontend stopped at its separate formatter. Applied that frontend formatter without
+changing assertions. Final CI on the successor remains to be observed.
+
+Sonar review identified a complex ownership regex, serial-await clarity, CLI-controlled
+output paths in manual tooling and inventory helper complexity. Replaced the new regex
+with staged parsing, kept checker dispatch serial through a promise chain, fixed manual
+artifact destinations and split inventory counting. Ownership subset 5/5 and interruption
+1/1 passed again. No guard, timeout, model profile or assertion was relaxed.
+Hosted 491f95c executed backend 573/573 and frontend 40/40 successfully; final successor
+must retain its own hosted results. These totals are executions, not distinct coverage.
+
+The duplication gate identified repeated catalog table structure. Moved the same 90
+unchanged inputs/expectations into a JSON fixture; assertions and behavior remain
+unchanged. Four representative catalog cases passed after extraction. This is data
+separation, not removal or weakening of security tests.

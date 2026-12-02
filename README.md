@@ -380,3 +380,21 @@ The following capabilities are outside the current PA#2 implementation:
 - Deployment, monitoring and performance evaluation
 
 These capabilities are intended for subsequent development milestones.
+
+## PA4 checker implementation and final QA
+
+See [PA4 status](PA4.md), [final QA commands](docs/verification/pa4-final-qa.md),
+[coverage inventory](docs/verification/pa4-coverage.md) and
+[deployment preparation](docs/verification/pa4-deployment.md).
+Production routing remains Groq → Gemini → NVIDIA; official Eval and held-out
+marking use a separate Groq-only profile targeting api.groq.com. The ignored
+marking.env is never included in Git or submission archives. MODEL_OFF=1 is offline;
+MODEL_OFF=0 enables only providers with a complete approved free-only profile.
+
+New tooling preserves same-source provenance, compares three serial runs without
+resetting router counters, and gracefully finishes safe predictions on interruption.
+One synthetic real Groq pilot passed schema and exact evidence validation; it does
+not establish official quality, held-out quality or deployment of this candidate.
+The 640 distinct-scenario engineering target is not yet certified. Full evaluation,
+restricted-proxy timing, genuine enforced red→green evidence and assigned red-team
+work remain acceptance tasks. No PA4 release tag has been created.
