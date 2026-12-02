@@ -2357,3 +2357,23 @@ The duplication gate identified repeated catalog table structure. Moved the same
 unchanged inputs/expectations into a JSON fixture; assertions and behavior remain
 unchanged. Four representative catalog cases passed after extraction. This is data
 separation, not removal or weakening of security tests.
+
+## 2026-12-02 — PA4 finalization pilot and evaluation preparation (Công, Codex)
+
+Changed: added an exact risk-based selection manifest and reproducible pilot runner;
+no assertions weakened. Initial selection executed 208/208 PASS on 7f07e6c (170
+backend, 28 isolated Sandbox including M1–M9 and controls, 10 frontend), no leftovers.
+Added one comparator regression to allow the official portion of a full CI evaluation
+to count as one repeat while still requiring identical checker SHA, model config and
+official input digest. Auxiliary datasets are explicitly separate; no predictions are
+combined. Comparator 8/8 PASS. Final selected manifest is now 209 scenarios.
+
+Kept: production fallback order, original scorer/data, all budget and exact evidence
+guards. Rejected: counting filtered frontend tests as selected skips, spending quota
+on duplicate full own-case evaluations just to compute official variability, and
+claiming published quota tables prove private remaining account usage. Owner reports
+free Groq 1000 RPD/200000 TPD; published free limits and prior actual headers agree.
+The manual profile uses smaller 20 RPM/200 RPD application caps and shared serial
+execution. Remaining usage is still subject to actual provider response enforcement.
+External marking profile prepared outside repository with existing authorized key;
+no new dedicated credential has been provisioned and no key value is logged.

@@ -21,14 +21,20 @@ type Provenance = {
   inputDigests: Record<string, string>;
 };
 const json = <T>(file: string) => JSON.parse(readFileSync(file, "utf8")) as T;
-export function compareRuns(paths: readonly string[]) {
+export function compareRuns(paths: readonly string[], officialOnly = false) {
   if (paths.length !== 3 || new Set(paths.map((p) => resolve(p))).size !== 3)
     throw new Error("Provide three distinct complete run directories");
   const provenance = paths.map((p) =>
     json<Provenance>(join(p, "provenance.json")),
   );
   const signature = (p: Provenance) =>
-    JSON.stringify([p.sha, p.sourceTree, p.datasets, p.config, p.inputDigests]);
+    JSON.stringify([
+      p.sha,
+      p.sourceTree,
+      officialOnly ? p.datasets[0] : p.datasets,
+      p.config,
+      officialOnly ? p.inputDigests[p.datasets[0]!] : p.inputDigests,
+    ]);
   if (
     provenance.some(
       (p) =>
@@ -75,13 +81,16 @@ export function compareRuns(paths: readonly string[]) {
   const changed = keys.filter(
     (k) => new Set(maps.map((m) => m.get(k))).size > 1,
   );
-  const logs = paths.map((p) =>
-    provenance[0]!.datasets.flatMap((_, i) =>
+  const logs = paths.map((p, run) =>
+    provenance[run]!.datasets.flatMap((_, i) =>
       jsonLines<Record<string, unknown>>(join(p, String(i), "call-log.jsonl")),
     ),
   );
   return {
     source: provenance[0],
+    comparisonScope: officialOnly
+      ? "official dataset at index 0; auxiliary datasets may differ"
+      : "identical complete dataset profiles",
     runs: paths,
     scores,
     pairwiseChanges: {
@@ -154,11 +163,20 @@ function jsonLines<T>(file: string): T[] {
     .map((line) => JSON.parse(line) as T);
 }
 if (import.meta.main) {
-  const [output, ...paths] = process.argv.slice(2);
+  const [output, ...args] = process.argv.slice(2);
+  const paths = args.filter((arg) => arg !== "--official-only");
   if (!output)
     throw new Error("Usage: pa4-compare-runs.ts output.json run1 run2 run3");
-  writeFileSync(output, JSON.stringify(compareRuns(paths), null, 2) + "\n", {
-    flag: "wx",
-    mode: 0o600,
-  });
+  writeFileSync(
+    output,
+    JSON.stringify(
+      compareRuns(paths, args.includes("--official-only")),
+      null,
+      2,
+    ) + "\n",
+    {
+      flag: "wx",
+      mode: 0o600,
+    },
+  );
 }

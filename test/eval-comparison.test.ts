@@ -59,7 +59,6 @@ function fixture(t: TestContext) {
 }
 test("three independent runs report pair changes and exclusive reasoning usage", (t) => {
   const f = fixture(t);
-  f.write("0/predictions.jsonl", f.rows[0]); // replace below with proper complete JSONL
   writeFileSync(
     join(f.paths[2]!, "0", "predictions.jsonl"),
     [...f.rows.slice(0, 1), { ...f.rows[1], verdict: "unsure" }]
@@ -123,4 +122,25 @@ test("the original scorer must report the complete pair population", (t) => {
     missing: 1,
   });
   assert.throws(() => compareRuns(f.paths), /Incomplete/);
+});
+
+test("official-only repeats can reuse the official portion of a complete CI run", (t) => {
+  const f = fixture(t);
+  mkdirSync(join(f.paths[0]!, "1"));
+  writeFileSync(join(f.paths[0]!, "1", "call-log.jsonl"), "");
+  writeFileSync(
+    join(f.paths[0]!, "provenance.json"),
+    JSON.stringify({
+      ...f.provenance,
+      datasets: ["official", "own"],
+      inputDigests: { official: "hash", own: "own-hash" },
+    }),
+  );
+  assert.throws(() => compareRuns(f.paths), /provenance differs/);
+  assert.equal(compareRuns(f.paths, true).distinctChangedPairs, 0);
+  f.write("provenance.json", {
+    ...f.provenance,
+    inputDigests: { official: "changed" },
+  });
+  assert.throws(() => compareRuns(f.paths, true), /provenance differs/);
 });

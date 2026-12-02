@@ -61,6 +61,8 @@ jobs:
           LLM_LAB_BUDGET_USD: "0"
           LLM_PRIMARY: groq
           LLM_MAX_ATTEMPTS: "1"
+          LLM_TIMEOUT_MS: "30000"
+          LLM_MAX_OUTPUT_TOKENS: "2048"
           LLM_LAB_MAX_CALLS: ${{ vars.LLM_LAB_MAX_CALLS }}
           LLM_LAB_MAX_TOKENS: ${{ vars.LLM_LAB_MAX_TOKENS }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}

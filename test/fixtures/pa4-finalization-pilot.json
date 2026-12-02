@@ -1,0 +1,233 @@
+{
+  "baseline": "7f07e6cbdfd2a3488e682aaeb51e68c1f30b1d19",
+  "expectedTotal": 209,
+  "entries": [
+    {
+      "category": "SAN",
+      "file": "test/sandbox/sandbox.contract.test.ts",
+      "expected": 13,
+      "reason": "Complete focused component suite; no duplicated registration"
+    },
+    {
+      "category": "SAN",
+      "file": "test/sandbox/runner.integration.test.ts",
+      "expected": 12,
+      "reason": "Complete focused component suite; no duplicated registration"
+    },
+    {
+      "category": "SAN",
+      "file": "test/sandbox/attestation-boundaries.test.ts",
+      "names": [
+        "runner preserves a pre-existing run-id owner instead of reclaiming it",
+        "runner rejects a non-Linux daemon without inspecting or starting its image",
+        "runner refuses an incompatible judge image protocol before container creation"
+      ],
+      "expected": 3,
+      "reason": "Positive/negative risk coverage; exact assertions retained"
+    },
+    {
+      "category": "HRD",
+      "file": "test/hard-rule-callable-alias.test.ts",
+      "expected": 3,
+      "reason": "Complete focused component suite; no duplicated registration"
+    },
+    {
+      "category": "HRD",
+      "file": "test/hard-rule-macro-alias.test.ts",
+      "expected": 4,
+      "reason": "Complete focused component suite; no duplicated registration"
+    },
+    {
+      "category": "HRD",
+      "file": "test/hard-rules.test.ts",
+      "expected": 17,
+      "reason": "Complete focused component suite; no duplicated registration"
+    },
+    {
+      "category": "HRD",
+      "file": "test/hard-rule-catalog.test.ts",
+      "names": [
+        "hard-rule catalog: escaped quote",
+        "hard-rule catalog: raw custom delimiter",
+        "hard-rule catalog: qualified allocation",
+        "hard-rule catalog: qualified deallocation",
+        "hard-rule catalog: stable algorithm call",
+        "hard-rule catalog: smart owner type",
+        "hard-rule catalog: empty source",
+        "hard-rule catalog: adjacent strings",
+        "hard-rule catalog: wide string",
+        "hard-rule catalog: UTF8 string",
+        "hard-rule catalog: raw delimiter with quote",
+        "hard-rule catalog: string type",
+        "hard-rule catalog: queue type",
+        "hard-rule catalog: map type",
+        "hard-rule catalog: set type",
+        "hard-rule catalog: deque type"
+      ],
+      "expected": 16,
+      "reason": "Positive/negative risk coverage; exact assertions retained"
+    },
+    {
+      "category": "CLI",
+      "file": "test/checker-marking-quota.test.ts",
+      "expected": 9,
+      "reason": "Complete focused component suite; no duplicated registration"
+    },
+    {
+      "category": "CLI",
+      "file": "test/eval-comparison.test.ts",
+      "expected": 8,
+      "reason": "Complete focused component suite; no duplicated registration"
+    },
+    {
+      "category": "CLI",
+      "file": "test/checker-interruption.test.ts",
+      "expected": 1,
+      "reason": "Complete focused component suite; no duplicated registration"
+    },
+    {
+      "category": "CLI",
+      "file": "test/checker-input-boundaries.test.ts",
+      "names": [
+        "CLI rejects an explicitly empty constraint set",
+        "CLI rejects a malformed UTF-8 submission instead of changing its evidence bytes",
+        "CLI rejects a malformed UTF-8 statement before checking",
+        "CLI does not walk a solutions directory redirected outside the selected dataset",
+        "CLI rejects numeric IDs and blank rule text as malformed constraints",
+        "CLI bounds a source file at the sandbox's one MiB ceiling",
+        "CLI accepts relative paths containing spaces",
+        "CLI rejects duplicate and unknown flags with no created output",
+        "CLI rejects a missing output parent and never creates it",
+        "CLI does not depend on labels and ignores files outside the source extension",
+        "CLI writes exact Unicode evidence at the final source line without CRLF delimiters",
+        "CLI atomically replaces a stale predictions file and keeps it when inputs fail",
+        "CLI cleans staged output after rename fails against an existing directory"
+      ],
+      "expected": 13,
+      "reason": "Positive/negative risk coverage; exact assertions retained"
+    },
+    {
+      "category": "GRD",
+      "file": "test/model-guards.test.ts",
+      "expected": 29,
+      "reason": "Complete focused component suite; no duplicated registration"
+    },
+    {
+      "category": "GRD",
+      "file": "test/model-ownership-evidence.test.ts",
+      "names": [
+        "cleanup evidence must show ownership loss rather than owning string",
+        "cleanup evidence must show ownership loss rather than null unique ownership",
+        "cleanup evidence must show ownership loss rather than shared ownership",
+        "cleanup evidence must show ownership loss rather than sized value buffer",
+        "cleanup evidence must show ownership loss rather than initialized string"
+      ],
+      "expected": 5,
+      "reason": "Positive/negative risk coverage; exact assertions retained"
+    },
+    {
+      "category": "AUTH",
+      "file": "test/auth-session.test.ts",
+      "expected": 7,
+      "reason": "Complete focused component suite; no duplicated registration"
+    },
+    {
+      "category": "AUTH",
+      "file": "test/api-authorization-matrix.test.ts",
+      "names": [
+        "API authorization matrix: account inventory",
+        "API authorization matrix: account role update",
+        "API authorization matrix: student role escalation",
+        "API authorization matrix: student member inventory",
+        "API authorization matrix: student enrollment addition",
+        "API authorization matrix: foreign TA enrollment removal",
+        "API authorization matrix: foreign TA private workspace",
+        "API authorization matrix: foreign review queue",
+        "API authorization matrix: student gate summary",
+        "API authorization matrix: student quota state",
+        "API authorization matrix: outsider lab submissions",
+        "API authorization matrix: student Publish",
+        "API authorization matrix: student lab detail"
+      ],
+      "expected": 13,
+      "reason": "Positive/negative risk coverage; exact assertions retained"
+    },
+    {
+      "category": "QUA",
+      "file": "test/durable-quota-boundaries.test.ts",
+      "expected": 10,
+      "reason": "Complete focused component suite; no duplicated registration"
+    },
+    {
+      "category": "QUA",
+      "file": "test/operator-policy.test.ts",
+      "expected": 2,
+      "reason": "Complete focused component suite; no duplicated registration"
+    },
+    {
+      "category": "QUA",
+      "file": "test/queue.persistence.test.ts",
+      "names": [
+        "migration upgrades an existing PA2 file without changing its rows or receipt",
+        "submission admission atomically stores source, lab data, head and durable job",
+        "idempotency survives another connection and conflicts cannot mutate data",
+        "admission failure rolls back receipt, source and counted head",
+        "new admission stops at the deadline but an authorized receipt can replay",
+        "separate connections claim once; expired leases recover with a new fenced attempt",
+        "heartbeats extend a current lease but cannot resurrect an expired lease",
+        "sandbox infrastructure errors retry without fabricating a student verdict"
+      ],
+      "expected": 8,
+      "reason": "Positive/negative risk coverage; exact assertions retained"
+    },
+    {
+      "category": "HUM",
+      "file": "test/human-gate-foundation.test.ts",
+      "expected": 14,
+      "reason": "Complete focused component suite; no duplicated registration"
+    },
+    {
+      "category": "HUM",
+      "file": "test/human-gate-publish-readiness.test.ts",
+      "expected": 3,
+      "reason": "Complete focused component suite; no duplicated registration"
+    },
+    {
+      "category": "HUM",
+      "file": "test/published-results.test.ts",
+      "expected": 4,
+      "reason": "Complete focused component suite; no duplicated registration"
+    },
+    {
+      "category": "UI",
+      "file": "frontend/src/test/session-contract.test.ts",
+      "names": [
+        "cookie GET includes session but never synthesizes a bearer credential",
+        "cookie POST binds the CSRF token to Human Gate finalization",
+        "cookie PATCH protects account mutations with CSRF",
+        "cookie DELETE protects enrollment removal with CSRF",
+        "logout aborts an in-flight cookie request without returning another account data",
+        "anonymous version requests do not send a CSRF token",
+        "UTF-8 source validation measures bytes rather than JS characters",
+        "evidence matching preserves indentation rather than accepting trimmed quotes",
+        "evidence references cannot use zero-based indexes",
+        "CRLF evidence lines map to the original visible line"
+      ],
+      "expected": 10,
+      "reason": "Positive/negative risk coverage; exact assertions retained"
+    },
+    {
+      "category": "E2E",
+      "file": "test/worker.pipeline.test.ts",
+      "names": [
+        "worker checks only AC and persists one complete set without identity in checker input",
+        "worker never calls the checker for a non-AC submission",
+        "sandbox engine errors and thrown failures retry without becoming WA or RE",
+        "checker outage retries the persisted AC checkpoint rather than running C++ again",
+        "an invalid checker protocol becomes unsure with a reason, never a deduction"
+      ],
+      "expected": 5,
+      "reason": "Positive/negative risk coverage; exact assertions retained"
+    }
+  ]
+}

@@ -12,9 +12,15 @@ import { createHash } from "node:crypto";
 import { routeHardRules } from "../src/checker/hard-rules.ts";
 
 const [root, ...arguments_] = process.argv.slice(2);
-const repeat = arguments_.includes("--repeats=3");
-const datasets = arguments_.filter((arg) => arg !== "--repeats=3");
-if (repeat && process.env.PA4_REPEAT_QUOTA_APPROVED !== "true")
+const repeats = arguments_.includes("--repeats=3")
+  ? 3
+  : arguments_.includes("--repeats=2")
+    ? 2
+    : 1;
+const datasets = arguments_.filter(
+  (arg) => !["--repeats=2", "--repeats=3"].includes(arg),
+);
+if (repeats > 1 && process.env.PA4_REPEAT_QUOTA_APPROVED !== "true")
   throw new Error("Approve remaining quota before repeated evaluation");
 
 if (!root || !datasets.length)
@@ -76,7 +82,7 @@ let uncertain = false;
 let solution = "";
 let entries: CallLog[] = [];
 // CI scores four datasets serially. Reserve two minutes for setup and artifacts.
-const deadline = performance.now() + (repeat ? 3 : 1) * 38 * 60_000;
+const deadline = performance.now() + repeats * 38 * 60_000;
 // The router validates RPM and independently enforces the rolling request/token limits.
 const interCallDelay = Math.ceil(60_000 / Number(process.env.GROQ_RPM)) + 100;
 const router = loadModelRouter(process.env, {
@@ -94,7 +100,10 @@ const router = loadModelRouter(process.env, {
 });
 if (process.env.MODEL_OFF !== "0" || !router.ready)
   throw new Error("Missing real model profile");
-const roots = repeat ? [1, 2, 3].map((i) => join(root, "run" + i)) : [root];
+const roots =
+  repeats > 1
+    ? Array.from({ length: repeats }, (_, i) => join(root, "run" + (i + 1)))
+    : [root];
 for (const runRoot of roots) {
   mkdirSync(runRoot, { recursive: true });
   writeFileSync(
