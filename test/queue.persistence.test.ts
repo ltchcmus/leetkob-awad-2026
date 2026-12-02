@@ -98,9 +98,13 @@ test("migration upgrades an existing PA2 file without changing its rows or recei
     INSERT INTO publications VALUES (1, '{"original":true}');`);
   old.close();
   const migrated = new WorkflowRepository(path);
-  assert.equal(
-    migrated.db.prepare("SELECT receipt FROM publications").get()?.receipt,
-    '{"original":true}',
+  assert.deepEqual(
+    {
+      ...migrated.db
+        .prepare("SELECT receipt, writer_contract FROM publications")
+        .get(),
+    },
+    { receipt: '{"original":true}', writer_contract: 0 },
   );
   assert.equal(
     migrated.db.prepare("SELECT score_tenths FROM counted_submissions").get()
@@ -111,7 +115,7 @@ test("migration upgrades an existing PA2 file without changing its rows or recei
   const reopened = new WorkflowRepository(path);
   assert.equal(
     reopened.db.prepare("SELECT COUNT(*) AS n FROM schema_migrations").get()?.n,
-    11,
+    12,
   );
   reopened.close();
   t.after(() => rmSync(directory, { recursive: true, force: true }));

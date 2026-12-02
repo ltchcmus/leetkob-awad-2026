@@ -2357,3 +2357,8 @@ The duplication gate identified repeated catalog table structure. Moved the same
 unchanged inputs/expectations into a JSON fixture; assertions and behavior remain
 unchanged. Four representative catalog cases passed after extraction. This is data
 separation, not removal or weakening of security tests.
+
+## 2 December 2026 — Publication safety on rollback
+
+- Changed: a synthetic rollback rehearsal confirmed that the PA3 server could write a publication against a PA4 database without the frozen review sample. Migration 012 now requires the current writer on new receipts. Current API authorization and review readiness still run inside the publication transaction.
+- Rejected: rolling back only the binary across the PA4 schema boundary. The restore rehearsal preserved the prior receipt, marks, audit event and queued job. The runbooks now pair a rollback with the pre-cutover snapshot and post-cutover reconciliation.

@@ -133,22 +133,35 @@ Validate with `caddy validate` using the approved domain in the environment
 before reloading Caddy on the host.
 
 Rollback stops both services and restores the previous release symlink and
-judge reference. Confirm schema compatibility before restarting old code.
+judge reference. Treat a rollback from PA4 to PA3 as a database restore as
+well. The PA3 binary can open the migrated file, but PA4 requires a publication
+writer version that PA3 cannot provide. Test the previous release against the
+pre-cutover backup before restarting either service.
+
+Keep the migrated database and any matching WAL and shared-memory files
+together in a separate recovery location while both services are stopped.
+Validate the pre-cutover SQLite backup with `PRAGMA integrity_check` and
+`PRAGMA foreign_key_check`. Restore it to a fresh database file with the service's
+database ownership and permissions, then verify that no sidecars from the
+migrated database remain at the restored path. Reconcile submissions and
+reviews written after the snapshot from the retained copy before reopening
+intake.
+
 Once the previous environment and service units have been restored and
-`PREVIOUS_RELEASE` is verified:
+`PREVIOUS_RELEASE` and database are verified:
 
 ```sh
 sudo ln -s "$PREVIOUS_RELEASE" /opt/leetkob/current.next
 sudo mv -Tf /opt/leetkob/current.next /opt/leetkob/current
 sudo systemctl daemon-reload
-sudo systemctl start leetkob-api.service leetkob-worker.service
+sudo systemctl start leetkob-api.service
+# Verify the release and an existing receipt before restarting queued work.
+sudo systemctl start leetkob-worker.service
 ```
 
-When an incompatible migration requires restoring SQLite, retain the failed
-database and latest backup, review accepted submissions since cutover, and
-restore with an operator-approved recovery plan. A restore must account for
-submissions written after the snapshot. Check integrity, file ownership,
-service state and queue recovery before resuming intake.
+Verify both service states and one recovered queued job before resuming
+intake. Keep the tested backup and retained database until the reconciliation
+is complete.
 
 ## Host probe and sizing acceptance
 

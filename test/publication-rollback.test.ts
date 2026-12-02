@@ -8,7 +8,6 @@ import { people, workflowFixture } from "./helpers/workflow.ts";
 test("SQLite rejects the PA3 publication statement on the upgraded database", (t) => {
   const { path, labId, now, repo } = workflowFixture(t);
   const priorReleaseConnection = new DatabaseSync(path);
-  t.after(() => priorReleaseConnection.close());
   const receipt = JSON.stringify({
     labId,
     status: "published",
@@ -17,13 +16,17 @@ test("SQLite rejects the PA3 publication statement on the upgraded database", (t
     submissionCount: 0,
   });
 
-  assert.throws(
-    () =>
-      priorReleaseConnection
-        .prepare("INSERT INTO publications (lab_id, receipt) VALUES (?, ?)")
-        .run(labId, receipt),
-    /unsupported publication writer/,
-  );
+  try {
+    assert.throws(
+      () =>
+        priorReleaseConnection
+          .prepare("INSERT INTO publications (lab_id, receipt) VALUES (?, ?)")
+          .run(labId, receipt),
+      /unsupported publication writer/,
+    );
+  } finally {
+    priorReleaseConnection.close();
+  }
   assert.equal(
     repo.db.prepare("SELECT 1 FROM publications WHERE lab_id=?").get(labId),
     undefined,

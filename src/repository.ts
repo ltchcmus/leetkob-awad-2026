@@ -176,7 +176,9 @@ export class PublicationRepository {
       };
       const text = JSON.stringify(receipt);
       this.db
-        .prepare("INSERT INTO publications (lab_id, receipt) VALUES (?, ?)")
+        .prepare(
+          "INSERT INTO publications (lab_id, receipt, writer_contract) VALUES (?, ?, 1)",
+        )
         .run(labId, text);
       this.db
         .prepare(
