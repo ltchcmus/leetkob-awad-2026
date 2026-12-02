@@ -46,6 +46,14 @@ const inventory = files("test")
       true,
     );
     const constants = new Map<string, ts.Expression>();
+    const externalCaseCount =
+      file.replaceAll("\\", "/") === "test/hard-rule-catalog.test.ts"
+        ? (
+            JSON.parse(
+              readFileSync("test/fixtures/hard-rule-catalog.json", "utf8"),
+            ) as unknown[]
+          ).length
+        : undefined;
     for (const statement of source.statements)
       if (ts.isVariableStatement(statement))
         for (const d of statement.declarationList.declarations)
@@ -64,6 +72,8 @@ const inventory = files("test")
         return arrayLength(expression.elements, seen);
       }
       if (ts.isIdentifier(expression) && !seen.has(expression.text)) {
+        if (expression.text === "cases" && externalCaseCount !== undefined)
+          return externalCaseCount;
         const value = constants.get(expression.text);
         if (value) return length(value, new Set([...seen, expression.text]));
       }

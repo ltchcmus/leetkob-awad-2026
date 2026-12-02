@@ -2352,3 +2352,8 @@ artifact destinations and split inventory counting. Ownership subset 5/5 and int
 1/1 passed again. No guard, timeout, model profile or assertion was relaxed.
 Hosted 491f95c executed backend 573/573 and frontend 40/40 successfully; final successor
 must retain its own hosted results. These totals are executions, not distinct coverage.
+
+The duplication gate identified repeated catalog table structure. Moved the same 90
+unchanged inputs/expectations into a JSON fixture; assertions and behavior remain
+unchanged. Four representative catalog cases passed after extraction. This is data
+separation, not removal or weakening of security tests.
