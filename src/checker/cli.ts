@@ -5,6 +5,7 @@ import {
   realpathSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import {
@@ -49,14 +50,14 @@ function parseOptions(arguments_: string[]): CliOptions {
     const flag = arguments_[index];
     const value = arguments_[index + 1];
     if (value === undefined) {
-      throw new Error(`Missing value for ${flag ?? "argument"}`);
+      throw new Error("Missing argument value");
     }
     if (flag === "--data") {
       data = value;
     } else if (flag === "--predictions") {
       predictions = value;
     } else {
-      throw new Error(`Unknown argument: ${flag}`);
+      throw new Error("Unknown argument. Use --data and --predictions");
     }
   }
   if (data === undefined || predictions === undefined) {
@@ -65,19 +66,45 @@ function parseOptions(arguments_: string[]): CliOptions {
   return { data, predictions };
 }
 
-function readConstraints(path: string, official: boolean): CheckerConstraint[] {
+function inDataset(root: string, file: string): string {
+  const resolved = realpathSync(file);
+  if (!isInside(root, resolved))
+    throw new Error("Input resolves outside the selected dataset");
+  return resolved;
+}
+
+function readText(root: string, file: string): string {
+  const path = inDataset(root, file);
+  const stat = statSync(path);
+  if (!stat.isFile() || stat.size > 1024 * 1024)
+    throw new Error("Dataset inputs must be regular files at most one MiB");
+  try {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+      readFileSync(path),
+    );
+  } catch (cause) {
+    throw new Error("Dataset input could not be read as UTF-8", { cause });
+  }
+}
+
+function readConstraints(
+  root: string,
+  path: string,
+  official: boolean,
+): CheckerConstraint[] {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(readFileSync(path, "utf8")) as unknown;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "unknown error";
+    parsed = JSON.parse(readText(root, path)) as unknown;
+  } catch (cause) {
     throw new Error(
-      `Cannot read valid JSON constraints at ${path}: ${message}`,
-      { cause: error },
+      "Cannot read valid JSON constraints from constraints.json",
+      {
+        cause,
+      },
     );
   }
-  if (!Array.isArray(parsed)) {
-    throw new Error("PROPOSED constraints.json schema must be an array");
+  if (!Array.isArray(parsed) || parsed.length === 0) {
+    throw new Error("constraints.json must contain a nonempty array");
   }
   const ids = new Set<string>();
   return parsed.map((item, index) => {
@@ -85,7 +112,9 @@ function readConstraints(path: string, official: boolean): CheckerConstraint[] {
       item === null ||
       typeof item !== "object" ||
       typeof item.id !== "string" ||
-      typeof item.text !== "string"
+      !item.id.trim() ||
+      typeof item.text !== "string" ||
+      !item.text.trim()
     ) {
       throw new Error(`Invalid proposed constraint at index ${index}`);
     }
@@ -104,7 +133,7 @@ function readConstraints(path: string, official: boolean): CheckerConstraint[] {
       throw new Error(`Invalid deduction at index ${index}`);
     }
     if (ids.has(item.id)) {
-      throw new Error(`Duplicate constraint id: ${item.id}`);
+      throw new Error(`Duplicate constraint id at index ${index}`);
     }
     ids.add(item.id);
     return {
@@ -137,41 +166,41 @@ function solutionId(solutionsDirectory: string, file: string): string {
 type DatasetInput = CheckerInput & { labId: string };
 
 function readProblem(
+  root: string,
   problemDirectory: string,
   solutionsDirectory: string,
   labId: string,
   official: boolean,
 ): DatasetInput[] {
-  const statement = readFileSync(
-    join(problemDirectory, "statement.md"),
-    "utf8",
-  );
+  const statement = readText(root, join(problemDirectory, "statement.md"));
   const constraints = readConstraints(
+    root,
     join(problemDirectory, "constraints.json"),
     official,
   );
-  return cppFiles(solutionsDirectory).map((file) => ({
+  const sourceRoot = inDataset(root, solutionsDirectory);
+  return cppFiles(sourceRoot).map((file) => ({
     labId,
-    solution:
-      (official ? labId + "/" : "") + solutionId(solutionsDirectory, file),
+    solution: (official ? labId + "/" : "") + solutionId(sourceRoot, file),
     statement,
-    source: readFileSync(file, "utf8"),
+    source: readText(root, file),
     constraints,
   }));
 }
 
 export function readDataset(directory: string): DatasetInput[] {
-  const problems = join(directory, "problems");
-  const solutions = join(directory, "solutions");
+  const root = realpathSync(directory);
+  const problems = join(root, "problems");
+  const solutions = join(root, "solutions");
   const inputs = existsSync(problems)
-    ? readdirSync(problems, { withFileTypes: true })
+    ? readdirSync(inDataset(root, problems), { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name)
         .sort()
         .flatMap((id) =>
-          readProblem(join(problems, id), join(solutions, id), id, true),
+          readProblem(root, join(problems, id), join(solutions, id), id, true),
         )
-    : readProblem(directory, solutions, "dataset", false);
+    : readProblem(root, root, solutions, "dataset", false);
   if (!inputs.length) throw new Error("Dataset has no C++ solutions");
   const solutionIds = new Set<string>();
   for (const input of inputs) {

@@ -155,6 +155,6 @@ test("G5 proposed CLI: duplicate proposed constraint ids are rejected", async (t
   );
   const result = await runCli(root, predictions);
   assert.equal(result.code, 2);
-  assert.match(result.stderr, /Duplicate constraint id: C1/);
+  assert.match(result.stderr, /Duplicate constraint id at index 1/);
   assert.throws(() => readFileSync(predictions, "utf8"));
 });

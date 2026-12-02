@@ -1820,3 +1820,44 @@ caught at line 13 by the original evaluator.
 - Rejected: replaying a request already dispatched, raising provider caps, or using a real key for regression tests. The local tests use a simulated clock and no network.
 
 - Changed: quota windows and retry cooldowns now use elapsed monotonic time. In a Docker HTTPS rehearsal, the wall clock drifted during the first minute wait. The new fake-clock cases exercise forward and backward wall-clock changes while preserving the minute cap. Audit timestamps and durable ledger timestamps remain wall-clock values.
+## 2 December 2026 — Defensive admission verification
+
+Thịnh used Codex to expand CLI and sandbox coverage with disposable fixtures and
+synthetic transport. The new CLI tests found six failing cases before the fix:
+empty rules, bad UTF-8 in two input roles, a redirected solution directory,
+blank constraint fields, and an oversized source. Input reading now checks
+canonical containment, regular files, UTF-8 and size. Both published and
+single-problem layouts are retained.
+
+The sandbox admission tests exposed acceptance of a blank submission identifier
+and acceptance by coercion of array-valued image digests and run IDs. The
+validator now rejects those shapes. Fake engine attestation exercises incorrect
+network, user, privilege, resource, mount and environment settings before
+execution and verifies cleanup without launching student code.
+
+The offline CLI provider suite covers failed transport, schema, original
+evidence, logs, privacy and provider quotas using a subprocess fake. Provider
+credentials or requests from the environment are excluded from this test
+profile. These are unit and contract checks. Real Docker acceptance and live
+model scoring are recorded separately.
+
+## PA4 validation diagnostics and offline coverage
+
+- Changed: CLI input errors now identify the invalid argument or constraint row without printing untrusted values. Three focused tests failed before the fix and passed after it. Added independent CLI checks for missing options and inputs, non-array constraints, deduction bounds, output preservation and evidence at the first line.
+- Rejected: echoing parser errors or malformed IDs to stderr. Those values can contain private data, and the input category or row index is enough to locate the mistake.
+
+## PA4 build and test dependency audit
+
+- Changed: updated the locked ESLint dependencies cross-spawn and minimatch and moved the frontend test runner to Vitest 4.1.12. Fresh npm audits returned zero findings for both workspaces. The project runtime is Node 24.11.0. It passed the frontend typecheck, lint, formatting, 22 tests and production build.
+- Rejected: removing browser storage assertions to accommodate a different Node version. The assertions pass with jsdom on the pinned runtime.
+
+## PA4 network-restricted marking image
+
+- Changed: the checker image enables Node's proxy environment support. A local fake CONNECT proxy inside a network-disabled container saw no requests under the old startup configuration. With proxy handling enabled, it saw only api.groq.com:443 and the checker returned a complete unsure prediction when the fake proxy refused the tunnel.
+- Rejected: turning off TLS verification or treating a local proxy check as a held-out score. Real marking still needs the approved provider profile and a timed run through the actual marking network.
+
+## PA4 checker coverage and process recovery verification
+
+- Changed: expanded the offline checker suite to 100 cases across the three CLI files. New cases cover malformed provider envelopes, missing credentials and unsafe profile settings, evidence across multiple source lines, private data, larger complete output, safe paths and the original scorer on independently generated input.
+- Changed: gave healthy test worker subprocesses a realistic lease while retaining the short lease on the killed process. The all-suite run had once observed two attempts and no persisted verdict set under a 500 ms recovery lease. Three fresh focused runs passed afterwards. Production lease settings and the persistence assertions are unchanged.
+- Rejected: raising live provider limits or reusing stored predictions to make verification pass.
