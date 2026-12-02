@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, describeError, isAbort } from '../api/client';
+import type { ClassSummary } from '../api/types';
 import { SafeMarkdown } from '../lib/markdown';
 import { loadSortMergeTemplate } from '../lib/fixtures';
 import {
@@ -52,7 +53,23 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
   const [showErrors, setShowErrors] = useState(false);
   const [openTest, setOpenTest] = useState<string | null>(null);
   const [loadingTemplate, setLoadingTemplate] = useState(false);
+  const [classes, setClasses] = useState<ClassSummary[]>([]);
   const inFlight = useRef(false);
+
+  useEffect(() => {
+    let alive = true;
+    void client
+      .getClasses()
+      .then((response) => {
+        if (alive) setClasses(response.data.items);
+      })
+      .catch((nextError: unknown) => {
+        if (alive && !isAbort(nextError)) setError(nextError);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [client]);
 
   const validation = useMemo(() => validateLabDraft(draft), [draft]);
   const serverErrors = useMemo(() => {
@@ -213,18 +230,23 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
               <h2 id="sec-info">1 · Thông tin bài tập</h2>
             </div>
             <label className="field">
-              <span className="label">Class ID</span>
-              <input
-                type="text"
-                inputMode="numeric"
+              <span className="label">Lớp được phân công</span>
+              <select
                 value={draft.classId}
                 className={errFor('/classId').length ? 'invalid' : ''}
                 onChange={(e) => update((d) => ({ ...d, classId: e.target.value }))}
                 aria-describedby="classid-help"
-              />
+              >
+                <option value="">Chọn lớp…</option>
+                {classes.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} (#{item.id})
+                  </option>
+                ))}
+              </select>
               <FieldError messages={errFor('/classId')} />
               <span id="classid-help" className="hint">
-                Lớp bạn được phân công (server kiểm tra). Mẫu public dùng lớp 1.
+                Chỉ các lớp server trả về cho TA này mới xuất hiện. Server vẫn kiểm tra khi tạo.
               </span>
             </label>
             <label className="field">

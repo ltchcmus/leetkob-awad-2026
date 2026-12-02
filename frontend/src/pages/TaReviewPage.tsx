@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, isAbort } from '../api/client';
-import type { EvidenceLine, ReviewItem } from '../api/types';
+import type { EvidenceLine, ReviewItem, SubmissionListItem } from '../api/types';
 import { CodeView, EvidenceList } from '../components/CodeView';
 import {
   Badge,
@@ -41,6 +41,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
   const [polling, setPolling] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<unknown>(null);
+  const [submissions, setSubmissions] = useState<SubmissionListItem[]>([]);
   const savingRef = useRef(false);
 
   const labId = ta.activeLabId;
@@ -69,6 +70,22 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
       void fetcher.refresh(labId);
     }
   }, [labId, ta.reviews, fetcher]);
+
+  useEffect(() => {
+    if (labId === null) return;
+    let active = true;
+    void client
+      .getSubmissions(labId)
+      .then(({ data }) => {
+        if (active) setSubmissions(data.items);
+      })
+      .catch((error: unknown) => {
+        if (active && !isAbort(error)) setLabError(error);
+      });
+    return () => {
+      active = false;
+    };
+  }, [client, labId]);
 
   // Bounded polling: one outstanding request, 4s apart, max 2 minutes, abortable.
   const refreshRef = useRef(fetcher.refresh);
@@ -305,6 +322,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
       ) : (
         <>
           <div className="metrics top-gap" aria-label="Tổng hợp từ các review item vừa tải">
+            <Metric label="Bài nộp hiện tại" value={submissions.length} />
             <Metric label="Review items hiện tại" value={counts.total} />
             <Metric label="Chờ quyết định" value={counts.pending} />
             <Metric label="TA: pass" value={counts.decidedPass} />

@@ -10,6 +10,7 @@ import { createApp } from "../src/app.ts";
 import type { AppOptions } from "../src/app.ts";
 import { PublicationRepository } from "../src/repository.ts";
 import type { Principal } from "../src/repository.ts";
+import { WorkflowRepository } from "../src/db/workflow-repository.ts";
 
 const now = "2026-11-05T08:00:00.000Z";
 const identities: Record<string, Principal> = {
@@ -17,19 +18,122 @@ const identities: Record<string, Principal> = {
   colleague: { id: "ta-colleague", role: "ta" },
   foreign: { id: "ta-foreign", role: "ta" },
   student: { id: "student-1", role: "student" },
+  student2: { id: "student-2", role: "student" },
   admin: { id: "admin-1", role: "admin" },
 };
+
+function prepareHumanGatePublication(
+  repository: WorkflowRepository,
+  labId: number,
+) {
+  const submittedAt = Date.parse(now) - 1;
+  const source = "int main() {}\n";
+  repository.submit(
+    identities.student!,
+    labId,
+    { source, idempotencyKey: "accepted" },
+    submittedAt,
+  );
+  const acceptedClaim = repository.claimJob("worker", {
+    now: submittedAt,
+    leaseMs: 1_000,
+  });
+  assert.ok(acceptedClaim);
+  repository.recordJudgeResult(
+    acceptedClaim,
+    { judgeStatus: "AC", tests: ["AC"] },
+    submittedAt,
+  );
+  assert.equal(
+    repository.completeChecking(
+      acceptedClaim,
+      [
+        {
+          constraintId: "C1",
+          verdict: "pass",
+          source: "hard-rule",
+          evidence: [],
+        },
+        { constraintId: "C2", verdict: "pass", source: "model", evidence: [] },
+      ],
+      submittedAt,
+    ),
+    true,
+  );
+  const rejected = repository.submit(
+    identities.student2!,
+    labId,
+    { source, idempotencyKey: "rejected" },
+    submittedAt,
+  );
+  const rejectedClaim = repository.claimJob("worker", {
+    now: submittedAt,
+    leaseMs: 1_000,
+  });
+  assert.ok(rejectedClaim);
+  assert.equal(rejectedClaim.submissionId, rejected.submissionId);
+  repository.recordJudgeResult(
+    rejectedClaim,
+    { judgeStatus: "WA", tests: ["WA"] },
+    submittedAt,
+  );
+  const sample = repository.finalizeHumanGateSample(labId, Date.parse(now), {
+    seed: Buffer.alloc(32, 1),
+  });
+  assert.equal(sample.requiredSampleCount, 1);
+  for (const item of repository.getReviewQueue(identities.own!, labId).items)
+    repository.reviewConstraint(
+      identities.own!,
+      item.reviewId,
+      {
+        decision: "pass",
+        evidence: [],
+        reason: "Verified.",
+        expectedVersion: 0,
+      },
+      Date.parse(now),
+    );
+}
 
 async function fixture(t: TestContext, override: Partial<AppOptions> = {}) {
   const directory = mkdtempSync(join(tmpdir(), "leetkob-contract-"));
   const path = join(directory, "app.db");
-  const repository = new PublicationRepository(path);
-  repository.db.exec(`
-    INSERT INTO labs VALUES (1, 10, '${now}'), (2, 20, '${now}');
-    INSERT INTO ta_classes VALUES ('ta-own', 10), ('ta-colleague', 10), ('ta-foreign', 20);
-    INSERT INTO counted_submissions VALUES (11, 1, 'student-1', 'AC', 70), (12, 1, 'student-2', 'WA', 0);
-    INSERT INTO review_items VALUES (11, 'C1', 'violation'), (11, 'C2', 'pass');
-  `);
+  const repository = new WorkflowRepository(path);
+  for (const principal of Object.values(identities))
+    repository.provisionUser(principal);
+  const ownClass = repository.createClass(identities.admin!, "Owned class");
+  const foreignClass = repository.createClass(
+    identities.admin!,
+    "Foreign class",
+  );
+  repository.assignTa(identities.admin!, ownClass, identities.own!.id);
+  repository.assignTa(identities.admin!, ownClass, identities.colleague!.id);
+  repository.assignTa(identities.admin!, foreignClass, identities.foreign!.id);
+  repository.enrollStudent(identities.own!, ownClass, identities.student!.id);
+  repository.enrollStudent(identities.own!, ownClass, identities.student2!.id);
+  const lab = {
+    classId: ownClass,
+    statement: "Return normally.",
+    deadline: now,
+    tests: [{ input: "", expectedOutput: "" }],
+    constraints: [
+      { id: "C1", text: "No goto.", deductionTenths: 30 },
+      { id: "C2", text: "Return normally.", deductionTenths: 20 },
+    ],
+  };
+  assert.equal(repository.createLab(identities.own!, lab), 1);
+  assert.equal(
+    repository.createLab(identities.foreign!, {
+      ...lab,
+      classId: foreignClass,
+      constraints: [{ id: "C1", text: "Return normally.", deductionTenths: 0 }],
+    }),
+    2,
+  );
+  prepareHumanGatePublication(repository, 1);
+  repository.finalizeHumanGateSample(2, Date.parse(now), {
+    seed: Buffer.alloc(32, 2),
+  });
   const server = createApp({
     repository,
     authenticate: (request) => {
@@ -164,6 +268,21 @@ function noPublication(repository: PublicationRepository) {
   }
 }
 
+function frozenSample(repository: PublicationRepository) {
+  return JSON.stringify({
+    metadata: repository.db
+      .prepare(
+        "SELECT sample_id, eligible_pass_count, required_sample_count, verdict_set_fingerprint FROM human_gate_labs WHERE lab_id = 1",
+      )
+      .get(),
+    members: repository.db
+      .prepare(
+        "SELECT submission_id, constraint_id FROM human_gate_samples WHERE lab_id = 1 ORDER BY submission_id, constraint_id",
+      )
+      .all(),
+  });
+}
+
 test("§§3-4: publish snapshots prepared marks and records exactly one auditable receipt", async (t) => {
   const { repository, request } = await fixture(t);
   const response = await request();
@@ -187,8 +306,8 @@ test("§§3-4: publish snapshots prepared marks and records exactly one auditabl
   assert.deepEqual(
     marks.map((row) => ({ ...row })),
     [
-      { submission_id: 11, score_tenths: 70 },
-      { submission_id: 12, score_tenths: 0 },
+      { submission_id: 1, score_tenths: 100 },
+      { submission_id: 2, score_tenths: 0 },
     ],
   );
   assert.deepEqual(
@@ -220,10 +339,10 @@ test("§4: repeated POST is 200 and byte-identical, including another assigned T
   assert.equal(
     repository.db
       .prepare(
-        "SELECT score_tenths FROM published_marks WHERE submission_id = 11",
+        "SELECT score_tenths FROM published_marks WHERE submission_id = 1",
       )
       .get()?.score_tenths,
-    70,
+    100,
   );
 });
 
@@ -453,7 +572,9 @@ test("§4: queued/running judges block before review check; failed attempts can 
   repository.db.exec("UPDATE review_items SET decision = NULL");
   for (const state of ["queued", "running"]) {
     repository.db
-      .prepare("UPDATE counted_submissions SET judge_status = ? WHERE id = 11")
+      .prepare(
+        "UPDATE counted_submissions SET judge_status = ? WHERE lab_id = 1 AND judge_status = 'AC'",
+      )
       .run(state);
     await problem(await request(), 409, "judging-pending", "Judging pending");
     noPublication(repository);
@@ -467,12 +588,12 @@ test("§4: queued/running judges block before review check; failed attempts can 
 test("§4: every undecided required review blocks; deciding it allows publication", async (t) => {
   const { request, repository } = await fixture(t);
   repository.db.exec(
-    "UPDATE review_items SET decision = NULL WHERE constraint_id = 'C2'",
+    "UPDATE reviews SET decision = NULL WHERE id IN (SELECT review_id FROM review_obligations WHERE state = 'active')",
   );
   await problem(await request(), 409, "reviews-pending", "Reviews pending");
   noPublication(repository);
   repository.db.exec(
-    "UPDATE review_items SET decision = 'pass' WHERE constraint_id = 'C2'",
+    "UPDATE reviews SET decision = 'pass' WHERE id IN (SELECT review_id FROM review_obligations WHERE state = 'active')",
   );
   assert.equal((await request()).status, 200);
 });
@@ -588,6 +709,7 @@ test("§§2,4: exclusive lock during access check is safe 503 with no partial wr
 
 test("§§2,4: audit failure rolls back receipt and marks; retry succeeds with no partial state", async (t) => {
   const { request, repository } = await fixture(t);
+  const sample = frozenSample(repository);
   repository.db.exec(
     "CREATE TRIGGER fail_audit BEFORE INSERT ON publication_audit BEGIN SELECT RAISE(ABORT, 'secret-fixture /private.db SQL failure'); END",
   );
@@ -599,8 +721,36 @@ test("§§2,4: audit failure rolls back receipt and marks; retry succeeds with n
   );
   assert.equal(body.detail, "The request could not be completed.");
   noPublication(repository);
+  assert.equal(frozenSample(repository), sample);
   repository.db.exec("DROP TRIGGER fail_audit");
   assert.equal((await request()).status, 200);
+  assert.equal(frozenSample(repository), sample);
+});
+
+test("§4: frozen Human Gate publication rolls back a marks write failure before audit and retries once", async (t) => {
+  const { request, repository } = await fixture(t);
+  const sample = frozenSample(repository);
+  repository.db.exec(
+    "CREATE TRIGGER fail_marks BEFORE INSERT ON published_marks BEGIN SELECT RAISE(ABORT, 'marks unavailable'); END",
+  );
+  await problem(await request(), 500, "internal", "Internal error");
+  noPublication(repository);
+  assert.equal(frozenSample(repository), sample);
+  repository.db.exec("DROP TRIGGER fail_marks");
+  const first = await request();
+  assert.equal(first.status, 200);
+  const receipt = await first.text();
+  const replay = await request();
+  assert.equal(replay.status, 200);
+  assert.equal(replay.headers.get("idempotent-replayed"), "true");
+  assert.equal(await replay.text(), receipt);
+  assert.equal(frozenSample(repository), sample);
+  assert.equal(
+    repository.db
+      .prepare("SELECT COUNT(*) AS count FROM publication_audit")
+      .get()?.count,
+    1,
+  );
 });
 
 test("§2: unexpected identity adapter exception is a generic 500 without its secret", async (t) => {

@@ -70,4 +70,33 @@ describe('connect screen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ngắt kết nối' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Ngắt kết nối' })).toBeNull());
   });
+
+  it('submits only student registration fields and reports a disabled registration response', async () => {
+    const fetchFn = vi.fn(
+      async () => new Response(JSON.stringify({ status: 403 }), { status: 403 }),
+    );
+    vi.stubGlobal('fetch', fetchFn);
+    render(<App />);
+    fireEvent.click(screen.getByLabelText('Dùng bearer console legacy'));
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng ký Student' }));
+    fireEvent.change(screen.getByLabelText('Tên đăng nhập'), { target: { value: 'student-new' } });
+    fireEvent.change(screen.getByLabelText('Tên hiển thị'), { target: { value: 'Student New' } });
+    fireEvent.change(screen.getByLabelText('Mật khẩu'), { target: { value: 'A'.repeat(12) } });
+    fireEvent.change(screen.getByLabelText('Xác nhận mật khẩu'), {
+      target: { value: 'A'.repeat(12) },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng ký Student' }));
+    await screen.findByText(/Đăng ký bị từ chối/);
+    expect(fetchFn).toHaveBeenCalledWith(
+      '/v1/auth/register',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          username: 'student-new',
+          password: 'A'.repeat(12),
+          displayName: 'Student New',
+        }),
+      }),
+    );
+  });
 });

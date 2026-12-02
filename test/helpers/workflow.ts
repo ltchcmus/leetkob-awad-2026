@@ -15,6 +15,7 @@ export const people = {
   foreign: { id: "foreign-fixture", role: "ta" },
   student: { id: "student-fixture", role: "student" },
   other: { id: "other-fixture", role: "student" },
+  outsider: { id: "outsider-fixture", role: "student" },
 } satisfies Record<string, Principal>;
 
 export function workflowFixture(t: TestContext) {
@@ -28,6 +29,7 @@ export function workflowFixture(t: TestContext) {
   repo.assignTa(people.admin, otherClass, people.foreign.id);
   repo.enrollStudent(people.ta, classId, people.student.id);
   repo.enrollStudent(people.ta, classId, people.other.id);
+  repo.enrollStudent(people.foreign, otherClass, people.outsider.id);
   const now = Date.now();
   const labId = repo.createLab(people.ta, {
     classId,

@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { createApp } from "./app.ts";
-import { demoAuthenticator } from "./auth.ts";
+import { demoAuthenticator, PersistentAuthenticator } from "./auth.ts";
 import { WorkflowRepository } from "./db/workflow-repository.ts";
 import { isAbsolute } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -30,7 +30,14 @@ if (!Number.isInteger(port) || port < 1 || port > 65535)
   throw new Error("PORT must be 1 through 65535.");
 mkdirSync(dirname(databasePath), { recursive: true });
 const repository = new WorkflowRepository(databasePath);
-const server = createApp({ repository, authenticate });
+const server = createApp({
+  repository,
+  authenticate,
+  sessionAuthenticator: new PersistentAuthenticator(repository.db, {
+    registrationEnabled: process.env.STUDENT_REGISTRATION_ENABLED === "true",
+    secureCookies: process.env.NODE_ENV === "production",
+  }),
+});
 server.listen(port, host, () => {
   console.info(
     `LeeTKOB demo listening on ${host}:${port}; model spending disabled.`,

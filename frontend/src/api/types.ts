@@ -9,6 +9,58 @@ export interface LabSummary {
   statement: string;
 }
 
+export interface ClassSummary {
+  id: number;
+  name: string;
+}
+
+export interface AccountSummary {
+  id: string;
+  username: string;
+  displayName: string;
+  role: 'admin' | 'ta' | 'student';
+  disabled: boolean;
+  demo: boolean;
+}
+
+export interface ClassMember {
+  id: string;
+  username: string;
+  displayName: string;
+  role: 'ta' | 'student';
+}
+
+export interface ListedLab {
+  labId: number;
+  classId: number;
+  deadline: string;
+  statement: string;
+  published: boolean;
+}
+
+export interface WorkspaceLab extends ListedLab {
+  cpuMs: number;
+  wallMs: number;
+  memoryMb: number;
+  constraints: ConstraintInput[];
+}
+
+export interface HumanGateSummary {
+  state: string;
+  frozen: boolean;
+  originalVerdictCount: number;
+  passCount: number;
+  violationCount: number;
+  unsureCount: number;
+  sampledPassCount: number;
+  nonSampledPassCount: number;
+  requiredReviewCount: number;
+  completedReviewCount: number;
+  pendingReviewCount: number;
+  publicationReady: boolean;
+  blockingReasons: string[];
+}
+
 export interface TestCase {
   input: string;
   expectedOutput: string;
@@ -44,6 +96,23 @@ export interface StudentStatus {
   judgeVerdict: Verdict | null;
   testVerdicts: Verdict[];
   createdAt: string;
+}
+
+export interface SubmissionListItem {
+  submissionId: string;
+  studentId: string;
+  status: JobStatus;
+  judgeVerdict: Verdict | null;
+  createdAt: string;
+}
+
+export interface PublishedResult {
+  labId: number;
+  submissionId: string;
+  judgeVerdict: Verdict;
+  markTenths: number;
+  deductions: { constraintId: string; deductionTenths: number }[];
+  publishedAt: string;
 }
 
 export interface EvidenceLine {
