@@ -9,6 +9,42 @@ export interface LabSummary {
   statement: string;
 }
 
+export interface ClassSummary {
+  id: number;
+  name: string;
+}
+
+export interface ListedLab {
+  labId: number;
+  classId: number;
+  deadline: string;
+  statement: string;
+  published: boolean;
+}
+
+export interface WorkspaceLab extends ListedLab {
+  cpuMs: number;
+  wallMs: number;
+  memoryMb: number;
+  constraints: ConstraintInput[];
+}
+
+export interface HumanGateSummary {
+  state: string;
+  frozen: boolean;
+  originalVerdictCount: number;
+  passCount: number;
+  violationCount: number;
+  unsureCount: number;
+  sampledPassCount: number;
+  nonSampledPassCount: number;
+  requiredReviewCount: number;
+  completedReviewCount: number;
+  pendingReviewCount: number;
+  publicationReady: boolean;
+  blockingReasons: string[];
+}
+
 export interface TestCase {
   input: string;
   expectedOutput: string;

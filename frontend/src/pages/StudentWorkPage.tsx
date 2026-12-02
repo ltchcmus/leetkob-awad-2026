@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, isAbort } from '../api/client';
+import type { ListedLab } from '../api/types';
 import { CodeEditor } from '../components/CodeEditor';
 import { SubmissionStatusPanel } from '../components/SubmissionStatus';
 import { Banner, CopyButton, ErrorBanner, FieldError, PageHeader, Spinner } from '../components/ui';
-import { loadPublicStatement, PUBLIC_SAMPLES } from '../lib/fixtures';
+import { PUBLIC_SAMPLES } from '../lib/fixtures';
 import { byteLength, formatBytes, formatLocal, tenthsToPoints } from '../lib/format';
 import { SafeMarkdown } from '../lib/markdown';
 import { LIMITS, newIdempotencyKey, parsePositiveInt, validateSource } from '../lib/validation';
@@ -21,6 +22,8 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
   const [fileMsg, setFileMsg] = useState<string | null>(null);
   const [sample, setSample] = useState('');
   const [loadingStatement, setLoadingStatement] = useState(false);
+  const [labs, setLabs] = useState<ListedLab[]>([]);
+  const [loadingLabs, setLoadingLabs] = useState(true);
   const keyRef = useRef<{ key: string; labId: number; source: string } | null>(null);
   const inFlight = useRef(false);
   const [retryNote, setRetryNote] = useState(false);
@@ -34,6 +37,22 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
 
   const setSource = (text: string, origin: string, dirty: boolean) =>
     setStudent((p) => ({ ...p, source: text, sourceOrigin: origin, sourceDirty: dirty }));
+
+  const loadLabs = useCallback(async () => {
+    setLoadingLabs(true);
+    try {
+      const response = await client.getLabs();
+      setLabs(response.data.items);
+    } catch (nextError) {
+      if (!isAbort(nextError)) setError(nextError);
+    } finally {
+      setLoadingLabs(false);
+    }
+  }, [client]);
+
+  useEffect(() => {
+    void loadLabs();
+  }, [loadLabs]);
 
   const guardOverwrite = () =>
     !student.sourceDirty || window.confirm('Thay thế source đang soạn bằng nội dung mới?');
@@ -89,11 +108,21 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
     }
   };
 
-  const loadStatement = async () => {
+  const loadStatement = async (selectedLabId: number) => {
     setLoadingStatement(true);
+    setError(null);
     try {
-      const pub = await loadPublicStatement();
-      setStudent((p) => ({ ...p, publicStatement: pub }));
+      const response = await client.getWorkspace(selectedLabId);
+      setStudent((p) => ({
+        ...p,
+        labIdText: String(selectedLabId),
+        publicStatement: {
+          statement: response.data.statement,
+          constraints: response.data.constraints,
+        },
+      }));
+    } catch (nextError) {
+      if (!isAbort(nextError)) setError(nextError);
     } finally {
       setLoadingStatement(false);
     }
@@ -104,7 +133,7 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
       <PageHeader
         crumb="Sinh viên / Không gian làm bài"
         title="Không gian làm bài"
-        subtitle="Lab ID do TA cung cấp. Bạn nộp C++ và xem kết quả judge."
+        subtitle="Chọn lab đã được enroll, đọc đề từ server và nộp C++ an toàn."
         actions={<span className="badge badge-gray">C++17 · UTF-8 · ≤ 64 KiB</span>}
       />
       <div className="grid-2">
@@ -113,34 +142,40 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
             <h2 id="sv-lab">Bài tập</h2>
           </div>
           <label className="field">
-            <span className="label">Lab ID</span>
-            <input
-              type="text"
-              inputMode="numeric"
+            <span className="label">Lab được enroll</span>
+            <select
               value={student.labIdText}
               className={showErrors && labId === null ? 'invalid' : ''}
-              onChange={(e) => setStudent((p) => ({ ...p, labIdText: e.target.value }))}
-              placeholder="Nhập Lab ID do TA cung cấp"
-            />
+              onChange={(e) => {
+                const nextId = Number(e.target.value);
+                setStudent((p) => ({ ...p, labIdText: e.target.value, publicStatement: null }));
+                if (Number.isSafeInteger(nextId) && nextId > 0) void loadStatement(nextId);
+              }}
+              disabled={loadingLabs || loadingStatement}
+            >
+              <option value="">{loadingLabs ? 'Đang tải lab…' : 'Chọn lab…'}</option>
+              {labs.map((item) => (
+                <option key={item.labId} value={item.labId}>
+                  Lab #{item.labId} · hạn {formatLocal(item.deadline)}
+                </option>
+              ))}
+            </select>
             <FieldError
               messages={showErrors && labId === null ? ['Lab ID phải là số nguyên dương.'] : []}
             />
           </label>
           <Banner tone="info">
-            Sinh viên không có API xem đề của lab. Hãy hỏi TA để lấy đề và ID. Bạn có thể xem đề mẫu
-            công khai bên dưới, nhưng đó không phải nội dung xác nhận của lab trên server.
+            Danh sách và đề bài chỉ được trả về cho tài khoản đã enroll vào lớp.
           </Banner>
           <div className="divider" />
           {student.publicStatement ? (
             <>
               <div className="row">
-                <span className="badge badge-amber">
-                  Đề mẫu public · không phải dữ liệu lab đã xác nhận
-                </span>
+                <span className="badge badge-amber">Đề bài đã xác nhận từ server</span>
               </div>
               <div className="statement-box top-gap-sm">
                 <SafeMarkdown source={student.publicStatement.statement} />
-                <h4>Constraints (mẫu công khai)</h4>
+                <h4>Constraints</h4>
                 <ul>
                   {student.publicStatement.constraints.map((c) => (
                     <li key={c.id}>
@@ -151,14 +186,7 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
               </div>
             </>
           ) : (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={loadStatement}
-              disabled={loadingStatement}
-            >
-              {loadingStatement ? <Spinner label="Đang nạp…" /> : 'Xem đề mẫu public Sort-merge'}
-            </button>
+            <p className="muted">Chọn một lab để nạp đề và constraints.</p>
           )}
         </section>
 

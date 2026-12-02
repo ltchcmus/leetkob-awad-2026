@@ -60,6 +60,7 @@ const INITIAL: SessionState = {
 };
 
 const MAX_INSPECTOR = 40;
+const COOKIE_SESSION_MODE = 'leetkob-cookie-session';
 
 function tokenProblem(token: string): string | null {
   if (token === '') return 'Nhập bearer token.';
@@ -103,6 +104,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const activateCookie = useCallback(
     (identity: NonNullable<SessionState['identity']>, csrfToken: string) => {
+      window.sessionStorage.setItem(COOKIE_SESSION_MODE, '1');
       csrfRef.current = csrfToken;
       const controller = new AbortController();
       const epoch = reset({
@@ -117,8 +119,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         cookieAuth: true,
         getCsrfToken: () => csrfToken,
         onUnauthorized: () => {
-          if (epochRef.current === epoch)
+          if (epochRef.current === epoch) {
+            window.sessionStorage.removeItem(COOKIE_SESSION_MODE);
             reset({ conn: 'expired', note: 'Phiên đã hết hạn. Hãy đăng nhập lại.' });
+          }
         },
         onInspect: (entry) => {
           if (epochRef.current !== epoch) return;
@@ -137,6 +141,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (username: string, password: string): Promise<boolean> => {
+      window.sessionStorage.removeItem(COOKIE_SESSION_MODE);
       reset({ conn: 'checking', note: 'Đang đăng nhập…' });
       try {
         const response = await fetch('/v1/auth/login', {
@@ -182,12 +187,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         headers: { 'X-CSRF-Token': csrfRef.current },
       });
     }
+    window.sessionStorage.removeItem(COOKIE_SESSION_MODE);
     csrfRef.current = null;
     reset({});
   }, [reset]);
 
   const connect = useCallback(
     async (workspace: Workspace, rawToken: string): Promise<boolean> => {
+      window.sessionStorage.removeItem(COOKIE_SESSION_MODE);
       const token = rawToken.trim();
       const problem = tokenProblem(token);
       if (problem) {
@@ -259,6 +266,32 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     },
     [reset],
   );
+
+  useEffect(() => {
+    if (window.sessionStorage.getItem(COOKIE_SESSION_MODE) !== '1') return;
+    let cancelled = false;
+    const recover = async () => {
+      reset({ conn: 'checking', note: 'Đang khôi phục phiên…' });
+      try {
+        const me = await fetch('/v1/auth/me', { credentials: 'include' });
+        if (!me.ok) throw new Error('session-not-available');
+        const identity = (await me.json()) as NonNullable<SessionState['identity']>;
+        const csrf = await fetch('/v1/auth/csrf', { method: 'POST', credentials: 'include' });
+        if (!csrf.ok) throw new Error('csrf-not-available');
+        const { csrfToken } = (await csrf.json()) as { csrfToken: string };
+        if (!cancelled) activateCookie(identity, csrfToken);
+      } catch {
+        if (!cancelled) {
+          window.sessionStorage.removeItem(COOKIE_SESSION_MODE);
+          reset({ conn: 'expired', note: 'Phiên đã hết hạn. Hãy đăng nhập lại.' });
+        }
+      }
+    };
+    void recover();
+    return () => {
+      cancelled = true;
+    };
+  }, [activateCookie, reset]);
 
   const setDirty = useCallback((id: string, dirty: boolean) => {
     if (dirty) dirtyRef.current.add(id);

@@ -170,6 +170,18 @@ export class PersistentAuthenticator {
       throw new Problem("forbidden");
   }
 
+  /** Issues a replacement CSRF secret after cookie-session recovery. */
+  refreshCsrf(identity: SessionIdentity, now: number): { csrfToken: string } {
+    const csrfToken = randomBytes(32).toString("base64url");
+    const updated = this.db
+      .prepare(
+        "UPDATE account_sessions SET csrf_hash=? WHERE id=? AND revoked_at IS NULL AND idle_expires_at>? AND absolute_expires_at>?",
+      )
+      .run(digest(csrfToken), identity.sessionId, now, now);
+    if (updated.changes !== 1) throw new Problem("authentication-required");
+    return { csrfToken };
+  }
+
   login(input: { username: unknown; password: unknown }, now: number) {
     if (!validUsername(input.username) || !validPassword(input.password))
       throw new Problem("validation");

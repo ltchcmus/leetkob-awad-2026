@@ -288,7 +288,7 @@ export function createApp(options: AppOptions): Server {
       const account = /^\/v1\/accounts\/([^/]+)$/.exec(rawPath);
       const isCreateLab = rawPath === "/v1/labs";
       const authRoute =
-        /^\/v1\/auth\/(login|logout|me|change-password|register)$/.exec(
+        /^\/v1\/auth\/(login|logout|me|csrf|change-password|register)$/.exec(
           rawPath,
         );
       const route =
@@ -438,6 +438,15 @@ export function createApp(options: AppOptions): Server {
         if (!sessionIdentity) throw new Problem("authentication-required");
         if (action === "me") {
           sendJson(response, 200, auth.me(sessionIdentity));
+          return;
+        }
+        if (action === "csrf") {
+          requireSameOrigin(request);
+          sendJson(
+            response,
+            200,
+            auth.refreshCsrf(sessionIdentity, now.getTime()),
+          );
           return;
         }
         auth.requireCsrf(request, sessionIdentity);

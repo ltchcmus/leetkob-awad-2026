@@ -2048,3 +2048,40 @@ published-result regressions passed 52/52. The final backend suite passed 225
 tests with zero failures, skips or todos; lint, format check, typecheck and
 diff check passed. Frontend lint, format, typecheck, 22 tests and production
 build passed. No real-model, deployment or Docker/Linux sandbox run occurred.
+
+## 2 December 2026 — PA4 G4 P0 real workspace continuation slice
+
+**Tool:** OpenAI Codex, PowerShell, Git, Node.js 24.11.0 and npm.
+
+**Changed:** Extended the existing cookie-session client without changing the
+legacy bearer mode. A successful cookie login records only a non-secret
+session-mode marker in `sessionStorage`. On a subsequent reload, that marker
+causes the application to recover `/v1/auth/me`, obtain a replacement CSRF
+secret through the same-origin authenticated `POST /v1/auth/csrf`, and route
+according to the server-confirmed role. Legacy console initialization has no
+marker and therefore makes no hidden recovery request. Logout, a rejected
+recovery, and an HTTP 401 remove the marker and abort cached client work.
+
+**Changed:** Added the narrowly-scoped authenticated CSRF-refresh route. It
+requires the persistent cookie session and same-origin request, rotates the
+stored CSRF hash, and returns a newly generated secret. It does not loosen
+CSRF requirements for any existing mutation route.
+
+**Changed:** The TA overview and create-lab screen now use actual scoped
+`GET /v1/classes` and `GET /v1/labs` responses, eliminating normal-workflow
+manual resource ID entry. Student work now loads the enrolled lab list and
+the authorized workspace statement/constraints through the production API;
+it continues to submit only user-entered C++ with an idempotency key and does
+not display checker verdicts, review evidence, or unpublished deductions.
+
+**Kept:** Existing bearer compatibility, fail-closed Human Gate endpoints,
+CSRF header handling, in-memory sensitive session state cleanup, and the
+untracked `src/checker/hard-rules.ts.orig` file. This is a P0 partial slice:
+the existing review/publish and submission-status pages remain available, but
+Admin management, persisted per-user drafts, and a full browser-backed E2E
+fixture were not implemented in this slice.
+
+**Evidence:** Frontend lint, Prettier check, TypeScript, Vitest (22/22), and
+production build passed. Backend lint, TypeScript, and full `npm test` passed
+after the CSRF route change; backend formatting was rerun after its final
+format-only patch. No browser E2E or screenshots were available in this run.

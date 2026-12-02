@@ -8,6 +8,10 @@ import type {
   StudentStatus,
   SubmissionReceipt,
   VersionInfo,
+  ClassSummary,
+  ListedLab,
+  HumanGateSummary,
+  WorkspaceLab,
 } from './types';
 
 /** Structured, token-free description of a failed request. */
@@ -282,6 +286,14 @@ export function createClient(hooks: ClientHooks) {
   return {
     createLab: (body: CreateLabRequest, signal?: AbortSignal) =>
       request<CreateLabResponse>({ method: 'POST', path: '/v1/labs', body, signal }),
+    getClasses: (signal?: AbortSignal) =>
+      request<{ items: ClassSummary[] }>({ method: 'GET', path: '/v1/classes', signal }),
+    getLabs: (signal?: AbortSignal) =>
+      request<{ items: ListedLab[] }>({ method: 'GET', path: '/v1/labs', signal }),
+    getWorkspace: (labId: number, signal?: AbortSignal) =>
+      request<WorkspaceLab>({ method: 'GET', path: `/v1/labs/${labId}/workspace`, signal }),
+    getHumanGate: (labId: number, signal?: AbortSignal) =>
+      request<HumanGateSummary>({ method: 'GET', path: `/v1/labs/${labId}/human-gate`, signal }),
     getLab: (labId: number, signal?: AbortSignal) =>
       request<LabSummary>({ method: 'GET', path: `/v1/labs/${labId}`, signal }),
     submit: (labId: number, source: string, idempotencyKey: string, signal?: AbortSignal) =>

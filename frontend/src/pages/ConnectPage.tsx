@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Banner, Spinner } from '../components/ui';
 import { defaultRoute } from '../state/router';
 import { useSession, type Workspace } from '../state/session';
@@ -19,6 +19,12 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
   const busy = session.conn === 'checking';
   const connected = session.conn === 'accepted';
 
+  useEffect(() => {
+    if (!legacy && session.conn === 'accepted' && session.identity) {
+      navigate(defaultRoute(session.identity.role));
+    }
+  }, [legacy, navigate, session.conn, session.identity]);
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
@@ -35,7 +41,7 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
     if (ok) {
       setToken('');
       setPassword('');
-      navigate(defaultRoute(session.workspace ?? workspace));
+      if (legacy) navigate(defaultRoute(session.workspace ?? workspace));
     }
   };
 
