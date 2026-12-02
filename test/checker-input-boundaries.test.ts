@@ -230,3 +230,203 @@ test("the published layout converts deductions from points to integer tenths", (
   );
   assert.ok(new Set(data.map((input) => input.labId)).size > 1);
 });
+
+const diagnosticCanary = "private-demo";
+
+test("CLI gives a safe malformed-JSON diagnostic without echoing the input", (t) => {
+  const f = fixture(t);
+  writeFileSync(f.meta, diagnosticCanary);
+  const result = f.run();
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /Cannot read valid JSON constraints/);
+  assert.ok(!result.stderr.includes(diagnosticCanary));
+  assert.equal(existsSync(f.out), false);
+});
+
+test("CLI gives a safe duplicate-ID diagnostic without echoing the ID", (t) => {
+  const f = fixture(t);
+  const constraint = { ...hard, id: diagnosticCanary };
+  writeFileSync(f.meta, JSON.stringify([constraint, constraint]));
+  const result = f.run();
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /Duplicate constraint id/);
+  assert.ok(!result.stderr.includes(diagnosticCanary));
+  assert.equal(existsSync(f.out), false);
+});
+
+test("CLI does not include an unknown argument in error output", (t) => {
+  const f = fixture(t);
+  const result = f.run(["--data", f.data, diagnosticCanary, f.out]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /Unknown argument/);
+  assert.ok(!result.stderr.includes(diagnosticCanary));
+});
+
+for (const { name, argumentsFor } of [
+  {
+    name: "omitted dataset option",
+    argumentsFor: (f: ReturnType<typeof fixture>) => ["--predictions", f.out],
+  },
+  {
+    name: "omitted predictions option",
+    argumentsFor: (f: ReturnType<typeof fixture>) => ["--data", f.data],
+  },
+  {
+    name: "an option with no value",
+    argumentsFor: (f: ReturnType<typeof fixture>) => [
+      "--data",
+      f.data,
+      "--predictions",
+    ],
+  },
+  {
+    name: "a nonexistent dataset",
+    argumentsFor: (f: ReturnType<typeof fixture>) => [
+      "--data",
+      join(f.root, "does not exist"),
+      "--predictions",
+      f.out,
+    ],
+  },
+]) {
+  test(`CLI rejects ${name} without producing any predictions`, (t) => {
+    const f = fixture(t);
+    const result = f.run(argumentsFor(f));
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.equal(existsSync(f.out), false);
+  });
+}
+
+for (const { name, prepare } of [
+  {
+    name: "a missing statement",
+    prepare: (f: ReturnType<typeof fixture>) => rmSync(f.statement),
+  },
+  {
+    name: "a missing constraints file",
+    prepare: (f: ReturnType<typeof fixture>) => rmSync(f.meta),
+  },
+  {
+    name: "a directory in place of the statement",
+    prepare: (f: ReturnType<typeof fixture>) => {
+      rmSync(f.statement);
+      mkdirSync(f.statement);
+    },
+  },
+  {
+    name: "a solutions folder containing no C++ sources",
+    prepare: (f: ReturnType<typeof fixture>) => rmSync(f.source),
+  },
+  {
+    name: "a problem catalog with no problems",
+    prepare: (f: ReturnType<typeof fixture>) =>
+      mkdirSync(join(f.data, "problems")),
+  },
+  {
+    name: "a non-array constraints document",
+    prepare: (f: ReturnType<typeof fixture>) =>
+      writeFileSync(f.meta, JSON.stringify(hard)),
+  },
+  {
+    name: "a null constraint row",
+    prepare: (f: ReturnType<typeof fixture>) =>
+      writeFileSync(f.meta, JSON.stringify([hard, null])),
+  },
+  {
+    name: "a constraint with no ID",
+    prepare: (f: ReturnType<typeof fixture>) =>
+      writeFileSync(f.meta, JSON.stringify([{ ...hard, id: undefined }])),
+  },
+  {
+    name: "a constraint with no text",
+    prepare: (f: ReturnType<typeof fixture>) =>
+      writeFileSync(f.meta, JSON.stringify([{ ...hard, text: undefined }])),
+  },
+  {
+    name: "a deduction supplied as a string",
+    prepare: (f: ReturnType<typeof fixture>) =>
+      writeFileSync(
+        f.meta,
+        JSON.stringify([{ ...hard, deductionTenths: "15" }]),
+      ),
+  },
+  {
+    name: "a deduction in fractional tenths",
+    prepare: (f: ReturnType<typeof fixture>) =>
+      writeFileSync(
+        f.meta,
+        JSON.stringify([{ ...hard, deductionTenths: 1.5 }]),
+      ),
+  },
+  {
+    name: "a deduction above the marking range",
+    prepare: (f: ReturnType<typeof fixture>) =>
+      writeFileSync(
+        f.meta,
+        JSON.stringify([{ ...hard, deductionTenths: 101 }]),
+      ),
+  },
+  {
+    name: "a negative deduction",
+    prepare: (f: ReturnType<typeof fixture>) =>
+      writeFileSync(f.meta, JSON.stringify([{ ...hard, deductionTenths: -1 }])),
+  },
+]) {
+  test(`CLI rejects ${name} and preserves existing output`, (t) => {
+    const f = fixture(t);
+    const previous = "do not replace this output on error\n";
+    writeFileSync(f.out, previous);
+    prepare(f);
+    const result = f.run();
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.equal(readFileSync(f.out, "utf8"), previous);
+  });
+}
+
+test("CLI preserves the local deduction range endpoints as integer tenths", (t) => {
+  const f = fixture(t);
+  writeFileSync(
+    f.meta,
+    JSON.stringify([
+      { ...hard, deductionTenths: 0 },
+      { ...hard, id: "C2", deductionTenths: 100 },
+    ]),
+  );
+  assert.deepEqual(
+    readDataset(f.data).flatMap((input) =>
+      input.constraints.map((item) => item.deductionTenths),
+    ),
+    [0, 100],
+  );
+});
+
+test("CLI writes evidence at line one when no statement header is present in source", (t) => {
+  const f = fixture(t);
+  const text = "  std::sort(a,b);";
+  writeFileSync(f.source, text + "\n\nvoid other() {}\n");
+  assert.equal(f.run().status, 0);
+  assert.deepEqual(f.rows()[0]?.evidence, [{ line: 1, text }]);
+});
+
+test("CLI permits output at a fresh unreserved name in the local dataset root", (t) => {
+  const f = fixture(t);
+  const output = join(f.data, "checker-output.jsonl");
+  assert.equal(f.run(["--data", f.data, "--predictions", output]).status, 0);
+  const row = JSON.parse(readFileSync(output, "utf8")) as Prediction;
+  assert.deepEqual(row, {
+    solution: "candidate",
+    constraint: "C1",
+    verdict: "pass",
+    evidence: [],
+  });
+});
+
+test("CLI keeps an input source intact when it is named as the output", (t) => {
+  const f = fixture(t);
+  const source = readFileSync(f.source);
+  const result = f.run(["--data", f.data, "--predictions", f.source]);
+  assert.equal(result.status, 2);
+  assert.deepEqual(readFileSync(f.source), source);
+});
