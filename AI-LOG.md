@@ -1781,3 +1781,9 @@ model scoring are recorded separately.
 
 - Changed: the checker image enables Node's proxy environment support. A local fake CONNECT proxy inside a network-disabled container saw no requests under the old startup configuration. With proxy handling enabled, it saw only api.groq.com:443 and the checker returned a complete unsure prediction when the fake proxy refused the tunnel.
 - Rejected: turning off TLS verification or treating a local proxy check as a held-out score. Real marking still needs the approved provider profile and a timed run through the actual marking network.
+
+## PA4 checker coverage and process recovery verification
+
+- Changed: expanded the offline checker suite to 100 cases across the three CLI files. New cases cover malformed provider envelopes, missing credentials and unsafe profile settings, evidence across multiple source lines, private data, larger complete output, safe paths and the original scorer on independently generated input.
+- Changed: gave healthy test worker subprocesses a realistic lease while retaining the short lease on the killed process. The all-suite run had once observed two attempts and no persisted verdict set under a 500 ms recovery lease. Three fresh focused runs passed afterwards. Production lease settings and the persistence assertions are unchanged.
+- Rejected: raising live provider limits or reusing stored predictions to make verification pass.

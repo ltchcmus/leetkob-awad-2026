@@ -180,6 +180,12 @@ const outcomes = [
   ["duplicate-id", "invalid_schema"],
   ["deduction", "invalid_schema"],
   ["malformed", "invalid_schema"],
+  ["broken-json", "invalid_schema"],
+  ["markdown-result", "invalid_schema"],
+  ["prose-result", "invalid_schema"],
+  ["omitted-constraint", "invalid_schema"],
+  ["wrong-evidence-shape", "invalid_schema"],
+  ["unexpected-verdict-field", "invalid_schema"],
   ["refusal", "refusal"],
   ["unsupported-verdict", "invalid_schema"],
   ["no-violation-evidence", "invalid_evidence"],
@@ -288,3 +294,128 @@ for (const [field, cap] of [
     assert.equal(r.rows.at(-1)?.verdict, "unsure");
   });
 }
+
+for (const [label, options] of [
+  ["a missing key", { GROQ_API_KEY: "" }],
+  ["a paid profile", { LLM_ALLOW_PAID: "true" }],
+  ["a nonzero monetary budget", { LLM_LAB_BUDGET_USD: "0.01" }],
+  ["no concurrency allowance", { GROQ_CONCURRENCY: "0" }],
+  ["a repeated provider", { LLM_FALLBACK: "groq" }],
+  [
+    "an unsupported model",
+    {
+      GROQ_MODEL: "fixture-unknown-model",
+      GROQ_FREE_VERIFIED_MODEL: "fixture-unknown-model",
+    },
+  ],
+  ["a timeout longer than the model deadline", { LLM_TIMEOUT_MS: "30001" }],
+] as const) {
+  test(`model-on CLI refuses ${label} before any provider call`, (t) => {
+    const result = fixture(t).run("ok", options);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /configured free provider and explicit quotas/);
+    assert.deepEqual(result.requests, []);
+    assert.deepEqual(result.rows, []);
+  });
+}
+
+test("single-provider CLI makes only one dispatch during an outage even with fallback attempts allowed", (t) => {
+  const result = fixture(t).run("unavailable", { LLM_MAX_ATTEMPTS: "3" });
+  assert.equal(result.status, 0);
+  assert.deepEqual(
+    result.requests.map((item) => new URL(item.url).hostname),
+    ["api.groq.com"],
+  );
+  assert.equal(
+    result.rows.find((item) => item.constraint === "S1")?.verdict,
+    "unsure",
+  );
+});
+
+test("CLI preserves multiple original evidence lines and their indentation", (t) => {
+  const f = fixture(t);
+  writeFileSync(
+    join(f.solutions, "private-submission-id-0.cpp"),
+    "int result = 0;\nint total() {\n  return result;\n}\n",
+  );
+  const result = f.run("multi-evidence");
+  assert.equal(result.status, 0);
+  assert.deepEqual(
+    result.rows.find((item) => item.constraint === "S1"),
+    {
+      solution: "private-submission-id-0",
+      constraint: "S1",
+      verdict: "violation",
+      evidence: [
+        { line: 1, text: "int result = 0;" },
+        { line: 3, text: "  return result;" },
+      ],
+    },
+  );
+});
+
+test("CLI protects an existing hard-rule violation from an unrelated model verdict", (t) => {
+  const f = fixture(t);
+  const call = "  std::sort(a, b);";
+  writeFileSync(
+    join(f.solutions, "private-submission-id-0.cpp"),
+    "void run() {\n" + call + "\n}\n",
+  );
+  const result = f.run("hard-rule-override");
+  assert.equal(result.status, 0);
+  assert.deepEqual(
+    result.rows.map(({ constraint, verdict, evidence }) => ({
+      constraint,
+      verdict,
+      evidence,
+    })),
+    [
+      {
+        constraint: "H1",
+        verdict: "violation",
+        evidence: [{ line: 2, text: call }],
+      },
+      { constraint: "S1", verdict: "unsure", evidence: [] },
+    ],
+  );
+});
+
+test("CLI strips email identities from statement and retains source line positions", (t) => {
+  const f = fixture(t);
+  const address = "student.fixture@example.test";
+  writeFileSync(
+    join(f.inputs, "statement.md"),
+    "Author " + address + "\nReturn the sum.",
+  );
+  writeFileSync(
+    join(f.solutions, "private-submission-id-0.cpp"),
+    `const char* note = "${address}";\nint sum(int a,int b) { return a+b; }\n`,
+  );
+  const result = f.run("exact-evidence");
+  assert.equal(result.status, 0);
+  assert.equal(result.requests.length, 1);
+  assert.ok(!result.requests[0]!.prompt.includes(address));
+  assert.deepEqual(
+    result.rows.find((row) => row.constraint === "S1")?.evidence,
+    [{ line: 2, text: "int sum(int a,int b) { return a+b; }" }],
+  );
+});
+
+test("CLI blocks configured credentials in semantic constraints before model dispatch", (t) => {
+  const f = fixture(t);
+  writeFileSync(
+    join(f.inputs, "constraints.json"),
+    JSON.stringify([
+      {
+        id: "S1",
+        text: "Return the sum of the values. " + apiKey,
+        deductionTenths: 5,
+      },
+    ]),
+  );
+  const result = f.run();
+  assert.equal(result.status, 0);
+  assert.deepEqual(result.requests, []);
+  assert.equal(result.rows[0]?.verdict, "unsure");
+  assert.ok(!result.stderr.includes(apiKey));
+});

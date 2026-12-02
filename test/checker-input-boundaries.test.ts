@@ -430,3 +430,142 @@ test("CLI keeps an input source intact when it is named as the output", (t) => {
   assert.equal(result.status, 2);
   assert.deepEqual(readFileSync(f.source), source);
 });
+
+const linkFolder = (target: string, path: string) =>
+  symlinkSync(target, path, process.platform === "win32" ? "junction" : "dir");
+
+test("CLI skips a linked child directory during source discovery", (t) => {
+  const f = fixture(t);
+  const physical = join(f.solutions, "physical");
+  mkdirSync(physical);
+  writeFileSync(join(physical, "one.cpp"), "void f() {}\n");
+  linkFolder(physical, join(f.solutions, "alias"));
+  assert.equal(f.run().status, 0);
+  assert.deepEqual(
+    f.rows().map((row) => row.solution),
+    ["candidate", "physical/one"],
+  );
+});
+
+test("CLI detects a protected output destination through a linked parent", (t) => {
+  const f = fixture(t);
+  const alias = join(f.root, "output-link");
+  linkFolder(f.solutions, alias);
+  const output = join(alias, "predictions.jsonl");
+  assert.equal(f.run(["--data", f.data, "--predictions", output]).status, 2);
+  assert.equal(existsSync(join(f.solutions, "predictions.jsonl")), false);
+});
+
+test("CLI reserves scoring filenames at the dataset root across case variants", (t) => {
+  const f = fixture(t);
+  const output = join(f.data, "LABELS.JSONL");
+  assert.equal(f.run(["--data", f.data, "--predictions", output]).status, 2);
+  assert.equal(existsSync(output), false);
+});
+
+test("CLI preserves the declared order of nonalphabetical constraint IDs", (t) => {
+  const f = fixture(t);
+  writeFileSync(
+    f.meta,
+    JSON.stringify([
+      { ...hard, id: "Z9" },
+      { ...hard, id: "A1" },
+    ]),
+  );
+  assert.equal(f.run().status, 0);
+  assert.deepEqual(
+    f.rows().map((row) => row.constraint),
+    ["Z9", "A1"],
+  );
+});
+
+test("CLI rejects a JSON number that overflows to infinity", (t) => {
+  const f = fixture(t);
+  writeFileSync(f.meta, JSON.stringify([hard]).replace(":15}", ":1e309}"));
+  assert.equal(f.run().status, 2);
+  assert.equal(existsSync(f.out), false);
+});
+
+test("CLI accepts a source exactly at the one-MiB file limit", (t) => {
+  const f = fixture(t);
+  writeFileSync(f.source, Buffer.alloc(1024 * 1024, 32));
+  assert.equal(f.run().status, 0);
+  assert.deepEqual(
+    f.rows().map((row) => row.verdict),
+    ["pass"],
+  );
+});
+
+test("CLI validates a malformed final solution before replacing the previous output", (t) => {
+  const f = fixture(t);
+  writeFileSync(f.out, "previous complete run\n");
+  writeFileSync(join(f.solutions, "z-last.cpp"), Buffer.from([0xff]));
+  assert.equal(f.run().status, 2);
+  assert.equal(readFileSync(f.out, "utf8"), "previous complete run\n");
+  assert.deepEqual(readdirSync(f.root).sort(), [
+    "dataset",
+    "predictions.jsonl",
+  ]);
+});
+
+test("CLI creates identical complete prediction bytes across repeated large offline runs", (t) => {
+  const f = fixture(t);
+  for (let i = 0; i < 128; i++)
+    writeFileSync(
+      join(f.solutions, `submission-${String(i).padStart(3, "0")}.cpp`),
+      i % 2 ? "void f() {}\n" : "void f() { std::sort(a,b); }\n",
+    );
+  assert.equal(f.run().status, 0);
+  const first = readFileSync(f.out);
+  const rows = f.rows();
+  assert.equal(new Set(rows.map((row) => row.solution)).size, 129);
+  assert.equal(rows.filter((row) => row.verdict === "violation").length, 64);
+  assert.equal(f.run().status, 0);
+  assert.deepEqual(readFileSync(f.out), first);
+});
+
+test("the original scorer accepts CLI predictions and source evidence for an independent labelled fixture", (t) => {
+  const f = fixture(t);
+  const text = "void f() { std::sort(a,b); }";
+  const problem = join(f.data, "problems", "ordering");
+  mkdirSync(problem, { recursive: true });
+  writeFileSync(join(problem, "statement.md"), "Order the readings.\n");
+  writeFileSync(
+    join(problem, "constraints.json"),
+    JSON.stringify([{ id: hard.id, text: hard.text, deduction: 1.5 }]),
+  );
+  mkdirSync(join(f.solutions, "ordering"));
+  writeFileSync(join(f.solutions, "ordering", "s01.cpp"), text + "\n");
+  writeFileSync(
+    join(f.data, "labels.jsonl"),
+    JSON.stringify({
+      solution: "ordering/s01",
+      constraint: "C1",
+      label: "violation",
+      evidence: [1],
+      tags: ["style"],
+    }) + "\n",
+  );
+  assert.equal(f.run().status, 0);
+  const score = join(f.root, "score.json");
+  const scorer = spawnSync(
+    process.execPath,
+    [
+      "datasets/official-dev/eval.mjs",
+      "--data",
+      f.data,
+      "--predictions",
+      f.out,
+      "--json",
+      score,
+    ],
+    { encoding: "utf8", timeout: 5000 },
+  );
+  assert.equal(scorer.status, 0, scorer.stderr);
+  const result = JSON.parse(readFileSync(score, "utf8")) as {
+    caught: number;
+    wrongful: number;
+    unsure: number;
+  };
+  assert.deepEqual([result.caught, result.wrongful, result.unsure], [1, 0, 0]);
+});

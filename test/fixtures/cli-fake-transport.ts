@@ -17,6 +17,7 @@ globalThis.fetch = async (url, init) => {
     { constraintId: "S1", verdict: "pass", evidence: [] },
   ];
   let requestId = "request-fixture";
+  let content: string | undefined;
   switch (process.env.CLI_FAKE_MODE) {
     case "transport":
       throw new Error("synthetic transport disconnected");
@@ -57,6 +58,41 @@ globalThis.fetch = async (url, init) => {
       break;
     case "malformed":
       results = "invalid";
+      break;
+    case "broken-json":
+      content = '{"results":[';
+      break;
+    case "markdown-result":
+      content = "```json\n" + JSON.stringify({ results }) + "\n```";
+      break;
+    case "prose-result":
+      content = "Here is the assessment.\n" + JSON.stringify({ results });
+      break;
+    case "omitted-constraint":
+      results = [];
+      break;
+    case "wrong-evidence-shape":
+      results = [{ constraintId: "S1", verdict: "pass", evidence: null }];
+      break;
+    case "unexpected-verdict-field":
+      results = [
+        { constraintId: "S1", verdict: "pass", evidence: [], extra: true },
+      ];
+      break;
+    case "multi-evidence":
+      results = [
+        {
+          constraintId: "S1",
+          verdict: "violation",
+          evidence: [
+            { line: 1, text: "int result = 0;" },
+            { line: 3, text: "  return result;" },
+          ],
+        },
+      ];
+      break;
+    case "hard-rule-override":
+      results = [{ constraintId: "H1", verdict: "pass", evidence: [] }];
       break;
     case "refusal":
       return Response.json({
@@ -116,7 +152,7 @@ globalThis.fetch = async (url, init) => {
       choices: [
         {
           finish_reason: "stop",
-          message: { content: JSON.stringify({ results }) },
+          message: { content: content ?? JSON.stringify({ results }) },
         },
       ],
       usage: { prompt_tokens: 220, completion_tokens: 35 },
