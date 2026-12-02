@@ -147,11 +147,17 @@ export class PublicationRepository {
         .get(labId);
       if (pendingJudge) throw new Problem("judging-pending");
       assertWorkflowReady(this.db, labId);
+      const humanGate = this.db
+        .prepare("SELECT 1 FROM human_gate_labs WHERE lab_id=?")
+        .get(labId);
       const pendingReview = this.db
         .prepare(
-          `SELECT 1 FROM review_items r
-           JOIN counted_submissions s ON s.id = r.submission_id
-           WHERE s.lab_id = ? AND r.decision IS NULL LIMIT 1`,
+          humanGate
+            ? `SELECT 1 FROM review_obligations o JOIN submissions s ON s.id=o.submission_id
+               JOIN counted_heads h ON h.submission_id=s.id JOIN reviews r ON r.id=o.review_id
+               WHERE s.lab_id=? AND o.state='active' AND r.decision IS NULL LIMIT 1`
+            : `SELECT 1 FROM review_items r JOIN counted_submissions s ON s.id=r.submission_id
+               WHERE s.lab_id=? AND r.decision IS NULL LIMIT 1`,
         )
         .get(labId);
       if (pendingReview) throw new Problem("reviews-pending");
