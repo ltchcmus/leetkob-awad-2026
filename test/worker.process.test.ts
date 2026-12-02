@@ -24,7 +24,7 @@ function startWorker(
           new URL("./fixtures/worker-adapters.ts", import.meta.url),
         ),
         WORKER_POLL_MS: "20",
-        WORKER_LEASE_MS: "500",
+        WORKER_LEASE_MS: "5000",
         ...extra,
       },
       stdio: ["ignore", "pipe", "pipe"],
@@ -109,7 +109,10 @@ test(
   async (t) => {
     const { repo, path, enqueue } = workflowFixture(t);
     enqueue();
-    const crashed = startWorker(t, path, { TEST_BLOCK_SANDBOX: "1" });
+    const crashed = startWorker(t, path, {
+      TEST_BLOCK_SANDBOX: "1",
+      WORKER_LEASE_MS: "500",
+    });
     await waitFor(crashed.child, crashed.output, "job.claimed");
     // SIGTERM runs the graceful retry handler on Unix; SIGKILL models a crash.
     assert.equal(crashed.child.kill("SIGKILL"), true);
@@ -135,6 +138,7 @@ test(
     assert.equal(
       repo.db.prepare("SELECT COUNT(*) AS n FROM verdict_sets").get()?.n,
       1,
+      recovered.output(),
     );
     assert.deepEqual(
       repo.db
