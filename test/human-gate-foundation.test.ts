@@ -968,3 +968,89 @@ test("independent SQLite connections serialize finalization and replay one sampl
   );
   competing.close();
 });
+
+test("finalization activates sampled pass obligations and freezes population changes", (t) => {
+  const { repo, labId } = fixture(t);
+  const classId = repo.db
+    .prepare("SELECT class_id FROM labs WHERE id=?")
+    .get(labId) as { class_id: number };
+  const samplingLabId = repo.createLab(ta, {
+    classId: classId.class_id,
+    statement: "Return zero.",
+    deadline: new Date(now + 60_000).toISOString(),
+    tests: [{ input: "", expectedOutput: "" }],
+    constraints: [{ id: "pass", text: "Return normally.", deductionTenths: 0 }],
+  });
+  for (let index = 0; index < 11; index++) {
+    const actor: Principal = { id: `lifecycle-${index}`, role: "student" };
+    repo.provisionUser(actor);
+    repo.enrollStudent(ta, classId.class_id, actor.id);
+    repo.submit(actor, samplingLabId, { source: "int main() {}" }, now);
+    const claim = repo.claimJob(`lifecycle-worker-${index}`, {
+      now,
+      leaseMs: 10_000,
+    });
+    assert.ok(claim);
+    repo.recordJudgeResult(claim, { judgeStatus: "AC", tests: ["AC"] }, now);
+    assert.equal(
+      repo.completeChecking(
+        claim,
+        [
+          {
+            constraintId: "pass",
+            verdict: "pass",
+            source: "hard-rule",
+            evidence: [],
+          },
+        ],
+        now,
+      ),
+      true,
+    );
+  }
+  const sample = repo.finalizeHumanGateSample(samplingLabId, now + 60_000, {
+    seed: Buffer.alloc(32, 22),
+  });
+  assert.equal(sample.requiredSampleCount, 2);
+  assert.deepEqual(
+    repo.db
+      .prepare(
+        "SELECT classification, state, COUNT(*) AS n FROM review_obligations o JOIN submissions s ON s.id=o.submission_id WHERE s.lab_id=? GROUP BY classification, state ORDER BY classification, state",
+      )
+      .all(samplingLabId)
+      .map((row) => ({ ...row })),
+    [
+      { classification: "legacy_all", state: "invalidated", n: 9 },
+      { classification: "sampled_pass", state: "active", n: 2 },
+    ],
+  );
+  assert.equal(repo.getReviewQueue(ta, samplingLabId).items.length, 2);
+  const inactiveReviewId = repo.db
+    .prepare(
+      "SELECT r.id FROM reviews r JOIN review_obligations o ON o.review_id=r.id JOIN submissions s ON s.id=r.submission_id WHERE s.lab_id=? AND o.state='invalidated' LIMIT 1",
+    )
+    .get(samplingLabId) as { id: string };
+  assert.throws(
+    () =>
+      repo.reviewConstraint(
+        ta,
+        inactiveReviewId.id,
+        {
+          decision: "pass",
+          evidence: [],
+          reason: "must not revive stale review",
+          expectedVersion: 0,
+        },
+        now + 60_001,
+      ),
+    /requested resource was not found/,
+  );
+  const afterFreeze: Principal = { id: "after-freeze", role: "student" };
+  repo.provisionUser(afterFreeze);
+  repo.enrollStudent(ta, classId.class_id, afterFreeze.id);
+  assert.throws(
+    () =>
+      repo.submit(afterFreeze, samplingLabId, { source: "int main() {}" }, now),
+    /human-gate-frozen/,
+  );
+});

@@ -1814,3 +1814,17 @@ replays it. Trigger-based fault injection leaves no metadata or membership
 rows after rollback; retry succeeds. The complete offline backend suite passed
 210 tests with zero failures or skips. No live model, deployment, or Docker
 run occurred.
+
+## 2 December 2026 — PA4 Human Gate G1.3 lifecycle
+
+**Changed:** Finalization now atomically turns selected current pass
+obligations into `sampled_pass` and invalidates non-selected legacy pass
+obligations. The TA queue reads only active obligations. Submission admission
+refuses a frozen Human Gate lab, preventing counted-head changes or sample
+rerolls after finalization. Existing Publish remains conservatively all-review
+and fail-closed pending G1.4.
+
+**Validation:** Lifecycle regressions cover sampled/non-selected pass
+obligations, stale-review refusal and frozen-population admission denial.
+Targeted queue, publication and Human Gate checks passed 60/60; the complete
+offline backend suite passed 211 tests with zero failures or skips.
