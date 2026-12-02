@@ -167,6 +167,31 @@ export class WorkflowRepository extends PublicationRepository {
             row.constraint_id,
             now,
           );
+      this.db
+        .prepare(
+          `UPDATE review_obligations
+           SET classification = 'sampled_pass'
+           WHERE state = 'active' AND classification = 'legacy_all'
+             AND EXISTS (
+               SELECT 1 FROM human_gate_samples sample
+               WHERE sample.lab_id = ?
+                 AND sample.submission_id = review_obligations.submission_id
+                 AND sample.constraint_id = review_obligations.constraint_id
+             )`,
+        )
+        .run(labId);
+      this.db
+        .prepare(
+          `UPDATE review_obligations
+           SET state = 'invalidated', invalidated_at = ?
+           WHERE state = 'active' AND classification = 'legacy_all'
+             AND EXISTS (
+               SELECT 1 FROM submissions s
+               JOIN counted_heads h ON h.submission_id = s.id
+               WHERE s.id = review_obligations.submission_id AND s.lab_id = ?
+             )`,
+        )
+        .run(now, labId);
       const persisted = selected
         .map((row) => ({
           submissionId: row.submission_id,
@@ -419,6 +444,13 @@ export class WorkflowRepository extends PublicationRepository {
       }
       if (now >= Date.parse(lab.deadline))
         throw new WorkflowError("deadline-passed");
+      if (
+        this.one(
+          "SELECT 1 FROM human_gate_labs WHERE lab_id=? AND state IN ('frozen','published')",
+          labId,
+        )
+      )
+        throw new WorkflowError("human-gate-frozen");
       if (this.one("SELECT 1 FROM publications WHERE lab_id = ?", labId))
         throw new WorkflowError("already-published");
       this.assertSubmissionCapacity(actor.id, labId);
@@ -980,6 +1012,7 @@ export class WorkflowRepository extends PublicationRepository {
       FROM reviews r JOIN submissions s ON s.id = r.submission_id
       JOIN counted_heads h ON h.submission_id = s.id
       JOIN verdicts v ON v.submission_id = s.id AND v.constraint_id = r.constraint_id
+      JOIN review_obligations o ON o.review_id = r.id AND o.state = 'active'
       JOIN submission_snapshots snap ON snap.submission_id=s.id JOIN json_each(snap.payload,'$.constraints') c ON json_extract(c.value,'$.id')=r.constraint_id
       WHERE s.lab_id = ? AND EXISTS (
         SELECT 1 FROM labs l JOIN ta_classes membership ON membership.class_id = l.class_id
@@ -1009,7 +1042,10 @@ export class WorkflowRepository extends PublicationRepository {
         constraint_id: string;
         version: number;
         decision: string | null;
-      }>("SELECT * FROM reviews WHERE id = ?", reviewId);
+      }>(
+        "SELECT r.* FROM reviews r JOIN review_obligations o ON o.review_id=r.id AND o.state='active' WHERE r.id=?",
+        reviewId,
+      );
       if (!review) throw new Problem("not-found");
       const submission = this.submission(review.submission_id);
       this.requireOwnedLab(actor, submission.lab_id);
