@@ -4,6 +4,9 @@ Source checked on 21 November 2026:
 [Product Owners FAQ at revision 2b82b90](https://github.com/tkob-team/LeeTKOB-FAQ/blob/2b82b90ca3696fa81c68464f8a51ceb86406fef6/FAQ.md).
 The class brief and milestone rubric take precedence over the FAQ.
 
+The [local FAQ copy](FAQ.md) preserves the product owners' answers, including
+FAQ-13 and FAQ-14 on the appeal window and finality of rejected appeals.
+
 | Entry  | Decision applied to the storage boundary                                                                                                         |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | FAQ-01 | Class assignment and enrollment control access; students read only their own submissions.                                                        |

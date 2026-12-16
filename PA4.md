@@ -126,6 +126,10 @@ acceptance is explicitly delegated to independent final QA.
 
 Red-team execution requires the lecturer's assigned target. No assignment was available to the team at the time of this report, and no third-party testing was performed without authorization. A completed attack report is therefore not available.
 
+**16 December 2026 update:** The original report was supplied for assigned team
+23120045-23120124-23120175. The historical observations and limits are available
+in the [red-team findings summary](docs/red-team/23120045-23120124-23120175.md).
+
 ## 6. AI use and delivery — 5
 
 [AI-LOG](AI-LOG.md) records Codex/ChatGPT use and actual Changed/Rejected findings. [Assessment](SELF_ASSESSMENT_REPORT.md) has six PA4 rows with evidence and

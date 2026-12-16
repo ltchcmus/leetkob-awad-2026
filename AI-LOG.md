@@ -2452,3 +2452,21 @@ Marking credentials remain a separate private attachment, never in Git or the ZI
 Preserved raw finalization capture bytes through Git/formatter attributes; TAP diff
 whitespace and synthetic input snapshots are retained rather than reformatted.
 Source/test formatting and lint requirements remain unchanged.
+
+## 2026-12-16 — PA5 baseline and appeals design (Công, Codex)
+
+Task: prepare the existing product for appeals, automatic judge status and
+operational verification. Base `c799783d59aacb667d1bf57c72078a437497a01a`.
+
+Changed: drafted the appeal contract and its acceptance checks, and ignored
+the private marking access file. The design keeps the original publication
+receipt and adds an effective mark backed by audited TA decisions. The
+student's seven-day window and final rejection follow FAQ-13 and FAQ-14.
+
+Checks: Node 24.11.0 typecheck passed. The original manifest verified 128
+official files and the focused published-results suite passed 4/4. These
+checks establish the pre-change publication baseline.
+
+Rejected: changing the published snapshot in place and reopening rejected
+appeals in the student workflow. Identified an outstanding publication-writer
+migration proposal in PR #37 that must be reconciled before schema release.
