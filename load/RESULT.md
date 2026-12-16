@@ -3,6 +3,13 @@
 The production acceptance run has not been performed. No throughput, percentile,
 screenshot, bottleneck or cost is claimed for PA5 yet.
 
+On 16 December 2026, the loopback HTTPS pilot ran the load client directly on the
+host and judged both submissions in Docker, with the model off. It admitted and
+judged 2/2, with no duplicates or 5xx and a 3 ms dispatch window. Client-observed
+receipt-to-judge p50 was 1172 ms and p95 was 2233 ms. This confirms the two-client
+path and trace plumbing. The grader's no-mount, 80-student workload remains a
+separate acceptance run. [Validation record](../docs/verification/pa5-local-validation.md)
+
 Build the container from `load/` and run it with a private env file and no mounts.
 Use a lab created through the TA workflow, a known safe compilable C++ fixture and
 80 distinct synthetic students enrolled in that lab. Choose source and tests that

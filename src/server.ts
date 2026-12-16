@@ -47,7 +47,7 @@ const server = createApp({
   }),
 });
 server.listen(port, host, () => {
-  console.info(`LeeTKOB API listening on ${host}:${port}.`);
+  console.info(`LeeTKOB demo listening on ${host}:${port}.`);
 });
 function shutdown(): void {
   clearInterval(monitor);

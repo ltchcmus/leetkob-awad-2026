@@ -2511,3 +2511,25 @@ explicit assignment. The focused appeal/publication/observability/persistence
 pilot then passed 41/41. The operations test used a disposable database and an
 aged synthetic job. Live alert evidence, load metrics, provider cost and deployment
 acceptance will be recorded only after their respective runs.
+
+## 2026-12-16 — PA5 full local regression and startup repair (Công, Codex)
+
+The first full backend run on `cbaf68a` passed 581 of 583 tests. Two startup
+tests timed out because the assistant changed the startup banner prefix used by
+the test harness. Restored the expected prefix in `src/server.ts` without
+restoring the obsolete spending statement or editing the tests. The focused
+startup suite passed 4/4 and the full backend rerun passed 583/583.
+
+The frontend passed all 43 tests and built successfully. Docker MODEL_OFF
+generated 102 pairs with zero wrongful deductions. The original scorer exited 1
+with recall 40.54% and unsure rate 46.08%, as semantic cases stay undecided
+offline. The two-account loopback HTTPS load pilot used real Docker workers and
+recorded 2/2 accepted, 2/2 final, zero duplicates, zero HTTP 5xx and zero model
+calls, with traces through persisted verdicts. This pilot did not consume provider
+quota or measure production throughput. See [validation](docs/verification/pa5-local-validation.md).
+
+Sandbox first passed 103/104. The official sort-merge walkthrough returned TLE
+when it expected AC. The isolated case passed on the same image with unchanged
+limits and assertions. Then the complete serial suite passed 104/104, including
+M1–M9, and left zero labeled containers. The cause of the initial TLE remains
+unconfirmed.
