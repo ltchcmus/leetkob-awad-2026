@@ -1,0 +1,18 @@
+{
+  "testedSource": "22186b5cd2752ee122c04f391b3e6553db99e6e7",
+  "labId": 15,
+  "databaseMode": "delete",
+  "probe": "Opened the repository and attempted a bounded write lock with immediate rollback using the worker service identity during load polling.",
+  "samples": 12,
+  "openSuccesses": 7,
+  "openFailures": 5,
+  "error": {
+    "code": "ERR_SQLITE_ERROR",
+    "errcode": 5,
+    "message": "database is locked",
+    "stage": "repository open",
+    "source": "src/repository.ts:89"
+  },
+  "observedWorkerRestarts": 26,
+  "rationale": "All five failures were at repository startup. The probe never mutated lab data."
+}

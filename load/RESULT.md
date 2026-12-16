@@ -1,14 +1,52 @@
 # Load test evidence
 
-The production acceptance run has not been performed. No throughput, percentile,
-screenshot, bottleneck or cost is claimed for PA5 yet.
+The 17 December 2026 production retest passed at 02:18 ICT on
+`e48ba53d517f1fc5baf877be9f001ef1b5acc09d`. The target was
+[lethanhcong.click](https://lethanhcong.click/ui/) and the workload was one C++
+submission each from 80 distinct synthetic accounts in lab 18. It ran in a
+read-only unprivileged Docker client with network access, no host mounts and no
+Docker socket. The judge ran with its existing pinned image and isolation policy.
+[Full runner output](../docs/evidence/pa5/wal-load-runner-output.json) · [Live dashboard](../docs/evidence/pa5/wal-load-dashboard.png)
 
-On 16 December 2026, the loopback HTTPS pilot ran the load client directly on the
-host and judged both submissions in Docker, with the model off. It admitted and
-judged 2/2, with no duplicates or 5xx and a 3 ms dispatch window. Client-observed
-receipt-to-judge p50 was 1172 ms and p95 was 2233 ms. This confirms the two-client
-path and trace plumbing. The grader's no-mount, 80-student workload remains a
-separate acceptance run. [Validation record](../docs/verification/pa5-local-validation.md)
+| Measurement                              | Initial lab 15, 02:01 ICT | WAL retest lab 18, 02:18 ICT |
+| ---------------------------------------- | ------------------------: | ---------------------------: |
+| Dispatch window                          |                     24 ms |                        23 ms |
+| Accepted                                 |                     80/80 |                        80/80 |
+| Final judge results before deadline      |                     77/80 |                     80/80 AC |
+| Unfinished within test                   |                         3 |                            0 |
+| Duplicate or lost admissions             |                         0 |                            0 |
+| HTTP 5xx                                 |                7 HTTP 500 |                            0 |
+| Client-observed p50                      |                 249.030 s |                     89.916 s |
+| Client-observed p95                      |                 332.322 s |                    162.167 s |
+| Queue drain                              |      Incomplete in 15 min |                    169.251 s |
+| Worker restarts                          |               26 observed |                            0 |
+| Submissions with real inference recorded |                         5 |                            0 |
+| Recorded calls / mean latency            |                5 / 904 ms |              0 / unavailable |
+| Model errors / timeouts                  |                     1 / 0 |                        0 / 0 |
+
+The initial percentiles describe its 77 observed results. The initial client ran
+against `22186b5cd2752ee122c04f391b3e6553db99e6e7`. The three quarantined attempts
+were reconciled after the test ended and all 80 completed.
+[Initial output](../docs/evidence/pa5/initial-load.json) · [Initial dashboard](../docs/evidence/pa5/initial-load-dashboard.png) · [Recovery](../docs/evidence/pa5/initial-load-recovery.json)
+
+SQLite write contention surfaced first. The Worker startup probe reproduced
+`SQLITE_BUSY` under the service identity and systemd restarted it repeatedly.
+Memory remained above 3,059 MiB available and swap was unused in the first run.
+The retest kept worker concurrency at one. It drained steadily with zero restart
+and a peak virtual CPU utilization of 55.56%, peak I/O wait of 49.36%, and at
+least 3,057 MiB of available memory. The main throughput limit after recovery
+was the single sequential judge lane, with significant disk wait during polling.
+[Reliability fix](https://github.com/ltchcmus/leetkob-awad-2026/pull/40) · [Incident](../docs/postmortem/2026-12-17-pa5-sqlite-contention.md) · [Retest samples](../docs/evidence/pa5/wal-load.json)
+
+The initial ledger settled USD 0 and retained one unknown Groq reservation.
+The retest dispatched zero recorded inference calls and added no model spend.
+Its per-lab cap was USD 0 for all providers. The ledger still counted the unresolved
+Groq reservation against the provider concurrency cap. All 80 semantic results
+were `unsure` under the guards, with 79 tagged `quota` and one `rejected`.
+The 80 C++ judge results were independent of those semantic decisions. TAs must
+resolve required reviews before Publish. No provider invoice or request-level
+usage was available for the unresolved reservation.
+[Retest ledger](../docs/evidence/pa5/wal-load-ledger.json) · [Real-model public walkthrough trace](../docs/evidence/pa5/public-model-trace.json)
 
 Build the container from `load/` and run it with a private env file and no mounts.
 Use a lab created through the TA workflow, a known safe compilable C++ fixture and
@@ -25,8 +63,6 @@ exercise the workload and record the mix in the run evidence. Set:
 | `LOAD_CPP_SOURCE`                  | Single-line C++ fixture matched to the lab.                                    |
 | `LOAD_PILOT_COUNT`                 | Optional integer from 2 to 5 for a labeled staging pilot. Omit for marking.    |
 
-The runner records its observed judge latency, including polling delay. Keep the
-JSON output, timestamp, version, live dashboard capture, quota deltas and evidence
-of the first bottleneck. Compare the server-side receipt-to-result metric with the
-client percentiles. Record the corrective commit and repeat on a fresh lab. Never
-enable load against shared or production data without operator approval.
+The runner's judge latency includes polling delay. Keep the JSON output,
+timestamp, version, live dashboard capture and quota deltas when repeating the
+run. Run only against the approved public origin and a fresh synthetic lab.

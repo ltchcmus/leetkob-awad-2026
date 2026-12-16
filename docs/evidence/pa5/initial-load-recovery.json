@@ -1,0 +1,21 @@
+[
+  {
+    "attemptId": "17a2f904-379c-4704-aeb5-2cc170d26e86",
+    "cleanupConfirmed": true
+  },
+  {
+    "attemptId": "0d01fa97-6817-4b59-bdbf-1be1df8defbc",
+    "cleanupConfirmed": true
+  },
+  {
+    "attemptId": "4ab79a18-5f39-4113-969f-c4a8e631a856",
+    "cleanupConfirmed": true
+  },
+  {
+    "labId": 15,
+    "statesAfterReconciliation": {
+      "completed": 80
+    },
+    "attemptsReconciled": 3
+  }
+]

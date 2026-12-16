@@ -1,0 +1,420 @@
+{
+  "startedAt": "2026-12-16T19:17:10.916Z",
+  "finishedAt": "2026-12-16T19:18:12.252Z",
+  "version": "e48ba53d517f1fc5baf877be9f001ef1b5acc09d",
+  "labId": 16,
+  "pass": true,
+  "steps": [
+    {
+      "role": "public",
+      "path": "/version",
+      "status": 200
+    },
+    {
+      "role": "public",
+      "path": "/ui/version.json",
+      "status": 200
+    },
+    {
+      "role": "admin",
+      "path": "/v1/auth/login",
+      "status": 200
+    },
+    {
+      "role": "admin",
+      "path": "/v1/auth/me",
+      "status": 200
+    },
+    {
+      "role": "ta",
+      "path": "/v1/auth/login",
+      "status": 200
+    },
+    {
+      "role": "ta",
+      "path": "/v1/auth/me",
+      "status": 200
+    },
+    {
+      "role": "foreign",
+      "path": "/v1/auth/login",
+      "status": 200
+    },
+    {
+      "role": "foreign",
+      "path": "/v1/auth/me",
+      "status": 200
+    },
+    {
+      "role": "student",
+      "path": "/v1/auth/login",
+      "status": 200
+    },
+    {
+      "role": "student",
+      "path": "/v1/auth/me",
+      "status": 200
+    },
+    {
+      "role": "other",
+      "path": "/v1/auth/login",
+      "status": 200
+    },
+    {
+      "role": "other",
+      "path": "/v1/auth/me",
+      "status": 200
+    },
+    {
+      "role": "admin",
+      "path": "/v1/classes",
+      "status": 200
+    },
+    {
+      "role": "ta",
+      "path": "/v1/labs",
+      "status": 201
+    },
+    {
+      "role": "student",
+      "path": "/v1/labs/16/submissions",
+      "status": 202
+    },
+    {
+      "role": "other",
+      "path": "/v1/labs/16/submissions",
+      "status": 202
+    },
+    {
+      "role": "other",
+      "path": "/v1/submissions/8e97088b-a858-4276-b68e-766f7d891c0d/appeals",
+      "status": 404
+    },
+    {
+      "role": "foreign",
+      "path": "/v1/labs/16/reviews",
+      "status": 404
+    },
+    {
+      "role": "student",
+      "path": "/v1/submissions/3772a35d-830e-4c46-8589-50e1f36656d9",
+      "status": 200
+    },
+    {
+      "role": "other",
+      "path": "/v1/submissions/8e97088b-a858-4276-b68e-766f7d891c0d",
+      "status": 200
+    },
+    {
+      "role": "student",
+      "path": "/v1/submissions/3772a35d-830e-4c46-8589-50e1f36656d9",
+      "status": 200
+    },
+    {
+      "role": "other",
+      "path": "/v1/submissions/8e97088b-a858-4276-b68e-766f7d891c0d",
+      "status": 200
+    },
+    {
+      "role": "student",
+      "path": "/v1/submissions/3772a35d-830e-4c46-8589-50e1f36656d9",
+      "status": 200
+    },
+    {
+      "role": "other",
+      "path": "/v1/submissions/8e97088b-a858-4276-b68e-766f7d891c0d",
+      "status": 200
+    },
+    {
+      "role": "student",
+      "path": "/v1/submissions/3772a35d-830e-4c46-8589-50e1f36656d9",
+      "status": 200
+    },
+    {
+      "role": "other",
+      "path": "/v1/submissions/8e97088b-a858-4276-b68e-766f7d891c0d",
+      "status": 200
+    },
+    {
+      "role": "other",
+      "path": "/v1/submissions/8e97088b-a858-4276-b68e-766f7d891c0d",
+      "status": 200
+    },
+    {
+      "role": "ta",
+      "path": "/v1/labs/16/human-gate",
+      "status": 200
+    },
+    {
+      "role": "ta",
+      "path": "/v1/labs/16/publish",
+      "status": 409
+    },
+    {
+      "role": "foreign",
+      "path": "/v1/labs/16/publish",
+      "status": 404
+    },
+    {
+      "role": "student",
+      "path": "/v1/labs/16/publish",
+      "status": 403
+    },
+    {
+      "role": "ta",
+      "path": "/v1/labs/16/reviews",
+      "status": 200
+    },
+    {
+      "role": "ta",
+      "path": "/v1/reviews/33bab724-87a2-4ad5-bac7-c2b53283b46b/decision",
+      "status": 204
+    },
+    {
+      "role": "ta",
+      "path": "/v1/reviews/47ecfd06-0e9e-446a-8ce0-0b81b21d6312/decision",
+      "status": 204
+    },
+    {
+      "role": "ta",
+      "path": "/v1/reviews/270a3627-477a-4b24-9f2c-e38451178c69/decision",
+      "status": 204
+    },
+    {
+      "role": "ta",
+      "path": "/v1/reviews/8dedf060-3025-4ed7-9ab0-b12cfd4a2b95/decision",
+      "status": 204
+    },
+    {
+      "role": "ta",
+      "path": "/v1/labs/16/publish",
+      "status": 200
+    },
+    {
+      "role": "student",
+      "path": "/v1/submissions/3772a35d-830e-4c46-8589-50e1f36656d9/published-grade",
+      "status": 200
+    },
+    {
+      "role": "other",
+      "path": "/v1/submissions/8e97088b-a858-4276-b68e-766f7d891c0d/published-grade",
+      "status": 200
+    },
+    {
+      "role": "student",
+      "path": "/v1/submissions/8e97088b-a858-4276-b68e-766f7d891c0d/appeals",
+      "status": 404
+    },
+    {
+      "role": "other",
+      "path": "/v1/submissions/8e97088b-a858-4276-b68e-766f7d891c0d/appeals",
+      "status": 201
+    },
+    {
+      "role": "ta",
+      "path": "/v1/appeals/16358768-1614-44a5-8956-5c487d7f02f5/decision",
+      "status": 200
+    },
+    {
+      "role": "ta",
+      "path": "/v1/appeals/16358768-1614-44a5-8956-5c487d7f02f5/decision",
+      "status": 409
+    },
+    {
+      "role": "other",
+      "path": "/v1/submissions/8e97088b-a858-4276-b68e-766f7d891c0d/appeals",
+      "status": 201
+    },
+    {
+      "role": "foreign",
+      "path": "/v1/appeals/a6d32589-b75d-4191-a46c-2dd47c1f4ef5/decision",
+      "status": 404
+    },
+    {
+      "role": "ta",
+      "path": "/v1/appeals/a6d32589-b75d-4191-a46c-2dd47c1f4ef5/decision",
+      "status": 200
+    },
+    {
+      "role": "other",
+      "path": "/v1/submissions/8e97088b-a858-4276-b68e-766f7d891c0d/published-grade",
+      "status": 200
+    },
+    {
+      "role": "ta",
+      "path": "/v1/labs/16/publish",
+      "status": 200
+    },
+    {
+      "role": "student",
+      "path": "/v1/ops/metrics",
+      "status": 401
+    },
+    {
+      "role": "observer",
+      "path": "/v1/ops/traces/8e97088b-a858-4276-b68e-766f7d891c0d",
+      "status": 200
+    },
+    {
+      "role": "observer",
+      "path": "/v1/ops/metrics?labId=16",
+      "status": 200
+    }
+  ],
+  "trace": {
+    "traceId": "8e97088b-a858-4276-b68e-766f7d891c0d",
+    "submissionId": "8e97088b-a858-4276-b68e-766f7d891c0d",
+    "attempts": [
+      {
+        "attemptId": "8180618b-8582-4923-8e21-290b1213850d",
+        "at": 1797448634184,
+        "receiptToClaimMs": 2607,
+        "outcome": "completed"
+      }
+    ],
+    "events": [
+      {
+        "at": 1797448631584,
+        "service": "api",
+        "stage": "http.response",
+        "attemptId": null,
+        "durationMs": 19,
+        "status": 202
+      },
+      {
+        "at": 1797448634192,
+        "service": "worker",
+        "stage": "queue.claim",
+        "attemptId": "8180618b-8582-4923-8e21-290b1213850d",
+        "durationMs": 0,
+        "status": null
+      },
+      {
+        "at": 1797448635808,
+        "service": "worker",
+        "stage": "sandbox.compile",
+        "attemptId": "8180618b-8582-4923-8e21-290b1213850d",
+        "durationMs": 222,
+        "status": null
+      },
+      {
+        "at": 1797448635815,
+        "service": "worker",
+        "stage": "sandbox.run",
+        "attemptId": "8180618b-8582-4923-8e21-290b1213850d",
+        "durationMs": 207,
+        "status": null
+      },
+      {
+        "at": 1797448635823,
+        "service": "worker",
+        "stage": "sandbox",
+        "attemptId": "8180618b-8582-4923-8e21-290b1213850d",
+        "durationMs": 1601,
+        "status": null
+      },
+      {
+        "at": 1797448635846,
+        "service": "worker",
+        "stage": "judge.stored",
+        "attemptId": "8180618b-8582-4923-8e21-290b1213850d",
+        "durationMs": 8,
+        "status": null
+      },
+      {
+        "at": 1797448635855,
+        "service": "worker",
+        "stage": "hard-rules",
+        "attemptId": "8180618b-8582-4923-8e21-290b1213850d",
+        "durationMs": 0,
+        "status": null
+      },
+      {
+        "at": 1797448635879,
+        "service": "worker",
+        "stage": "verdict.stored",
+        "attemptId": "8180618b-8582-4923-8e21-290b1213850d",
+        "durationMs": 7,
+        "status": null
+      },
+      {
+        "at": 1797448635885,
+        "service": "worker",
+        "stage": "job.completed",
+        "attemptId": "8180618b-8582-4923-8e21-290b1213850d",
+        "durationMs": 0,
+        "status": null
+      }
+    ],
+    "model": []
+  },
+  "metrics": {
+    "at": "2026-12-16T19:18:12.248Z",
+    "windowSeconds": 900,
+    "requests": {
+      "count": 4840,
+      "errors": 17,
+      "perSecond": 5.3778
+    },
+    "queue": {
+      "depth": 0,
+      "oldestAgeMs": null
+    },
+    "judge": {
+      "count": 2,
+      "meanReceiptToResultMs": 3421
+    },
+    "model": {
+      "calls": 0,
+      "submissions": 0,
+      "meanLatencyMs": null,
+      "timeouts": 0,
+      "errors": 0,
+      "outcomesUnavailable": 0
+    },
+    "verdicts": {
+      "total": 4,
+      "unsure": 2,
+      "unsureShare": 0.5
+    },
+    "spend": [
+      {
+        "labId": 16,
+        "provider": "gemini",
+        "capMicrousd": 0,
+        "settledMicrousd": null,
+        "unsettledOrUnknown": 0
+      },
+      {
+        "labId": 16,
+        "provider": "groq",
+        "capMicrousd": 0,
+        "settledMicrousd": null,
+        "unsettledOrUnknown": 0
+      },
+      {
+        "labId": 16,
+        "provider": "nvidia",
+        "capMicrousd": 0,
+        "settledMicrousd": null,
+        "unsettledOrUnknown": 0
+      }
+    ],
+    "slo": {
+      "minimumShare": 0.95,
+      "targetMs": 60000,
+      "transitions": [
+        {
+          "at": 1797447425201,
+          "state": "firing",
+          "eligible": 2,
+          "withinTarget": 1
+        }
+      ]
+    }
+  },
+  "mark": {
+    "original": 50,
+    "effective": 70
+  }
+}

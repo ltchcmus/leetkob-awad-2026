@@ -2541,3 +2541,44 @@ SonarCloud on PR #39 rated new security code C because it flagged
 Node's `crypto.randomInt(1000, 1400)`, preserving the jitter window and existing
 load limits. The finding and its disposition are recorded in
 [the PR quality gate](https://sonarcloud.io/dashboard?id=ltchcmus_leetkob-awad-2026&pullRequest=39).
+
+## 2026-12-17 — PA5 public cutover, queue contention and alert (Công, Codex)
+
+Công authorized the production candidate and synthetic-only load. Codex
+verified the host and HTTPS release, rehearsed opening the migrated database
+with the prior release against a separate snapshot, and cut over API, Worker
+and UI after a verified SQLite backup. The five dedicated accounts signed in.
+The public walkthrough verified review and publish gates, class isolation,
+appeal rejection, an accepted appeal from 5.0 to 7.0, and receipt replay.
+One earlier Docker attempt required UUID-based cleanup reconciliation; the judge
+SLO recorded a firing transition with one of two jobs in target.
+[Public SLO record](docs/evidence/pa5/public-slo.json) · [Public walkthrough](docs/evidence/pa5/public-walkthrough.json)
+
+Changed: the initial load exposed SQLite locks and repeated Worker restarts.
+Codex added bounded polling recovery for lock errors before a job claim and
+changed the single-host deployment to WAL after backing up the database. The
+separate-process lock regression went from RED to GREEN and the full local
+suite passed 584 tests. The initial lab reached 77/80 during the bounded run,
+with zero duplicates and seven HTTP 5xx. The remaining three jobs completed
+after cleanup was confirmed. [Incident and fix](docs/postmortem/2026-12-17-pa5-sqlite-contention.md) · [Recovery record](docs/evidence/pa5/initial-load-recovery.json)
+
+Rejected: on the first browser pilot, Codex assumed the username and password
+form was visible at page load. The pilot timed out while the page displayed the
+default bearer console. The browser driver now selects the login mode before
+checking the form and explicitly opens the student workspace after the HTTP 200
+login. The corrected real browser run displayed queued then AC in the same page
+in 3.763 seconds. [Browser result](docs/evidence/pa5/student-browser.json)
+
+The initial walkthrough traced real Groq `openai/gpt-oss-120b` with two calls,
+837.5 ms mean latency and USD 0 settled in the application ledger. The first
+load had five real calls and USD 0 settled, plus one unresolved reservation.
+Held reservations remain accounted for. The grader's Eval and tag workflow are
+separate from this live runtime evidence. [Model trace](docs/evidence/pa5/public-model-trace.json) · [Load outputs](load/RESULT.md)
+
+The fresh 80-account WAL retest finished in 169.251 seconds with 80 AC,
+zero lost or duplicate admissions, zero HTTP 5xx, and zero Worker restarts.
+The per-lab cap was USD 0. The retest ledger recorded no model dispatch or
+new charge. The uncertain reservation from the first run still held the
+Groq concurrency slot, and all 80 semantic decisions went to TA review as
+`unsure`. Codex kept the reservation and security policies intact.
+[Load output](docs/evidence/pa5/wal-load-runner-output.json) · [Ledger](docs/evidence/pa5/wal-load-ledger.json)

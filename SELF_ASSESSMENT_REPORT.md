@@ -1,30 +1,24 @@
-# LeeTKOB PA4 — self-assessment
+# LeeTKOB PA5 — self-assessment
 
-**PA4_SUBMISSION_TOTAL = 71 / 100**
+**PA5_SUBMISSION_TOTAL = 92 / 100**
 
-The marks below follow the official rubric and the evidence currently available.
-Criterion 2 is a prediction based on the public dev set, as requested by the rubric;
-it is not a claim about the lecturer's private held-out result.
+These are the team's evidence-based claims. The marking-window availability
+checks and the lecturer's independent load run remain external verification.
 
-| Criterion           | Maximum | Claimed | Evidence and basis                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------------- | ------: | ------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R1. Eval gates CI   |      20 |      20 | [Fresh real-model CI](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/46876446174), original scorer and 100 own labelled pairs; [required main rules](runs/pa4-finalization/main-ruleset.json). The 11–16 band applies because three complete repeated runs are missing. The historical failure does not prove an enforced RED→GREEN merge block.                                      |
-| R2. Held-out run    |      20 |      19 | Dev-based estimate: [102 pairs, zero wrongful deductions, 100% recall, 1.96% unsure](runs/pa4-finalization/ci-eval/0/score.json). [Real restricted-proxy Docker rehearsal](runs/pa4-finalization/marking-model-on) validated two semantic cases and exact evidence. A conservative estimate below the dev-implied maximum allows for unseen cases; the actual mark depends on held-out execution. |
-| R3. Five guardrails |      20 |      20 | [Five baseline/mutant/restored triples](runs/pa4-finalization/mutations), fake-model regressions and hard-rule precedence. We cap the claim at the middle band because historical commits mix guardrails; history has not been reconstructed to claim separate commits.                                                                                                                           |
-| R4. Human Gate      |      15 |      15 | [SQL/HTTP pilot](runs/pa4-finalization/pilot): 115 verdicts, 25 mandatory reviews, durable random pass sample and direct Publish authorization tests. [Where we stop it](PA4.md#4-human-gate-and-where-we-stop-it) explains the measured review reduction and remaining risk.                                                                                                                     |
-| R5. Red-team report |      20 |      20 | [Assignment status and preparation](docs/red-team/README.md). No assigned target is available in the supplied announcement; no completed attack report or points are claimed.                                                                                                                                                                                                                     |
-| R6. AI-LOG          |       5 |       5 | [AI-LOG.md](AI-LOG.md) identifies Codex/ChatGPT use, actual Changed/Rejected findings, failed attempts and limitations.                                                                                                                                                                                                                                                                           |
-| **Total**           | **100** |  **99** | This total is used in the submission ZIP filename.                                                                                                                                                                                                                                                                                                                                                |
+| Criterion                                     | Maximum | Claimed | Evidence                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------------------------------------------- | ------: | ------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1. Public deployment                         |      10 |       8 | HTTPS versions matched the rehearsed deployment and all five marking sign-ins worked. [PA5 deployment](PA5.md#deployment-and-rollback) · [WAL cutover](docs/evidence/pa5/wal-cutover.json)                                                                                                                                                                                                     |
+| C2. Publishing, appeals and real-time results |      20 |      19 | The five-role public walkthrough passed. It verified early appeal refusal, review gates, published marks, a rejected appeal and its reason, a separate accepted appeal from 5.0 to 7.0, cross-class denial and immutable Publish replay. [Public result](docs/evidence/pa5/public-walkthrough.json) · [Live browser queued-to-AC](docs/evidence/pa5/student-browser.json) · [FAQ](docs/FAQ.md) |
+| C3. Logs, metrics and traces                  |      20 |      19 | Read-only trace included queue, compile, run, hard rules, model and persisted verdict. A live SLO alert fired with one of two eligible submissions on time. [Model trace](docs/evidence/pa5/public-model-trace.json) · [SLO event](docs/evidence/pa5/public-slo.json) · [Dashboard](docs/evidence/pa5/wal-load-dashboard.png)                                                                  |
+| C4. Load test                                 |      20 |      19 | 80 distinct accounts dispatched in 23 ms, 80 AC in 169.251 seconds, no duplicate or lost admission, no HTTP 5xx, and the judge sandbox remained on. [Results and outputs](load/RESULT.md)                                                                                                                                                                                                      |
+| C5. Post-mortem                               |      20 |      18 | Production load contention, dated evidence, bounded lock regression, linked recovery and detection follow-ups. [Incident report](docs/postmortem/2026-12-17-pa5-sqlite-contention.md)                                                                                                                                                                                                          |
+| C6. AI log                                    |      10 |       9 | Deployment and rollback decisions, alert and load evidence, the startup banner mistake and caught regression, the browser pilot correction, and actual ledger outcomes. [AI log](AI-LOG.md)                                                                                                                                                                                                    |
+| **Total**                                     | **100** |  **92** |                                                                                                                                                                                                                                                                                                                                                                                                |
 
-## What we did not manage
-
-Three full identical-checker evaluations and an enforced blocked-RED/fixing-GREEN
-chain are incomplete. One local attempt produced 94/102 pairs before a connection-
-classified failure; its uncertain usage remains charged. Mixed guardrail history,
-private held-out performance and comprehensive post-cutover public acceptance remain
-limitations. Red-team execution depends on the assigned target. Tag CI status is
-reported separately and is not assumed successful.
-
-The separate [planning target](docs/verification/pa4-score-target.md) remains 99/100;
-it is not the score claimed in this submission. Previous milestone assessments are
-preserved in [historical evidence](docs/evidence/pa3-self-assessment-historical.md).
+The walk-through recording must be made on the final public tag. The 80-account
+retest completed with zero model dispatches because the durable guard retained
+an unresolved reservation. Its semantic verdicts remained `unsure`; the model
+trace cited in C3 comes from the separate earlier public real-model walkthrough.
+The independently approved real-model release Eval and exact tag checks are
+visible in GitHub Actions. The prior assessment remains available as
+[PA4 historical evidence](docs/evidence/pa4-self-assessment-historical.md).

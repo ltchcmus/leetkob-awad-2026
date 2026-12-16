@@ -1,0 +1,135 @@
+{
+  "modelMetrics": {
+    "calls": 2,
+    "submissions": 2,
+    "meanLatencyMs": 837.5,
+    "timeouts": 0,
+    "errors": 0,
+    "outcomesUnavailable": 0
+  },
+  "labId": 14,
+  "trace": {
+    "traceId": "bfb49d7f-0f07-45ff-aab6-b8322d007d8e",
+    "submissionId": "bfb49d7f-0f07-45ff-aab6-b8322d007d8e",
+    "attempts": [
+      {
+        "attemptId": "54e9f573-630f-4f65-a352-fca43122831e",
+        "at": 1797447613186,
+        "receiptToClaimMs": 8584,
+        "outcome": "completed"
+      }
+    ],
+    "events": [
+      {
+        "at": 1797447604625,
+        "service": "api",
+        "stage": "http.response",
+        "attemptId": null,
+        "durationMs": 45,
+        "status": 202
+      },
+      {
+        "at": 1797447613206,
+        "service": "worker",
+        "stage": "queue.claim",
+        "attemptId": "54e9f573-630f-4f65-a352-fca43122831e",
+        "durationMs": 0,
+        "status": null
+      },
+      {
+        "at": 1797447614958,
+        "service": "worker",
+        "stage": "sandbox.compile",
+        "attemptId": "54e9f573-630f-4f65-a352-fca43122831e",
+        "durationMs": 238,
+        "status": null
+      },
+      {
+        "at": 1797447614988,
+        "service": "worker",
+        "stage": "sandbox.run",
+        "attemptId": "54e9f573-630f-4f65-a352-fca43122831e",
+        "durationMs": 187,
+        "status": null
+      },
+      {
+        "at": 1797447615011,
+        "service": "worker",
+        "stage": "sandbox",
+        "attemptId": "54e9f573-630f-4f65-a352-fca43122831e",
+        "durationMs": 1723,
+        "status": null
+      },
+      {
+        "at": 1797447615074,
+        "service": "worker",
+        "stage": "judge.stored",
+        "attemptId": "54e9f573-630f-4f65-a352-fca43122831e",
+        "durationMs": 22,
+        "status": null
+      },
+      {
+        "at": 1797447615098,
+        "service": "worker",
+        "stage": "hard-rules",
+        "attemptId": "54e9f573-630f-4f65-a352-fca43122831e",
+        "durationMs": 0,
+        "status": null
+      },
+      {
+        "at": 1797447615993,
+        "service": "worker",
+        "stage": "verdict.stored",
+        "attemptId": "54e9f573-630f-4f65-a352-fca43122831e",
+        "durationMs": 22,
+        "status": null
+      },
+      {
+        "at": 1797447616031,
+        "service": "worker",
+        "stage": "job.completed",
+        "attemptId": "54e9f573-630f-4f65-a352-fca43122831e",
+        "durationMs": 0,
+        "status": null
+      }
+    ],
+    "model": [
+      {
+        "at": 1797447615143,
+        "attemptId": "54e9f573-630f-4f65-a352-fca43122831e",
+        "provider": "groq",
+        "model": "openai/gpt-oss-120b",
+        "actualModel": "openai/gpt-oss-120b",
+        "inputTokens": 633,
+        "outputTokens": 83,
+        "reasoningTokens": 117,
+        "durationMs": 826,
+        "outcome": "success"
+      }
+    ]
+  },
+  "sourceSha": "22186b5cd2752ee122c04f391b3e6553db99e6e7",
+  "spend": [
+    {
+      "labId": 14,
+      "provider": "gemini",
+      "capMicrousd": 0,
+      "settledMicrousd": null,
+      "unsettledOrUnknown": 0
+    },
+    {
+      "labId": 14,
+      "provider": "groq",
+      "capMicrousd": 0,
+      "settledMicrousd": 0,
+      "unsettledOrUnknown": 0
+    },
+    {
+      "labId": 14,
+      "provider": "nvidia",
+      "capMicrousd": 0,
+      "settledMicrousd": null,
+      "unsettledOrUnknown": 0
+    }
+  ]
+}
