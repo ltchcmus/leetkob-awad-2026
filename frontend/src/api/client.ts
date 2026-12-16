@@ -9,6 +9,10 @@ import type {
   SubmissionReceipt,
   SubmissionListItem,
   PublishedResult,
+  PublishedGrade,
+  Appeal,
+  AppealOutcome,
+  TaAppeal,
   VersionInfo,
   ClassSummary,
   ListedLab,
@@ -348,6 +352,26 @@ export function createClient(hooks: ClientHooks) {
         method: 'GET',
         path: `/v1/submissions/${submissionId}/result`,
         signal,
+      }),
+    getPublishedGrade: (submissionId: string, signal?: AbortSignal) =>
+      request<PublishedGrade>({
+        method: 'GET',
+        path: `/v1/submissions/${submissionId}/published-grade`,
+        signal,
+      }),
+    openAppeal: (submissionId: string, constraintId: string, reason: string) =>
+      request<Appeal>({
+        method: 'POST',
+        path: `/v1/submissions/${submissionId}/appeals`,
+        body: { constraintId, reason },
+      }),
+    getAppeals: (labId: number, signal?: AbortSignal) =>
+      request<{ items: TaAppeal[] }>({ method: 'GET', path: `/v1/labs/${labId}/appeals`, signal }),
+    decideAppeal: (appealId: string, decision: AppealOutcome, reason: string) =>
+      request<Appeal>({
+        method: 'POST',
+        path: `/v1/appeals/${appealId}/decision`,
+        body: { decision, reason },
       }),
     getReviews: (labId: number, signal?: AbortSignal) =>
       request<ReviewList>({ method: 'GET', path: `/v1/labs/${labId}/reviews`, signal }),

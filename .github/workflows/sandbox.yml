@@ -2,10 +2,19 @@ name: Sandbox
 
 on:
   pull_request:
-    branches: [main, integration/pa3, integration/pa4]
+    branches:
+      [main, integration/pa3, integration/pa4, integration/pa5, integration/pa6]
   push:
-    branches: [main, integration/pa3, integration/pa4, feat/cong-p03-sandbox]
-    tags: [pa3, pa4]
+    branches:
+      [
+        main,
+        integration/pa3,
+        integration/pa4,
+        integration/pa5,
+        integration/pa6,
+        feat/cong-p03-sandbox,
+      ]
+    tags: [pa3, pa4, pa5]
   workflow_dispatch:
 
 permissions:

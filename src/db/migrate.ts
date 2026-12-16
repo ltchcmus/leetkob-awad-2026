@@ -15,6 +15,8 @@ export function applyMigrations(db: DatabaseSync): void {
     [9, "009_publication_policy.sql"],
     [10, "010_published_results.sql"],
     [11, "011_auth.sql"],
+    [13, "013_appeals.sql"],
+    [14, "014_observability.sql"],
   ] as const)
     applyMigration(db, version, file);
 }

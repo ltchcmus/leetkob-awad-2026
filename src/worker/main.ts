@@ -5,6 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { WorkflowRepository } from "../db/workflow-repository.ts";
 import { processOneJob } from "./worker.ts";
 import type { PipelineAdapters, WorkerEvent } from "./types.ts";
+import { Operations } from "../observability.ts";
 
 function integer(
   name: string,
@@ -50,6 +51,7 @@ async function main(): Promise<void> {
     3_600_000,
   );
   const repo = new WorkflowRepository(databasePath);
+  const operations = new Operations(repo.db);
   const stop = new AbortController();
   const shutdown = () => stop.abort();
   process.once("SIGTERM", shutdown);
@@ -67,6 +69,7 @@ async function main(): Promise<void> {
           adapterTimeoutMs,
           signal: stop.signal,
           onEvent: log,
+          operations,
         });
         if (result === "quarantined")
           throw new Error("Operator reconciliation is required");

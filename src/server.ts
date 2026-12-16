@@ -6,6 +6,7 @@ import { WorkflowRepository } from "./db/workflow-repository.ts";
 import { isAbsolute } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { AppOptions } from "./app.ts";
+import { Operations } from "./observability.ts";
 
 const token = process.env.DEMO_AUTH_TOKEN ?? "";
 const host = process.env.HOST ?? "127.0.0.1";
@@ -30,20 +31,26 @@ if (!Number.isInteger(port) || port < 1 || port > 65535)
   throw new Error("PORT must be 1 through 65535.");
 mkdirSync(dirname(databasePath), { recursive: true });
 const repository = new WorkflowRepository(databasePath);
+const operations = new Operations(repository.db);
+const monitor = setInterval(() => operations.updateSlo(), 30_000);
+monitor.unref();
 const server = createApp({
   repository,
   authenticate,
+  operations,
+  ...(process.env.OPS_READ_TOKEN && {
+    observerToken: process.env.OPS_READ_TOKEN,
+  }),
   sessionAuthenticator: new PersistentAuthenticator(repository.db, {
     registrationEnabled: process.env.STUDENT_REGISTRATION_ENABLED === "true",
     secureCookies: process.env.NODE_ENV === "production",
   }),
 });
 server.listen(port, host, () => {
-  console.info(
-    `LeeTKOB demo listening on ${host}:${port}; model spending disabled.`,
-  );
+  console.info(`LeeTKOB demo listening on ${host}:${port}.`);
 });
 function shutdown(): void {
+  clearInterval(monitor);
   server.close(() => {
     repository.close();
   });

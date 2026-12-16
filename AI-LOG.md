@@ -2452,3 +2452,92 @@ Marking credentials remain a separate private attachment, never in Git or the ZI
 Preserved raw finalization capture bytes through Git/formatter attributes; TAP diff
 whitespace and synthetic input snapshots are retained rather than reformatted.
 Source/test formatting and lint requirements remain unchanged.
+
+## 2026-12-16 — PA5 baseline and appeals design (Công, Codex)
+
+Task: prepare the existing product for appeals, automatic judge status and
+operational verification. Base `c799783d59aacb667d1bf57c72078a437497a01a`.
+
+Changed: drafted the appeal contract and its acceptance checks, and ignored
+the private marking access file. The design keeps the original publication
+receipt and adds an effective mark backed by audited TA decisions. The
+student's seven-day window and final rejection follow FAQ-13 and FAQ-14.
+
+Checks: Node 24.11.0 typecheck passed. The original manifest verified 128
+official files and the focused published-results suite passed 4/4. These
+checks establish the pre-change publication baseline.
+
+Rejected: changing the published snapshot in place and reopening rejected
+appeals in the student workflow. Identified an outstanding publication-writer
+migration proposal in PR #37 that must be reconciled before schema release.
+
+## 2026-12-16 — student judge status pilot (Công, Codex)
+
+Task: keep the existing student status panel updating through extended queue
+delays and temporary backpressure. Base `c799783d59aacb667d1bf57c72078a437497a01a`.
+Added three focused component regressions. The first harness attempt lacked a DOM
+and then a required Toast provider. Corrected the harness setup and left the
+behavioral assertions unchanged. The baseline then failed the long-job and
+HTTP 429 cases while the permanent authentication error check passed.
+
+Changed: pending polls continue beyond 100 seconds, transient responses use
+bounded backoff and honor Retry-After, hidden tabs poll less often, and abort
+removes timers and listeners. Kept the existing student status API and permanent
+error handling. Rejected adding a socket protocol for this change.
+
+Checks: `npm --prefix frontend test -- src/test/submission-status.test.tsx`
+passed 3/3, and `npm --prefix frontend run typecheck` exited 0 on Node 24.11.0.
+The pilot used simulated API responses and a fake clock. A real worker
+walkthrough remains part of integrated acceptance.
+
+## 2026-12-16 — PA5 feature implementation (Công, Codex)
+
+Base `a418041a4fa4c42040f659c6349f0cbfbe6cf3bc`. Công confirmed local execution
+with one checkpoint commit per phase. Kept migration 012 available for the
+publication-writer change. Added migrations 013 and 014 for appeals and operations.
+The migration count tests now assert the expanded schema. Their checksum, rollback
+and retention assertions are unchanged.
+
+Changed: implemented a separate published-grade API, one-appeal-per-deduction
+creation and an append-only TA decision. Kept original Publish receipts and
+results stable. Added student and TA UI, persistent operations events and SLO
+transitions, a read-only dashboard, and a bounded Docker load runner. Extended
+the existing checks to PA5 paths and the release tag.
+
+The first appeal pilot reached the missing published-grade route and failed.
+After implementation, TypeScript caught a constructor parameter property that
+Node's type stripping cannot erase. Changed it to a declared field with an
+explicit assignment. The focused appeal/publication/observability/persistence
+pilot then passed 41/41. The operations test used a disposable database and an
+aged synthetic job. Live alert evidence, load metrics, provider cost and deployment
+acceptance will be recorded only after their respective runs.
+
+## 2026-12-16 — PA5 full local regression and startup repair (Công, Codex)
+
+The first full backend run on `cbaf68a` passed 581 of 583 tests. Two startup
+tests timed out because the assistant changed the startup banner prefix used by
+the test harness. Restored the expected prefix in `src/server.ts` without
+restoring the obsolete spending statement or editing the tests. The focused
+startup suite passed 4/4 and the full backend rerun passed 583/583.
+
+The frontend passed all 43 tests and built successfully. Docker MODEL_OFF
+generated 102 pairs with zero wrongful deductions. The original scorer exited 1
+with recall 40.54% and unsure rate 46.08%, as semantic cases stay undecided
+offline. The two-account loopback HTTPS load pilot used real Docker workers and
+recorded 2/2 accepted, 2/2 final, zero duplicates, zero HTTP 5xx and zero model
+calls, with traces through persisted verdicts. This pilot did not consume provider
+quota or measure production throughput. See [validation](docs/verification/pa5-local-validation.md).
+
+Sandbox first passed 103/104. The official sort-merge walkthrough returned TLE
+when it expected AC. The isolated case passed on the same image with unchanged
+limits and assertions. Then the complete serial suite passed 104/104, including
+M1–M9, and left zero labeled containers. The cause of the initial TLE remains
+unconfirmed.
+
+## 2026-12-17 — PA5 load runner quality gate (Công, Codex)
+
+SonarCloud on PR #39 rated new security code C because it flagged
+`Math.random()` in the load runner's polling jitter (S2245). Replaced it with
+Node's `crypto.randomInt(1000, 1400)`, preserving the jitter window and existing
+load limits. The finding and its disposition are recorded in
+[the PR quality gate](https://sonarcloud.io/dashboard?id=ltchcmus_leetkob-awad-2026&pullRequest=39).

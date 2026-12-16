@@ -7,9 +7,16 @@ import { useClient } from '../state/session';
 import { Banner, CopyButton, ErrorBanner, JobBadge, JudgeBadge, Spinner } from './ui';
 
 const POLL_MS = 1500;
-const POLL_MAX_MS = 100_000;
+const MAX_BACKOFF_MS = 12_000;
+const HIDDEN_POLL_MS = 15_000;
 
-type Phase = 'polling' | 'done' | 'timeout' | 'error';
+type Phase = 'polling' | 'done' | 'error';
+
+function pollDelay(attempt: number, retryAfterMs = 0): number {
+  const base = Math.min(MAX_BACKOFF_MS, POLL_MS * 2 ** Math.min(attempt, 3));
+  const visibleDelay = Math.min(MAX_BACKOFF_MS, base + Math.random() * 500);
+  return Math.max(visibleDelay, retryAfterMs, document.hidden ? HIDDEN_POLL_MS : 0);
+}
 
 export function SubmissionStatusPanel({ submissionId }: { submissionId: string }) {
   const client = useClient();
@@ -27,43 +34,40 @@ export function SubmissionStatusPanel({ submissionId }: { submissionId: string }
     setFetchedAt(null);
   }, [submissionId]);
 
-  // One outstanding request at a time, bounded, abortable, honours Retry-After on 503.
+  // Keep one request active and continue until the server returns a terminal state.
   useEffect(() => {
     const ac = new AbortController();
-    const end = Date.now() + POLL_MAX_MS;
     setPhase('polling');
     setError(null);
     void (async () => {
-      let backoff = 0;
-      while (!ac.signal.aborted && Date.now() < end) {
+      let pendingCount = 0;
+      let failures = 0;
+      while (!ac.signal.aborted) {
         try {
           const res = await client.getSubmission(submissionId, ac.signal);
           if (ac.signal.aborted) return;
           setData(res.data);
           setFetchedAt(Date.now());
-          backoff = 0;
+          failures = 0;
           if (res.data.status === 'completed' || res.data.status === 'failed') {
             setPhase('done');
             return;
           }
+          await sleep(pollDelay(Math.floor(pendingCount++ / 4)), ac.signal);
         } catch (e) {
           if (ac.signal.aborted || isAbort(e)) return;
           if (
             e instanceof ApiError &&
-            (e.status === 503 || e.network || e.timeout) &&
-            backoff < 4
+            (e.status === 429 || e.status === 503 || e.network || e.timeout)
           ) {
-            backoff += 1;
-            await sleep(e.retryAfterMs ?? 1500 * backoff, ac.signal);
+            await sleep(pollDelay(failures++, e.retryAfterMs ?? 0), ac.signal);
             continue;
           }
           setError(e);
           setPhase('error');
           return;
         }
-        await sleep(POLL_MS, ac.signal);
       }
-      if (!ac.signal.aborted) setPhase('timeout');
     })();
     return () => ac.abort();
   }, [client, submissionId, tick]);
@@ -102,7 +106,7 @@ export function SubmissionStatusPanel({ submissionId }: { submissionId: string }
             type="button"
             className="btn btn-secondary btn-sm"
             onClick={() => setTick((t) => t + 1)}
-            disabled={phase === 'polling' && data === null && !error}
+            disabled={phase === 'polling'}
           >
             ↻ Làm mới
           </button>
@@ -195,14 +199,8 @@ export function SubmissionStatusPanel({ submissionId }: { submissionId: string }
         ) : null}
       </div>
 
-      {phase === 'timeout' ? (
-        <Banner tone="warn" title="Đã dừng tự theo dõi sau ~100 giây">
-          Chưa thấy trạng thái cuối. Bấm “Làm mới” để theo dõi tiếp — không cần nộp lại.
-        </Banner>
-      ) : null}
       <p className="hint top-gap-sm">
-        Sinh viên chỉ thấy kết quả judge. API hiện tại không trả đánh giá AI, evidence, điểm trừ hay
-        điểm đã công bố — kể cả sau khi TA công bố.
+        Kết quả chấm test được cập nhật tự động. Xem điểm ở mục kết quả đã công bố.
       </p>
     </section>
   );

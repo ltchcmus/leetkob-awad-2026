@@ -10,6 +10,7 @@ import { StudentWorkPage } from './pages/StudentWorkPage';
 import { StudentSubmissionsPage } from './pages/StudentSubmissionsPage';
 import { AdminPage } from './pages/AdminPage';
 import { HelpPage } from './pages/HelpPage';
+import { OperationsPage } from './pages/OperationsPage';
 import { AccountSettingsPage } from './pages/AccountSettingsPage';
 import { DataProvider } from './state/data';
 import { defaultRoute, ROUTES, useHashRoute } from './state/router';
@@ -56,6 +57,9 @@ function Routes() {
       break;
     case '/help':
       page = <HelpPage />;
+      break;
+    case '/operations':
+      page = <OperationsPage />;
       break;
     case '/settings':
       page = <AccountSettingsPage />;

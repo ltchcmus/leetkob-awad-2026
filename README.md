@@ -1,4 +1,4 @@
-# LeeTKOB — PA#4
+# LeeTKOB
 
 **CSC13114 — Advanced Web Application Development (2026–2027)**
 
@@ -8,9 +8,10 @@ and checks Accepted submissions against hard rules and guarded semantic constrai
 The model provides verdicts and source evidence, while TAs control deductions,
 review required verdicts and publish marks through an atomic publication gate.
 
-**Team score estimate (optimistic target): 99/100.** See the [rubric self-assessment](SELF_ASSESSMENT_REPORT.md)
-for the evidence-supported submission score and criterion-level limitations.
-The target includes requirements not yet fully verified.
+See [PA5 development and validation](PA5.md) for appeals, judge status,
+observability and load. [PA4 submission evidence](PA4.md) and its
+[historical assessment](docs/evidence/pa4-self-assessment-historical.md) remain
+available for the earlier milestone.
 
 ## Team
 

@@ -39,15 +39,22 @@ export function useReviewFetcher() {
 }
 
 export function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return Promise.resolve();
   return new Promise((resolve) => {
-    const t = window.setTimeout(resolve, ms);
-    signal.addEventListener(
-      'abort',
-      () => {
-        window.clearTimeout(t);
-        resolve();
-      },
-      { once: true },
-    );
+    // Browser timers clamp oversized delays incorrectly. Chain bounded slices.
+    let remaining = ms;
+    let timer: number;
+    const finish = () => {
+      window.clearTimeout(timer);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    };
+    const schedule = () => {
+      const interval = Math.min(remaining, 2_147_483_647);
+      remaining -= interval;
+      timer = window.setTimeout(remaining > 0 ? schedule : finish, interval);
+    };
+    signal.addEventListener('abort', finish, { once: true });
+    schedule();
   });
 }

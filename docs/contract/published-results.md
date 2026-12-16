@@ -13,3 +13,7 @@ Only the student who owns the submission can read it. Other students receive
 receive 401. Results do not exist before publication. The endpoint never exposes
 AI verdicts, evidence, reasons, review state, provisional marks, sampling data,
 or Human Gate metadata.
+
+PA5 adds a separate published-grade resource for confirmed deduction details,
+appeal decisions and effective marks. The original response above remains the
+unchanged publication snapshot. [Appeals API](appeals-proposal.md)

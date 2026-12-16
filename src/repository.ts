@@ -211,6 +211,20 @@ export class PublicationRepository {
         .run(labId, receipt.publishedAt, labId);
       this.db
         .prepare(
+          `INSERT INTO published_deduction_details
+             (lab_id, submission_id, constraint_id, constraint_text, evidence, reason)
+           SELECT result.lab_id, result.submission_id, review.constraint_id,
+                  json_extract(item.value, '$.text'), review.evidence, review.reason
+           FROM published_results result
+           JOIN reviews review ON review.submission_id = result.submission_id
+           JOIN submission_snapshots snapshot ON snapshot.submission_id = result.submission_id
+           JOIN json_each(snapshot.payload, '$.constraints') item
+             ON json_extract(item.value, '$.id') = review.constraint_id
+           WHERE result.lab_id = ? AND review.decision = 'violation'`,
+        )
+        .run(labId);
+      this.db
+        .prepare(
           `INSERT INTO publication_audit (lab_id, actor_id, at, event)
            VALUES (?, ?, ?, 'lab.published')`,
         )

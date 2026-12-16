@@ -5,6 +5,7 @@ import { checkSubmission } from "../checker/orchestrator.ts";
 import type { RunInSandbox, SandboxPolicy } from "../sandbox/contract.ts";
 import { runInSandbox } from "../sandbox/runner.ts";
 import type { PipelineAdapters } from "./types.ts";
+import { observeWorker } from "../observability.ts";
 
 export function createExecutionAdapters(
   trustedPolicy: SandboxPolicy,
@@ -110,6 +111,9 @@ export function createExecutionAdapters(
           cleanupSucceeded,
         };
       }
+      observeWorker("sandbox.compile", result.compile.wallTimeMs);
+      for (const item of result.tests)
+        observeWorker("sandbox.run", item.result.wallTimeMs);
       return {
         kind: "judged",
         judgeStatus: result.judgeStatus,
