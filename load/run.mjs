@@ -1,5 +1,5 @@
 /* global AbortSignal, console, fetch, performance, process, URL */
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const windowMs = 10_000;
@@ -222,7 +222,7 @@ async function runLoad(config) {
       );
     }
     if (active.some((row) => row.finalMs === null && !row.failure))
-      await sleep(1_000 + Math.random() * 400, undefined, {
+      await sleep(randomInt(1_000, 1_400), undefined, {
         signal: runSignal,
       });
   }

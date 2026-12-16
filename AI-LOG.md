@@ -2533,3 +2533,11 @@ when it expected AC. The isolated case passed on the same image with unchanged
 limits and assertions. Then the complete serial suite passed 104/104, including
 M1–M9, and left zero labeled containers. The cause of the initial TLE remains
 unconfirmed.
+
+## 2026-12-17 — PA5 load runner quality gate (Công, Codex)
+
+SonarCloud on PR #39 rated new security code C because it flagged
+`Math.random()` in the load runner's polling jitter (S2245). Replaced it with
+Node's `crypto.randomInt(1000, 1400)`, preserving the jitter window and existing
+load limits. The finding and its disposition are recorded in
+[the PR quality gate](https://sonarcloud.io/dashboard?id=ltchcmus_leetkob-awad-2026&pullRequest=39).

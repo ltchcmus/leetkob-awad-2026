@@ -38,3 +38,16 @@ The VPS was checked read-only. It had 2 vCPU, about 887 MiB visible RAM and
 Linux Docker with cgroup v2. The live service remained on the earlier PA4 runtime.
 Public staging load and alert evidence, real-model evaluation and an approved
 production migration and rollback rehearsal are required before release claims.
+
+## Five-role loopback walkthrough, 17 December 2026
+
+Two distinct synthetic students submitted through the HTTP API. Both progressed
+from queued to AC through the real Docker worker. The alternate TA received 404
+for the review queue, Publish and appeal decision. Early and cross-student appeal
+requests received 404, and Publish with pending reviews received 409. The own TA
+published after completing reviews. The two students saw 10 and 5 points. A
+rejected appeal showed its reason and returned 409 on a conflicting later
+decision. Accepting the other appeal changed the effective grade to 7 while the
+original remained 5. The Publish receipt replayed identically and both decision
+records survived opening a new SQLite connection. The pilot used hard rules and
+MODEL_OFF, with zero real model calls. Public walkthrough remains outstanding.
