@@ -19,6 +19,25 @@ function integer(
   return value;
 }
 
+async function openRepository(path: string): Promise<WorkflowRepository> {
+  const deadline = performance.now() + 5_000;
+  for (;;) {
+    try {
+      return new WorkflowRepository(path);
+    } catch (error) {
+      if (
+        !(error instanceof Error) ||
+        !("errcode" in error) ||
+        (error.errcode !== 5 && error.errcode !== 6) ||
+        performance.now() >= deadline
+      )
+        throw error;
+      console.info(JSON.stringify({ event: "worker.storage_open_busy" }));
+      await delay(250);
+    }
+  }
+}
+
 async function main(): Promise<void> {
   const databasePath = process.env.DATABASE_PATH;
   const adapterPath = process.env.WORKER_ADAPTER_MODULE;
@@ -50,7 +69,7 @@ async function main(): Promise<void> {
     1,
     3_600_000,
   );
-  const repo = new WorkflowRepository(databasePath);
+  const repo = await openRepository(databasePath);
   const operations = new Operations(repo.db);
   const stop = new AbortController();
   const shutdown = () => stop.abort();

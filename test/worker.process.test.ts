@@ -104,6 +104,46 @@ test(
 );
 
 test(
+  "worker waits through SQLite locks at startup and queue claim",
+  { timeout: 15000 },
+  async (t) => {
+    const { repo, path, enqueue } = workflowFixture(t);
+    const { submissionId } = enqueue();
+    const worker = startWorker(t, path);
+    try {
+      repo.db.exec("BEGIN EXCLUSIVE");
+      try {
+        await waitFor(worker.child, worker.output, "worker.storage_open_busy");
+      } finally {
+        repo.db.exec("ROLLBACK");
+      }
+      repo.db.exec("BEGIN IMMEDIATE");
+      try {
+        await waitFor(worker.child, worker.output, "worker.queue_claim_busy");
+      } finally {
+        repo.db.exec("ROLLBACK");
+      }
+      await waitFor(worker.child, worker.output, "job.completed");
+      assert.equal(
+        repo.getSubmissionForStudent(people.student, submissionId).judgeVerdict,
+        "AC",
+      );
+      assert.equal(
+        repo.db.prepare("SELECT COUNT(*) AS n FROM attempts").get()?.n,
+        1,
+      );
+      assert.equal(
+        repo.db.prepare("SELECT COUNT(*) AS n FROM verdict_sets").get()?.n,
+        1,
+      );
+    } finally {
+      worker.child.kill();
+      await exit(worker.child);
+    }
+  },
+);
+
+test(
   "crashing a leased worker recovers after restart without duplicate persisted verdicts",
   { timeout: 15000 },
   async (t) => {

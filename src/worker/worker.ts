@@ -1,6 +1,7 @@
 import type { WorkflowRepository } from "../db/workflow-repository.ts";
 import { createHash } from "node:crypto";
 import { WorkflowError } from "../queue/types.ts";
+import { Problem } from "../problem.ts";
 import { observeWorker, workerTrace } from "../observability.ts";
 import type {
   Claim,
@@ -250,7 +251,15 @@ export async function processOneJob(
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 3_600_000)
     throw new Error("Invalid adapter timeout");
   if (options.signal?.aborted) return "idle";
-  const claim = repo.claimJob(options.workerId, { now: now(), leaseMs });
+  let claim: Claim | null;
+  try {
+    claim = repo.claimJob(options.workerId, { now: now(), leaseMs });
+  } catch (error) {
+    if (!(error instanceof Problem) || error.kind !== "publication-unavailable")
+      throw error;
+    options.onEvent?.({ event: "worker.queue_claim_busy" });
+    return "retry";
+  }
   if (!claim) return "idle";
   const operations = options.operations;
   const processClaim = async (): Promise<
