@@ -107,6 +107,22 @@ sudo sh -c 'umask 077; sqlite3 /var/lib/leetkob/app.db ".backup $1"' sh "$backup
 sudo sqlite3 "$backup" 'PRAGMA integrity_check;'
 ```
 
+On the single-host deployment, switch the persistent database to write-ahead
+logging while both services are stopped and after verifying the backup. This
+lets API reads continue while the worker writes. SQLite still serializes
+writers, so preserve the bounded busy timeout and keep transactions short.
+Use the application service identity to verify filesystem access:
+
+```sh
+sudo -u leetkob-api sqlite3 /var/lib/leetkob/app.db 'PRAGMA journal_mode=WAL;'
+```
+
+Require the returned mode to be `wal`. The service users must share group
+write access to the database directory and its SQLite sidecars. Use SQLite's
+backup interface while WAL is enabled and preserve the journal files during
+recovery. After restarting, check the worker's `worker.storage_open_busy`
+and `worker.queue_claim_busy` events alongside queue depth and restart counts.
+
 On first startup the database is created by the API, so a backup applies
 only when the existing database is present. Save the prior release path,
 judge reference and backup before the switch. With an approved path in
