@@ -1,0 +1,26 @@
+{
+  "release": "22186b5cd2752ee122c04f391b3e6553db99e6e7",
+  "labId": 13,
+  "targetMs": 60000,
+  "minimumShare": 0.95,
+  "transition": {
+    "at": "2026-12-16T18:57:05.201000+00:00",
+    "state": "firing",
+    "eligible": 2,
+    "withinTarget": 1
+  },
+  "samples": [
+    {
+      "submissionId": "8b995331-2f56-45f1-961f-6346541729b5",
+      "receivedAt": "2026-12-16T18:55:55.026000+00:00",
+      "judgeStoredAt": "2026-12-16T18:59:50.002000+00:00",
+      "receiptToStoredMs": 234976
+    },
+    {
+      "submissionId": "8d57347c-644b-438a-8be4-576ff3064786",
+      "receivedAt": "2026-12-16T18:55:55.094000+00:00",
+      "judgeStoredAt": "2026-12-16T18:56:12.704000+00:00",
+      "receiptToStoredMs": 17610
+    }
+  ]
+}

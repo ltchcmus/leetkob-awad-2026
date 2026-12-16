@@ -1,0 +1,16 @@
+{
+  "migrationsAfter": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14],
+  "version": {
+    "sha": "e48ba53d517f1fc5baf877be9f001ef1b5acc09d",
+    "sourceTree": "aaa983041a09a753d9d5cfb9836582572a17fcfd",
+    "frontendSha": "e48ba53d517f1fc5baf877be9f001ef1b5acc09d",
+    "deployedAt": "2026-12-17T02:16:56.025832+07:00"
+  },
+  "existingCountsPreserved": true,
+  "rehearsal": "PASS",
+  "migrationsBefore": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14],
+  "sqliteJournalMode": "wal",
+  "status": "deployed",
+  "backupIntegrity": "ok",
+  "previousSha": "22186b5cd2752ee122c04f391b3e6553db99e6e7"
+}

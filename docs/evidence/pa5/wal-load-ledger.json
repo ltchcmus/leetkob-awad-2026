@@ -1,0 +1,25 @@
+{
+  "labId": 18,
+  "providerCapColumns": ["provider", "rpm", "rpd", "tpm", "tpd", "concurrency"],
+  "unresolvedReservationColumns": [
+    "lab",
+    "provider",
+    "state",
+    "transportOutcome",
+    "httpStatus",
+    "count"
+  ],
+  "verdictColumns": ["constraint", "verdict", "origin", "reason", "count"],
+  "providerCap": [
+    ["gemini", 1, 1, 1000, 1000, 1],
+    ["groq", 10, 100, 8000, 200000, 1],
+    ["nvidia", 1, 5, 8000, 1000, 1]
+  ],
+  "unresolvedReservations": [[15, "groq", "uncertain", null, null, 1]],
+  "verdicts": [
+    ["C1", "pass", "hard-rule", null, 80],
+    ["C2", "unsure", "guardrail", "quota", 79],
+    ["C2", "unsure", "guardrail", "rejected", 1]
+  ],
+  "jobs": [["completed", 80]]
+}

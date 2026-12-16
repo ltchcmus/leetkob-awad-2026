@@ -1,0 +1,131 @@
+{
+  "labId": 18,
+  "observedFrom": "2026-12-16T19:18:40.372051+00:00",
+  "observedTo": "2026-12-16T19:21:33.930396+00:00",
+  "sampleCount": 36,
+  "successfulSampleCount": 36,
+  "sampleErrors": {},
+  "processorUtilizationPct": {
+    "peak": 55.56,
+    "median": 29.99
+  },
+  "ioWaitPct": {
+    "peak": 49.36,
+    "median": 43.88
+  },
+  "memoryMinAvailableMiB": 3057.1,
+  "swapMaxUsedMiB": 0.0,
+  "loadAverageOneMinutePeak": 3.46,
+  "peakPendingQueue": 79,
+  "finalQueue": {
+    "completed": 80
+  },
+  "containerPolicyObserved": ["[] false bridge"],
+  "model": {
+    "calls": 0,
+    "submissions": 0,
+    "meanLatencyMs": null,
+    "timeouts": 0,
+    "errors": 0,
+    "outcomesUnavailable": 0
+  },
+  "spend": [
+    {
+      "labId": 18,
+      "provider": "gemini",
+      "capMicrousd": 0,
+      "settledMicrousd": null,
+      "unsettledOrUnknown": 0
+    },
+    {
+      "labId": 18,
+      "provider": "groq",
+      "capMicrousd": 0,
+      "settledMicrousd": null,
+      "unsettledOrUnknown": 0
+    },
+    {
+      "labId": 18,
+      "provider": "nvidia",
+      "capMicrousd": 0,
+      "settledMicrousd": null,
+      "unsettledOrUnknown": 0
+    }
+  ],
+  "slo": {
+    "minimumShare": 0.95,
+    "targetMs": 60000,
+    "transitions": [
+      {
+        "at": 1797448792624,
+        "state": "firing",
+        "eligible": 82,
+        "withinTarget": 28
+      },
+      {
+        "at": 1797448702582,
+        "state": "recovered",
+        "eligible": 2,
+        "withinTarget": 2
+      },
+      {
+        "at": 1797447425201,
+        "state": "firing",
+        "eligible": 2,
+        "withinTarget": 1
+      }
+    ]
+  },
+  "runId": "b533a8bd-3b5e-464e-8c50-b0bb4e0047d1",
+  "origin": "https://lethanhcong.click",
+  "sha": "e48ba53d517f1fc5baf877be9f001ef1b5acc09d",
+  "firstSentAt": "2026-12-16T19:18:41.271Z",
+  "lastSentAt": "2026-12-16T19:18:41.295Z",
+  "dispatchWindowMs": 23,
+  "attempted": 80,
+  "accepted": 80,
+  "final": 80,
+  "failed": 0,
+  "duplicateCount": 0,
+  "rosterVerified": true,
+  "httpStatuses": {
+    "200": 3641,
+    "202": 80
+  },
+  "serverErrors": 0,
+  "receiptToObservedJudgeMs": {
+    "p50": 89916,
+    "p95": 162167
+  },
+  "queueDrainMs": 169251.171928,
+  "modelSubmissions": 0,
+  "modelCalls": 0,
+  "pass": true,
+  "spendObservedAfterChecker": [
+    {
+      "labId": 18,
+      "provider": "gemini",
+      "capMicrousd": 0,
+      "settledMicrousd": null,
+      "unsettledOrUnknown": 0
+    },
+    {
+      "labId": 18,
+      "provider": "groq",
+      "capMicrousd": 0,
+      "settledMicrousd": null,
+      "unsettledOrUnknown": 0
+    },
+    {
+      "labId": 18,
+      "provider": "nvidia",
+      "capMicrousd": 0,
+      "settledMicrousd": null,
+      "unsettledOrUnknown": 0
+    }
+  ],
+  "judgeCounts": {
+    "AC": 80
+  },
+  "failureCounts": {}
+}

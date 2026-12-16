@@ -8,7 +8,7 @@ and checks Accepted submissions against hard rules and guarded semantic constrai
 The model provides verdicts and source evidence, while TAs control deductions,
 review required verdicts and publish marks through an atomic publication gate.
 
-See [PA5 development and validation](PA5.md) for appeals, judge status,
+See [PA5 release and verification](PA5.md) for appeals, judge status,
 observability and load. [PA4 submission evidence](PA4.md) and its
 [historical assessment](docs/evidence/pa4-self-assessment-historical.md) remain
 available for the earlier milestone.
@@ -28,10 +28,9 @@ available for the earlier milestone.
 - [Runtime version](https://lethanhcong.click/version) · [frontend version](https://lethanhcong.click/ui/version.json)
 - [PA4 tagged source](https://github.com/ltchcmus/leetkob-awad-2026/tree/pa4)
 
-The deployed backend and frontend source is `5b90cb6e714cc3ccabe216f90425a5fdcfb30ecc`.
-API, Worker and Caddy passed essential health checks following migration 011.
-The tag workflow runs listed below identify commit `069979baac919b96af501b6ca4a34ce787a9b77c`.
-Deployment and tag provenance are recorded separately in [PA4.md](PA4.md).
+The version endpoints report the current PA5 deployment SHA. The PA5 report
+links the public walkthrough procedure, verified runtime evidence, and the load
+test results. Historical tag and deployment provenance is recorded in [PA4.md](PA4.md).
 
 ## PA4 functionality
 
