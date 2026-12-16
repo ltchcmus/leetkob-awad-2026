@@ -7,12 +7,16 @@ import { Problem, problems } from "./problem.ts";
 import type { FieldError } from "./problem.ts";
 import type { Principal, PublicationRepository } from "./repository.ts";
 import { PersistentAuthenticator, requireSameOrigin } from "./auth.ts";
+import { AppealsRepository } from "./db/appeals.ts";
+import { observerAuthorized, type Operations } from "./observability.ts";
 
 export interface AppOptions {
   repository: PublicationRepository;
   authenticate: (request: IncomingMessage) => Principal | undefined;
   clock?: () => Date;
   sessionAuthenticator?: PersistentAuthenticator;
+  operations?: Operations;
+  observerToken?: string;
 }
 
 const securityHeaders = {
@@ -254,10 +258,52 @@ export function createApp(options: AppOptions): Server {
   return createServer((request, response) => {
     let instance = "/v1";
     let allowedMethod = "POST";
+    const requestStarted = Date.now();
+    let observedSubmissionId: string | undefined;
+    if (options.operations)
+      response.once("finish", () => {
+        options.operations?.record({
+          stage: "http.response",
+          service: "api",
+          at: Date.now(),
+          submissionId: observedSubmissionId,
+          durationMs: Date.now() - requestStarted,
+          httpStatus: response.statusCode,
+        });
+      });
     async function handle(): Promise<void> {
       const target = request.url ?? "/";
       const queryStart = target.indexOf("?");
       const rawPath = queryStart === -1 ? target : target.slice(0, queryStart);
+      const trace = /^\/v1\/ops\/traces\/([0-9a-f-]{36})$/.exec(rawPath);
+      if (rawPath === "/v1/ops/metrics" || trace) {
+        const operations = options.operations;
+        if (!operations || !options.observerToken)
+          throw new Problem("not-found");
+        if (
+          !observerAuthorized(
+            request.headers.authorization,
+            options.observerToken,
+          )
+        )
+          throw new Problem("authentication-required");
+        allowedMethod = "GET";
+        if (request.method !== "GET") throw new Problem("method-not-allowed");
+        const params = new URL(target, "http://localhost").searchParams;
+        const labId = params.has("labId")
+          ? Number(params.get("labId"))
+          : undefined;
+        if (labId !== undefined && (!Number.isSafeInteger(labId) || labId < 1))
+          throw new Problem("validation");
+        sendJson(
+          response,
+          200,
+          trace
+            ? operations.trace(trace[1]!)
+            : operations.snapshot(Date.now(), labId),
+        );
+        return;
+      }
       const publish = /^\/v1\/labs\/([1-9][0-9]*)\/publish$/.exec(rawPath);
       const submission = /^\/v1\/labs\/([1-9][0-9]*)\/submissions$/.exec(
         rawPath,
@@ -270,6 +316,14 @@ export function createApp(options: AppOptions): Server {
       const status = /^\/v1\/submissions\/([0-9a-f-]{36})$/.exec(rawPath);
       const publishedResult =
         /^\/v1\/submissions\/([0-9a-f-]{36})\/result$/.exec(rawPath);
+      const studentAppeal =
+        /^\/v1\/submissions\/([0-9a-f-]{36})\/(published-grade|appeals)$/.exec(
+          rawPath,
+        );
+      const appealDecision = /^\/v1\/appeals\/([0-9a-f-]{36})\/decision$/.exec(
+        rawPath,
+      );
+      const labAppeals = /^\/v1\/labs\/([1-9][0-9]*)\/appeals$/.exec(rawPath);
       const reviewDecision = /^\/v1\/reviews\/([0-9a-f-]{36})\/decision$/.exec(
         rawPath,
       );
@@ -299,6 +353,7 @@ export function createApp(options: AppOptions): Server {
         labWorkspace ??
         labVerdicts ??
         humanGate ??
+        labAppeals ??
         quota;
       const labId = Number(route?.[1]);
       if (
@@ -306,6 +361,8 @@ export function createApp(options: AppOptions): Server {
           !authRoute &&
           !status &&
           !publishedResult &&
+          !studentAppeal &&
+          !appealDecision &&
           !reviewDecision &&
           !submissionDetail &&
           !classes &&
@@ -322,65 +379,70 @@ export function createApp(options: AppOptions): Server {
       )
         throw new Problem("not-found");
       const expectedMethod =
-        authRoute?.[1] === "me"
-          ? "GET"
-          : enrollment && request.method === "DELETE"
-            ? "DELETE"
-            : (classRoute || account) && request.method === "PATCH"
-              ? "PATCH"
-              : publish ||
-                  (submission && request.method === "POST") ||
-                  reviewDecision ||
-                  (isCreateLab && request.method === "POST") ||
-                  authRoute ||
-                  (classes && request.method === "POST") ||
-                  taAssignment ||
-                  enrollment ||
-                  (humanGate && request.method === "POST")
-                ? "POST"
-                : "GET";
+        appealDecision || studentAppeal?.[2] === "appeals"
+          ? "POST"
+          : authRoute?.[1] === "me"
+            ? "GET"
+            : enrollment && request.method === "DELETE"
+              ? "DELETE"
+              : (classRoute || account) && request.method === "PATCH"
+                ? "PATCH"
+                : publish ||
+                    (submission && request.method === "POST") ||
+                    reviewDecision ||
+                    (isCreateLab && request.method === "POST") ||
+                    authRoute ||
+                    (classes && request.method === "POST") ||
+                    taAssignment ||
+                    enrollment ||
+                    (humanGate && request.method === "POST")
+                  ? "POST"
+                  : "GET";
       allowedMethod = expectedMethod;
-      instance = publish
-        ? `/v1/labs/${labId}/publish`
-        : authRoute
-          ? `/v1/auth/${authRoute[1]}`
-          : submission
-            ? `/v1/labs/${labId}/submissions`
-            : reviews
-              ? `/v1/labs/${labId}/reviews`
-              : lab
-                ? `/v1/labs/${labId}`
-                : reviewDecision
-                  ? `/v1/reviews/${reviewDecision[1]}/decision`
-                  : publishedResult
-                    ? `/v1/submissions/${publishedResult[1]}/result`
-                    : status
-                      ? `/v1/submissions/${status[1]}`
-                      : submissionDetail
-                        ? `/v1/submissions/${submissionDetail[1]}/detail`
-                        : account
-                          ? `/v1/accounts/${account[1]}`
-                          : accounts
-                            ? "/v1/accounts"
-                            : classes
-                              ? "/v1/classes"
-                              : classRoute
-                                ? `/v1/classes/${classRoute[1]}`
-                                : members
-                                  ? `/v1/classes/${members[1]}/members`
-                                  : taAssignment
-                                    ? `/v1/classes/${taAssignment[1]}/tas`
-                                    : enrollment
-                                      ? `/v1/classes/${enrollment[1]}/students/${enrollment[2]}`
-                                      : labWorkspace
-                                        ? `/v1/labs/${labId}/workspace`
-                                        : labVerdicts
-                                          ? `/v1/labs/${labId}/verdicts`
-                                          : humanGate
-                                            ? `/v1/labs/${labId}/human-gate`
-                                            : quota
-                                              ? `/v1/labs/${labId}/quota`
-                                              : "/v1/labs";
+      instance =
+        studentAppeal || appealDecision || labAppeals
+          ? rawPath
+          : publish
+            ? `/v1/labs/${labId}/publish`
+            : authRoute
+              ? `/v1/auth/${authRoute[1]}`
+              : submission
+                ? `/v1/labs/${labId}/submissions`
+                : reviews
+                  ? `/v1/labs/${labId}/reviews`
+                  : lab
+                    ? `/v1/labs/${labId}`
+                    : reviewDecision
+                      ? `/v1/reviews/${reviewDecision[1]}/decision`
+                      : publishedResult
+                        ? `/v1/submissions/${publishedResult[1]}/result`
+                        : status
+                          ? `/v1/submissions/${status[1]}`
+                          : submissionDetail
+                            ? `/v1/submissions/${submissionDetail[1]}/detail`
+                            : account
+                              ? `/v1/accounts/${account[1]}`
+                              : accounts
+                                ? "/v1/accounts"
+                                : classes
+                                  ? "/v1/classes"
+                                  : classRoute
+                                    ? `/v1/classes/${classRoute[1]}`
+                                    : members
+                                      ? `/v1/classes/${members[1]}/members`
+                                      : taAssignment
+                                        ? `/v1/classes/${taAssignment[1]}/tas`
+                                        : enrollment
+                                          ? `/v1/classes/${enrollment[1]}/students/${enrollment[2]}`
+                                          : labWorkspace
+                                            ? `/v1/labs/${labId}/workspace`
+                                            : labVerdicts
+                                              ? `/v1/labs/${labId}/verdicts`
+                                              : humanGate
+                                                ? `/v1/labs/${labId}/human-gate`
+                                                : quota
+                                                  ? `/v1/labs/${labId}/quota`
+                                                  : "/v1/labs";
       const url = new URL(target, "http://localhost");
       if (request.method !== expectedMethod)
         throw new Problem("method-not-allowed");
@@ -517,6 +579,34 @@ export function createApp(options: AppOptions): Server {
       }
 
       const repository = workflow(options.repository);
+      if (studentAppeal || appealDecision || labAppeals) {
+        const appeals = new AppealsRepository(repository.db);
+        if (studentAppeal && principal.role !== "student")
+          throw new Problem("forbidden");
+        if (!studentAppeal && principal.role !== "ta")
+          throw new Problem("forbidden");
+        if (labAppeals) sendJson(response, 200, appeals.list(principal, labId));
+        else if (appealDecision) {
+          const body = await readObject(request, url);
+          sendJson(
+            response,
+            200,
+            appeals.decide(principal, appealDecision[1]!, body, now.getTime()),
+          );
+        } else if (studentAppeal?.[2] === "published-grade") {
+          sendJson(response, 200, appeals.grade(principal, studentAppeal[1]!));
+        } else {
+          const body = await readObject(request, url);
+          const result = appeals.open(
+            principal,
+            studentAppeal![1]!,
+            body,
+            now.getTime(),
+          );
+          sendJson(response, result.created ? 201 : 200, result.appeal);
+        }
+        return;
+      }
       if (accounts || account) {
         if (principal.role !== "admin") throw new Problem("forbidden");
         if (accounts) {
@@ -701,6 +791,7 @@ export function createApp(options: AppOptions): Server {
           submissionInput(request, await readObject(request, url, 524_288)),
           (options.clock ?? (() => new Date()))().getTime(),
         );
+        observedSubmissionId = receipt.submissionId;
         sendJson(response, 202, receipt);
         return;
       }

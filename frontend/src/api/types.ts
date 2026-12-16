@@ -120,6 +120,36 @@ export interface EvidenceLine {
   text: string;
 }
 
+export type AppealOutcome = 'accepted' | 'rejected';
+
+export interface Appeal {
+  id: string;
+  submissionId: string;
+  constraintId: string;
+  reason: string;
+  createdAt: string;
+  status: 'pending' | AppealOutcome;
+  decision: { outcome: AppealOutcome; actorId: string; reason: string; at: string } | null;
+}
+
+export interface PublishedGrade {
+  originalMarkTenths: number;
+  effectiveMarkTenths: number;
+  appealDeadline: string;
+  deductions: {
+    constraintId: string;
+    deductionTenths: number;
+    constraintText: string | null;
+    evidence: EvidenceLine[] | null;
+    reason: string | null;
+    appeal: Appeal | null;
+  }[];
+}
+
+export interface TaAppeal extends Appeal {
+  deduction: { text: string; evidence: EvidenceLine[]; reason: string } | null;
+}
+
 export type CheckerVerdict = 'pass' | 'violation' | 'unsure';
 export type TaDecision = 'pass' | 'violation';
 

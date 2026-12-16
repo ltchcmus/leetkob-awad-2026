@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError, isAbort } from '../api/client';
-import type { PublishedResult, SubmissionListItem } from '../api/types';
+import type { SubmissionListItem } from '../api/types';
+import { PublishedGradePanel } from '../components/Appeals';
 import { SubmissionStatusPanel } from '../components/SubmissionStatus';
 import { Banner, EmptyState, FieldError, PageHeader } from '../components/ui';
 import { formatLocal, shortId } from '../lib/format';
@@ -15,8 +16,6 @@ export function StudentSubmissionsPage({ navigate }: { navigate: (to: string) =>
   const [err, setErr] = useState<string | null>(null);
   const [history, setHistory] = useState<(SubmissionListItem & { labId: number })[]>([]);
   const [loading, setLoading] = useState(true);
-  const [result, setResult] = useState<PublishedResult | null>(null);
-  const [resultPending, setResultPending] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -47,25 +46,6 @@ export function StudentSubmissionsPage({ navigate }: { navigate: (to: string) =>
       active = false;
     };
   }, [client]);
-
-  useEffect(() => {
-    if (!student.selectedId) return;
-    let active = true;
-    setResult(null);
-    setResultPending(true);
-    void client
-      .getPublishedResult(student.selectedId)
-      .then(({ data }) => {
-        if (active) setResult(data);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (active) setResultPending(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [client, student.selectedId]);
 
   const open = () => {
     const id = normalizeUuid(lookup);
@@ -158,18 +138,9 @@ export function StudentSubmissionsPage({ navigate }: { navigate: (to: string) =>
               Chọn một bài ở bên trái hoặc nhập UUID.
             </EmptyState>
           )}
-          {student.selectedId ? (
-            result ? (
-              <Banner tone="success" title="Kết quả chính thức đã công bố">
-                Điểm: {result.markTenths / 10} · Judge: {result.judgeVerdict} · Deductions:{' '}
-                {result.deductions.length}
-              </Banner>
-            ) : resultPending ? (
-              <p className="muted">Đang kiểm tra kết quả công bố…</p>
-            ) : (
-              <Banner tone="info">Kết quả chính thức chưa được công bố.</Banner>
-            )
-          ) : null}
+          {student.selectedId && (
+            <PublishedGradePanel key={student.selectedId} submissionId={student.selectedId} />
+          )}
         </div>
       </div>
     </>

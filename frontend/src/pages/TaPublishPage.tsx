@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, describeError, isAbort } from '../api/client';
 import type { HumanGateSummary } from '../api/types';
+import { TaAppealsPanel } from '../components/Appeals';
 import {
   Badge,
   Banner,
@@ -412,6 +413,7 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
           </button>
         </div>
       </dialog>
+      {labId !== null && <TaAppealsPanel key={labId} labId={labId} />}
     </>
   );
 }

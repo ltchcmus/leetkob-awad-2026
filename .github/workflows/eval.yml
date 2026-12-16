@@ -2,9 +2,9 @@ name: Eval
 
 on:
   pull_request:
-    branches: [main, integration/pa4]
+    branches: [main, integration/pa4, integration/pa5, integration/pa6]
   push:
-    tags: [pa4]
+    tags: [pa4, pa5]
   workflow_dispatch:
 
 permissions:

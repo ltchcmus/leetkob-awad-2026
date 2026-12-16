@@ -1,6 +1,7 @@
 import type { WorkflowRepository } from "../db/workflow-repository.ts";
 import { createHash } from "node:crypto";
 import { WorkflowError } from "../queue/types.ts";
+import { observeWorker, workerTrace } from "../observability.ts";
 import type {
   Claim,
   ConstraintEvaluation,
@@ -100,11 +101,15 @@ async function ensureJudgeResult(context: JobContext): Promise<JudgeResult> {
         timeoutMs,
       )
     : undefined;
+  const sandboxStarted = performance.now();
   const result = await (
     adapters.awaitsSandboxCleanup
       ? action(controller.signal)
       : bounded(action, controller, timeoutMs, "sandbox_timeout")
-  ).finally(() => clearTimeout(timer));
+  ).finally(() => {
+    clearTimeout(timer);
+    observeWorker("sandbox", performance.now() - sandboxStarted);
+  });
   if (result.kind === "infrastructure_error") {
     if (adapters.awaitsSandboxCleanup) {
       // A timed-out/disconnected mutation can finish after the cleanup list read.
@@ -145,7 +150,9 @@ async function ensureJudgeResult(context: JobContext): Promise<JudgeResult> {
     throw new WorkerFailure("sandbox_protocol_error");
   if (adapters.awaitsSandboxCleanup)
     repo.recordAttemptCleanup(claim, true, true, "completed", now());
+  const storeStarted = performance.now();
   repo.recordJudgeResult(claim, result, now());
+  observeWorker("judge.stored", performance.now() - storeStarted);
   return result;
 }
 
@@ -196,7 +203,9 @@ async function checkAccepted(context: JobContext): Promise<void> {
     timeoutMs,
     "checker_timeout",
   );
+  const storeStarted = performance.now();
   persistCheckerResult(context, result);
+  observeWorker("verdict.stored", performance.now() - storeStarted);
 }
 
 function leaseLost(error: unknown): boolean {
@@ -243,65 +252,85 @@ export async function processOneJob(
   if (options.signal?.aborted) return "idle";
   const claim = repo.claimJob(options.workerId, { now: now(), leaseMs });
   if (!claim) return "idle";
-  options.onEvent?.({ event: "job.claimed", jobId: claim.jobId });
-  const controller = new AbortController();
-  const cancel = () => controller.abort(new WorkerFailure("worker_cancelled"));
-  options.signal?.addEventListener("abort", cancel, { once: true });
-  const context: JobContext = {
-    repo,
-    adapters,
-    claim,
-    controller,
-    now,
-    timeoutMs,
-  };
-  const stopHeartbeat = startHeartbeat(context, leaseMs);
-  let phase: "sandbox" | "checker" = "sandbox";
-  try {
-    if (
-      adapters.awaitsSandboxCleanup &&
-      !repo.renewLease(claim, now(), leaseMs)
-    ) {
-      return "lease_lost";
-    }
-    const judge = await ensureJudgeResult(context);
-    if (judge.judgeStatus === "AC") {
-      phase = "checker";
-      await checkAccepted(context);
-    }
-    options.onEvent?.({ event: "job.completed", jobId: claim.jobId });
-    return "completed";
-  } catch (error) {
-    if (
-      phase === "sandbox" &&
-      adapters.awaitsSandboxCleanup &&
-      !leaseLost(error) &&
-      (!(error instanceof WorkerFailure) || error.quarantined)
-    ) {
-      try {
-        repo.recordAttemptCleanup(
-          claim,
-          false,
-          false,
-          "sandbox_cleanup_unconfirmed",
-          now(),
-        );
-      } catch {
-        /* Expired leases are reconciled by UUID during recovery. */
+  const operations = options.operations;
+  const processClaim = async (): Promise<
+    "completed" | "retry" | "lease_lost" | "quarantined"
+  > => {
+    observeWorker("queue.claim", 0);
+    options.onEvent?.({ event: "job.claimed", jobId: claim.jobId });
+    const controller = new AbortController();
+    const cancel = () =>
+      controller.abort(new WorkerFailure("worker_cancelled"));
+    options.signal?.addEventListener("abort", cancel, { once: true });
+    const context: JobContext = {
+      repo,
+      adapters,
+      claim,
+      controller,
+      now,
+      timeoutMs,
+    };
+    const stopHeartbeat = startHeartbeat(context, leaseMs);
+    let phase: "sandbox" | "checker" = "sandbox";
+    try {
+      if (
+        adapters.awaitsSandboxCleanup &&
+        !repo.renewLease(claim, now(), leaseMs)
+      ) {
+        return "lease_lost";
       }
-      options.onEvent?.({
-        event: "job.quarantined",
-        jobId: claim.jobId,
-        code:
-          error instanceof WorkerFailure
-            ? error.message
-            : "sandbox_cleanup_unconfirmed",
-      });
-      return "quarantined";
+      const judge = await ensureJudgeResult(context);
+      if (judge.judgeStatus === "AC") {
+        phase = "checker";
+        await checkAccepted(context);
+      }
+      options.onEvent?.({ event: "job.completed", jobId: claim.jobId });
+      observeWorker("job.completed", 0);
+      return "completed";
+    } catch (error) {
+      if (
+        phase === "sandbox" &&
+        adapters.awaitsSandboxCleanup &&
+        !leaseLost(error) &&
+        (!(error instanceof WorkerFailure) || error.quarantined)
+      ) {
+        try {
+          repo.recordAttemptCleanup(
+            claim,
+            false,
+            false,
+            "sandbox_cleanup_unconfirmed",
+            now(),
+          );
+        } catch {
+          /* Expired leases are reconciled by UUID during recovery. */
+        }
+        options.onEvent?.({
+          event: "job.quarantined",
+          jobId: claim.jobId,
+          code:
+            error instanceof WorkerFailure
+              ? error.message
+              : "sandbox_cleanup_unconfirmed",
+        });
+        observeWorker("job.quarantined", 0);
+        return "quarantined";
+      }
+      observeWorker("job.retry", 0);
+      return retryFailure(context, error, phase, options);
+    } finally {
+      stopHeartbeat();
+      options.signal?.removeEventListener("abort", cancel);
     }
-    return retryFailure(context, error, phase, options);
-  } finally {
-    stopHeartbeat();
-    options.signal?.removeEventListener("abort", cancel);
-  }
+  };
+  return operations
+    ? workerTrace.run(
+        {
+          record: (event) => operations.record(event),
+          submissionId: claim.submissionId,
+          attemptId: claim.attemptId,
+        },
+        processClaim,
+      )
+    : processClaim();
 }

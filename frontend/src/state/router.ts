@@ -18,6 +18,7 @@ export const ROUTES: RouteDef[] = [
   { path: '/student/work', label: 'Không gian làm bài', workspace: 'student', icon: '▣' },
   { path: '/student/submissions', label: 'Bài nộp của tôi', workspace: 'student', icon: '☰' },
   { path: '/admin/info', label: 'Thông tin hệ thống', workspace: 'admin', icon: 'ⓘ' },
+  { path: '/operations', label: 'Quan sát hệ thống', workspace: 'any', icon: '▦' },
   { path: '/help', label: 'Trợ giúp', workspace: 'any', icon: '?' },
 ];
 

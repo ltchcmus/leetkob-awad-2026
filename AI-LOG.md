@@ -2470,3 +2470,44 @@ checks establish the pre-change publication baseline.
 Rejected: changing the published snapshot in place and reopening rejected
 appeals in the student workflow. Identified an outstanding publication-writer
 migration proposal in PR #37 that must be reconciled before schema release.
+
+## 2026-12-16 — student judge status pilot (Công, Codex)
+
+Task: keep the existing student status panel updating through extended queue
+delays and temporary backpressure. Base `c799783d59aacb667d1bf57c72078a437497a01a`.
+Added three focused component regressions. The first harness attempt lacked a DOM
+and then a required Toast provider. Corrected the harness setup and left the
+behavioral assertions unchanged. The baseline then failed the long-job and
+HTTP 429 cases while the permanent authentication error check passed.
+
+Changed: pending polls continue beyond 100 seconds, transient responses use
+bounded backoff and honor Retry-After, hidden tabs poll less often, and abort
+removes timers and listeners. Kept the existing student status API and permanent
+error handling. Rejected adding a socket protocol for this change.
+
+Checks: `npm --prefix frontend test -- src/test/submission-status.test.tsx`
+passed 3/3, and `npm --prefix frontend run typecheck` exited 0 on Node 24.11.0.
+The pilot used simulated API responses and a fake clock. A real worker
+walkthrough remains part of integrated acceptance.
+
+## 2026-12-16 — PA5 feature implementation (Công, Codex)
+
+Base `a418041a4fa4c42040f659c6349f0cbfbe6cf3bc`. Công confirmed local execution
+with one checkpoint commit per phase. Kept migration 012 available for the
+publication-writer change. Added migrations 013 and 014 for appeals and operations.
+The migration count tests now assert the expanded schema. Their checksum, rollback
+and retention assertions are unchanged.
+
+Changed: implemented a separate published-grade API, one-appeal-per-deduction
+creation and an append-only TA decision. Kept original Publish receipts and
+results stable. Added student and TA UI, persistent operations events and SLO
+transitions, a read-only dashboard, and a bounded Docker load runner. Extended
+the existing checks to PA5 paths and the release tag.
+
+The first appeal pilot reached the missing published-grade route and failed.
+After implementation, TypeScript caught a constructor parameter property that
+Node's type stripping cannot erase. Changed it to a declared field with an
+explicit assignment. The focused appeal/publication/observability/persistence
+pilot then passed 41/41. The operations test used a disposable database and an
+aged synthetic job. Live alert evidence, load metrics, provider cost and deployment
+acceptance will be recorded only after their respective runs.

@@ -4,6 +4,7 @@ import type {
   ConstraintEvaluation,
   SandboxOutcome,
 } from "../queue/types.ts";
+import type { Operations } from "../observability.ts";
 
 export type CheckerInput = {
   attemptId?: string;
@@ -46,4 +47,5 @@ export type WorkerOptions = {
   adapterTimeoutMs?: number;
   signal?: AbortSignal;
   onEvent?: (event: WorkerEvent) => void;
+  operations?: Operations;
 };

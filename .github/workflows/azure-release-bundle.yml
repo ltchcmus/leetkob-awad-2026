@@ -1,6 +1,8 @@
 name: Azure release bundle
 
 on:
+  push:
+    tags: [pa5]
   workflow_dispatch:
     inputs:
       expected_sha:
@@ -21,7 +23,7 @@ jobs:
           persist-credentials: false
       - name: Package exact tracked source
         env:
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          EXPECTED_SHA: ${{ inputs.expected_sha || github.sha }}
         run: |
           set -euo pipefail
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
