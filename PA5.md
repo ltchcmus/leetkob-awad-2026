@@ -69,14 +69,17 @@ the live API and frontend SHA and the worker process release directory.
 records the first public load failure, the lock probe, the corrective change and
 the retest. The older PA4 release history is documented separately.
 
-The runtime candidate `e48ba53` passed lint, format, typecheck, 584 backend tests
-and the frontend job. The Linux Sandbox run verified the network-isolated
-MODEL_OFF checker, 104 sandbox checks including M1–M9 and zero leftover labeled
-containers. The hosted judge image was built in that run. The production
-worker uses its own pinned Linux image with the same judge source and policy.
-[Quality](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/49881473073) · [Sandbox](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/49881471850)
+The deployed reservation retest at `9784836` passed lint, format, typecheck,
+588 backend tests and the frontend job. The Linux Sandbox run verified the
+network-isolated MODEL_OFF checker, 104 sandbox checks including M1–M9 and
+zero leftover labeled containers. The hosted judge image was built in that
+run. The production worker uses its own pinned Linux image with the same
+judge source and policy. The 80-account burst completed 26 real Groq calls
+and persisted all 80 checker sets within the production quota.
+[Quality](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/49987280049) · [Sandbox](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/49987280109) · [Production load](load/RESULT.md)
 
 The PA5 revision adds an operational and documentation layer around the
-existing checker. Release validation uses the existing gated real-model Eval;
-historical PA4 results stay attached to their original source revision.
-[Release evaluation runs](https://github.com/ltchcmus/leetkob-awad-2026/actions/workflows/eval.yml?query=branch%3Amain)
+existing checker. The protected Eval completed 102 predictions and found
+one wrongful deduction. Release requires a successful protected Eval on
+the exact final SHA. Historical PA4 results retain their original source
+revision. [Protected Eval evidence](docs/evidence/pa5/final-eval-baseline.json)

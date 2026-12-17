@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { WorkflowError } from "../queue/types.ts";
 import { Problem } from "../problem.ts";
 import { observeWorker, workerTrace } from "../observability.ts";
+import { retryStorage } from "./retry-storage.ts";
 import type {
   Claim,
   ConstraintEvaluation,
@@ -84,15 +85,15 @@ async function ensureJudgeResult(context: JobContext): Promise<JudgeResult> {
   const { repo, claim, now, adapters, controller, timeoutMs } = context;
   if (claim.judgeResult !== null) return claim.judgeResult;
   if (adapters.awaitsSandboxCleanup) {
-    repo.startSandboxAttempt(claim, now());
-    repo.recordAttemptMetadata(
-      claim,
-      {
-        policyVersion: adapters.policyVersion ?? "unspecified",
-        sourceHash: createHash("sha256").update(claim.source).digest("hex"),
-        snapshotVersion: claim.snapshotVersion ?? 1,
-      },
-      now(),
+    await retryStorage(() => repo.startSandboxAttempt(claim, now()), "sandbox");
+    const metadata = {
+      policyVersion: adapters.policyVersion ?? "unspecified",
+      sourceHash: createHash("sha256").update(claim.source).digest("hex"),
+      snapshotVersion: claim.snapshotVersion ?? 1,
+    };
+    await retryStorage(
+      () => repo.recordAttemptMetadata(claim, metadata, now()),
+      "sandbox",
     );
   }
   const action = (signal: AbortSignal) => adapters.runInSandbox(claim, signal);
@@ -284,7 +285,10 @@ export async function processOneJob(
     try {
       if (
         adapters.awaitsSandboxCleanup &&
-        !repo.renewLease(claim, now(), leaseMs)
+        !(await retryStorage(
+          () => repo.renewLease(claim, now(), leaseMs),
+          "sandbox",
+        ))
       ) {
         return "lease_lost";
       }

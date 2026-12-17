@@ -53,8 +53,7 @@ persisted all 80 checker sets at p50 87.844 s and p95 158.316 s. Those sets
 contain guardrail decisions for all 80 semantic constraints. A separate public
 walkthrough on the earlier candidate recorded two successful Groq calls, one
 semantic pass and one violation, and USD 0 settled against the zero cap. The
-full 80-account real-model retest remains pending. The infrastructure run above
-is preserved as its own baseline.
+following sections record the independent real-model load tests.
 [Semantic timing and model evidence](../docs/verification/pa5-real-model-load.md)
 
 Build the container from `load/` and run it with a private env file and no mounts.
@@ -119,3 +118,38 @@ held a lab lease in 92.11% of samples. Containerized compiler and judge CPU
 contribute to host CPU and are outside the Node worker process measurement.
 
 [Runner output](../docs/evidence/pa5/fixed-load-runner-output.json) · [Live dashboard](../docs/evidence/pa5/fixed-load-dashboard.png) · [Model accounting](../docs/evidence/pa5/fixed-load-semantics.json) · [Host samples](../docs/evidence/pa5/fixed-load-summary.json) · [Quota window](../docs/evidence/pa5/fixed-load-first-quota.json) · [Undispatched audit](../docs/evidence/pa5/fixed-load-reconciliation.json)
+
+## Retest after pre-dispatch accounting fix
+
+On production SHA `97848368d0ea079f64ab0eb78efb662ade401317`, lab 26
+completed three of three real Groq calls. Lab 27 admitted 80 distinct
+accounts in 37 ms and judged all 80 AC in 276.592 s including recovery.
+No admission was lost or duplicated, and the load client observed no HTTP 5xx.
+Client p50/p95 were 113.573/199.038 s. Server semantic completion p50/p95
+were 113.275/196.798 s.
+
+There were 26 real Groq HTTP 200 responses and 26 persisted model passes.
+Groq reported 16,510 input, 2,132 output and 1,536 reasoning tokens.
+Model p50/p95 were 777/1,591 ms, with no provider errors, timeouts or 429s.
+All 26 calls have both provider IDs, verified usage and USD 0 settled.
+The final ledger check found no outstanding reservations across labs.
+The live sampler had recorded an in-flight reservation before settlement.
+
+The remaining 54 semantic verdicts were `unsure/quota`. The first denial
+occurred with seven rolling requests and 5,409 charged tokens. Another
+3,260-token reservation would exceed the 8,000 TPM limit. The ledger
+recorded 53 pre-dispatch quota decisions; the verdict tally includes one
+additional quota outcome with no persisted model dispatch row.
+All 80 checker sets persisted. The 160 human reviews remained open.
+
+Host CPU peaked at 55.56%, I/O wait at 50.00%, available memory bottomed at
+3,035.7 MiB and swap stayed unused. Worker RSS peaked at 120.98 MiB and a
+lease was held in 82.46% of samples. Process CPU was unavailable across
+the observed worker restarts. Two bounded model storage retries recovered.
+An unrelated sandbox startup incident restarted the worker twice. The
+operator verified an empty container set by attempt UUID and reconciled
+one quarantine before the last submission completed. The separate
+startup-lock regression reproduces the false quarantine and verifies a
+single launch after the local write succeeds.
+
+[Runner output](../docs/evidence/pa5/reservation-retest-runner.json) · [Live dashboard](../docs/evidence/pa5/reservation-retest-dashboard.png) · [Host samples](../docs/evidence/pa5/reservation-retest-host.json) · [Semantics](../docs/evidence/pa5/reservation-retest-semantics.json) · [Final ledger](../docs/evidence/pa5/reservation-retest-final-ledger.json) · [Storage retry traces](../docs/evidence/pa5/reservation-retest-traces.json)

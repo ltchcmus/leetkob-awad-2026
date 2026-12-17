@@ -1,34 +1,9 @@
-import { setTimeout as delay } from "node:timers/promises";
+import { retryStorage as retrySQLiteWrite } from "./retry-storage.ts";
 import { WorkflowRepository } from "../db/workflow-repository.ts";
 import { DurableLedger } from "../db/durable-ledger.ts";
 import type { CallLog, ModelProvider } from "../ai/types.ts";
-import { observeWorker } from "../observability.ts";
 
-async function retryStorage<T>(write: () => T): Promise<T> {
-  const start = performance.now();
-  let retried = false;
-  for (;;) {
-    try {
-      const result = write();
-      if (retried)
-        observeWorker("model.storage.recovered", performance.now() - start);
-      return result;
-    } catch (error) {
-      if (
-        !(error instanceof Error) ||
-        !("errcode" in error) ||
-        (error.errcode !== 5 && error.errcode !== 6)
-      )
-        throw error;
-      if (performance.now() - start >= 1500) {
-        observeWorker("model.storage.exhausted", performance.now() - start);
-        throw error;
-      }
-      retried = true;
-      await delay(50);
-    }
-  }
-}
+const retryStorage = <T>(write: () => T) => retrySQLiteWrite(write, "model");
 
 /** Reserve durably before POST; a duplicate reservation never authorizes another POST. */
 export function withDurableQuota(

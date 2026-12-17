@@ -6,6 +6,8 @@ type WorkerStage =
   | "queue.claim"
   | "sandbox"
   | "sandbox.compile"
+  | "sandbox.storage.recovered"
+  | "sandbox.storage.exhausted"
   | "sandbox.run"
   | "judge.stored"
   | "hard-rules"

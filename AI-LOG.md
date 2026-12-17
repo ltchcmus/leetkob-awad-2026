@@ -2626,3 +2626,14 @@ recorded `dispatched=false` and no provider receipt. Codex reproduced the
 pre-POST failure with a marker error and removed the false uncertain state
 only when SQLite proves no marker exists. The separate confirmed Groq receipts
 and official Eval failure remain in the evidence. [Retest](load/RESULT.md)
+
+Changed after deployment: the pilot completed three real calls and the
+80-account burst completed 26 Groq calls, 20,178 measured tokens and USD 0
+against the zero cap. All reservations settled. The public trace recorded
+two local model-storage recoveries. The same burst exposed a separate
+sandbox startup failure. Codex reproduced a quarantine by holding a second
+SQLite write lock just after queue claim. The test failed before the fix
+and confirmed a single sandbox launch after adding bounded write retries.
+Rejected bypassing cleanup following the two live worker restarts. The
+operator verified the affected attempt UUID through the existing audited
+reconciliation tool. [Load and incident evidence](load/RESULT.md)

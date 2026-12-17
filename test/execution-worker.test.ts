@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { createExecutionAdapters } from "../src/worker/execution.ts";
 import { FakeProvider } from "../src/ai/providers/fake.ts";
@@ -23,6 +24,47 @@ const policy: SandboxPolicy = {
   run: phase,
   workBytes: 1024 * 1024,
 };
+
+test("a SQLite lock after queue claim does not quarantine an unstarted sandbox", async (t) => {
+  const { repo, path, enqueue } = workflowFixture(t);
+  enqueue();
+  const writer = new DatabaseSync(path);
+  let unlock: NodeJS.Timeout | undefined;
+  let launches = 0;
+  assert.equal(
+    await processOneJob(
+      repo,
+      {
+        awaitsSandboxCleanup: true,
+        async runInSandbox() {
+          launches++;
+          return { kind: "judged", judgeStatus: "WA", tests: ["WA"] };
+        },
+        async checkSubmission() {
+          assert.fail("A WA submission cannot reach the checker");
+        },
+      },
+      {
+        workerId: "locked-after-claim",
+        onEvent({ event }) {
+          if (event !== "job.claimed") return;
+          writer.exec("BEGIN IMMEDIATE");
+          unlock = setTimeout(() => writer.exec("ROLLBACK"), 50);
+        },
+      },
+    ).finally(() => {
+      clearTimeout(unlock);
+      writer.close();
+    }),
+    "completed",
+  );
+  assert.equal(launches, 1);
+  assert.deepEqual(repo.listQuarantinedAttempts(), []);
+  assert.equal(
+    repo.db.prepare("SELECT COUNT(*) AS n FROM attempts").get()?.n,
+    1,
+  );
+});
 
 test("uncertain Docker mutation requires reconciliation even after an empty cleanup read", async (t) => {
   const { repo, now, enqueue } = workflowFixture(t);

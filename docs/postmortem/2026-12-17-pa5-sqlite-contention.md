@@ -78,3 +78,17 @@ The follow-up reproduced contention after a model response and added a
 regression for one POST and correctly persisted usage. This local result
 does not establish the cause of the specific earlier call with missing usage.
 [Model follow-up and diagnostic evidence](../verification/pa5-real-model-load.md)
+
+The follow-up load on 17 December at 12:53 ICT recorded two recovered
+model storage writes, all 26 real calls settled, and no stale reservations.
+A separate failure at 12:53:41 ICT quarantined a worker attempt before any
+compile, run, or model event. A second attempt correctly refused to assume
+cleanup. The operator confirmed zero containers for the quarantined UUID
+and released it through the audited cleanup command. The first attempt's
+journal entry provides a generic error, so the exact production write
+remains unconfirmed. A separate connection holding an SQLite write lock
+immediately after claim reproduced the first attempt's quarantine in a
+regression test. After the fix the test completed with one attempt and one
+launch. The worker now emits separate sandbox and model storage retry
+events. Genuine cleanup uncertainty still requires reconciliation.
+[Retest](../../load/RESULT.md) · [Storage traces](../evidence/pa5/reservation-retest-traces.json) · [Startup fix and regression](https://github.com/ltchcmus/leetkob-awad-2026/commit/a2d1225)
