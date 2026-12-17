@@ -48,6 +48,7 @@ export type WorkerOptions = {
   leaseMs?: number;
   retryDelayMs?: number;
   adapterTimeoutMs?: number;
+  preferModel?: boolean;
   signal?: AbortSignal;
   onEvent?: (event: WorkerEvent) => void;
   operations?: Operations;

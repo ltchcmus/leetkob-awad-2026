@@ -1,0 +1,12 @@
+{
+  "total": 55,
+  "reconstructed": {
+    "TPM": 54,
+    "quota_without_dispatch_log": 1
+  },
+  "requestCountAndTokenRange": [
+    [7],
+    [5407, 5410, 5430, 5432, 5442, 5446, 5450, 5454]
+  ],
+  "currentRollingDayRequests": 85
+}

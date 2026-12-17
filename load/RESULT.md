@@ -183,3 +183,47 @@ The judge result is stored first. Daily limits, per-lab budgets and
 invalid model outputs remain terminal. Explicit provider 429s store a
 shared recovery timestamp and keep their conservative token charge.
 Ambiguous earlier dispatches are never repeated by a restarted job.
+
+## With durable semantic deferral
+
+The 17 December burst on [the public service](https://lethanhcong.click/ui/)
+ran at 13:57 ICT on `747541be3b95c56ec72969c1e476488a1de17316`.
+
+| Measurement            | Infrastructure, lab 18 | Real-model baseline, lab 29 | Durable waiting, lab 32 |
+| ---------------------- | ---------------------: | --------------------------: | ----------------------: |
+| Accounts and final AC  |                80 / 80 |                     80 / 80 |                 80 / 80 |
+| Dispatch window        |                  23 ms |                       36 ms |                   23 ms |
+| Client judge p50 / p95 |     89.916 / 162.167 s |         107.717 / 200.435 s |     117.097 / 196.686 s |
+| Semantic p50 / p95     |     87.844 / 158.316 s |         106.673 / 198.728 s |     181.265 / 205.226 s |
+| Client judge drain     |              169.251 s |                   209.316 s |               204.001 s |
+| Real-model results     |                 0 / 80 |                     25 / 80 |                 10 / 80 |
+
+Lab 32 started with 90 charged requests in the Groq rolling day and used
+all 10 remaining slots. Groq returned ten HTTP 200 responses and both
+request and response IDs for all ten, with latency p50/p95 of
+811/1,331 ms. Usage was 7,180 input, 830 output and 553 reasoning tokens
+at USD 0. All ten reservations settled and there were no provider 429s,
+timeouts, lost or duplicate admissions, HTTP 5xx, Worker restarts, or
+leftover labeled sandbox containers. All 80 checker sets persisted.
+The 70 unsure verdicts were explicitly `daily_requests`.
+
+Thirty semantic checks deferred on the minute token limit and resumed
+once. Their actual waits were p50 139.354 s, p95 197.594 s and 4,484.479 s
+cumulative across the 30 submissions. The first bottleneck was Groq TPM.
+The daily request cap became the terminal bottleneck. Ready resumes were
+ordered behind newly admitted judge jobs, which used the remaining daily
+slots. The follow-up alternates the preferred queue whenever both kinds
+of work are ready. A regression reproduced the old ordering and verified
+that a due resume can run ahead of an older judge job, with a turn for
+the judge immediately after. A new production burst with enough free
+daily quota is needed to measure its real-model completion rate.
+
+The load container had no mounts, ran without privileged mode and used
+bridge networking for the public HTTPS target. Host peak CPU was 55.56%
+and peak I/O wait was 48.85%. Available RAM stayed above 3,026 MiB and
+swap was unused. Worker peak CPU was 6.15% of one core, RSS was
+111.36 MiB, and the worker held a lease in 88.37% of samples. SQLite was
+in WAL mode with 2,908 allocated 4 KiB pages and 4,412,552 WAL bytes at
+the post-run audit. Twenty of 80 judge results met the separate 60-second SLO.
+
+[Runner output](../docs/evidence/pa5/quota-wait-load-runner.json) · [Live dashboard](../docs/evidence/pa5/quota-wait-dashboard.png) · [Host samples](../docs/evidence/pa5/quota-wait-load-host.json) · [Ledger](../docs/evidence/pa5/quota-wait-load-ledger.json) · [Deferred attempt trace](../docs/evidence/pa5/quota-wait-live-trace.json) · [Durable scheduling](https://github.com/ltchcmus/leetkob-awad-2026/pull/45) · [Queue fairness fix](https://github.com/ltchcmus/leetkob-awad-2026/commit/439b31b0d0309a22be91b829b6875b0e99007bb7)

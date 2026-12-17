@@ -1,0 +1,40 @@
+{
+  "sha": "747541be3b95c56ec72969c1e476488a1de17316",
+  "model": "openai/gpt-oss-120b",
+  "semanticFixtures": [
+    {
+      "fixture": "midpoint with guarded final interval",
+      "verdict": "pass",
+      "source": "model",
+      "evidenceLines": [4, 5, 6, 7],
+      "matchesOriginal": true
+    },
+    {
+      "fixture": "unit-step scan",
+      "verdict": "violation",
+      "source": "model",
+      "evidenceLines": [3, 5],
+      "matchesOriginal": true
+    }
+  ],
+  "range": {
+    "lab": 30,
+    "transportCalls": 2,
+    "http": {
+      "200": 2
+    },
+    "tokens": 2245,
+    "costMicrousd": 0,
+    "requestIds": 2
+  },
+  "pilot": {
+    "lab": 31,
+    "transportCalls": 3,
+    "http": {
+      "200": 3
+    },
+    "tokens": 2570,
+    "costMicrousd": 0,
+    "requestIds": 3
+  }
+}

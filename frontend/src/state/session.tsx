@@ -24,6 +24,7 @@ interface SessionState {
   epoch: number;
   workspace: Workspace | null;
   conn: ConnState;
+  restoring: boolean;
   note: string;
   probeStatus: number | null;
   identity: {
@@ -56,6 +57,7 @@ const INITIAL: SessionState = {
   epoch: 0,
   workspace: null,
   conn: 'idle',
+  restoring: false,
   note: '',
   probeStatus: null,
   identity: null,
@@ -73,7 +75,11 @@ function tokenProblem(token: string): string | null {
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<SessionState>(INITIAL);
+  const [state, setState] = useState<SessionState>(() =>
+    window.sessionStorage.getItem(COOKIE_SESSION_MODE) === '1'
+      ? { ...INITIAL, restoring: true, conn: 'checking' }
+      : INITIAL,
+  );
   const [client, setClient] = useState<ApiClient | null>(null);
   const [inspector, setInspector] = useState<InspectorEntry[]>([]);
   const epochRef = useRef(0);
@@ -319,18 +325,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (window.sessionStorage.getItem(COOKIE_SESSION_MODE) !== '1') return;
     let cancelled = false;
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]);
     const recover = async () => {
-      reset({ conn: 'checking', note: 'Đang khôi phục phiên…' });
+      const recoveryEpoch = reset({
+        restoring: true,
+        conn: 'checking',
+        note: 'Đang khôi phục phiên…',
+      });
       try {
-        const me = await fetch('/v1/auth/me', { credentials: 'include' });
+        const me = await fetch('/v1/auth/me', { credentials: 'include', signal });
         if (!me.ok) throw new Error('session-not-available');
         const identity = (await me.json()) as NonNullable<SessionState['identity']>;
-        const csrf = await fetch('/v1/auth/csrf', { method: 'POST', credentials: 'include' });
+        const csrf = await fetch('/v1/auth/csrf', {
+          method: 'POST',
+          credentials: 'include',
+          signal,
+        });
         if (!csrf.ok) throw new Error('csrf-not-available');
         const { csrfToken } = (await csrf.json()) as { csrfToken: string };
-        if (!cancelled) activateCookie(identity, csrfToken);
+        if (!cancelled && epochRef.current === recoveryEpoch) activateCookie(identity, csrfToken);
       } catch {
-        if (!cancelled) {
+        if (!cancelled && epochRef.current === recoveryEpoch) {
           window.sessionStorage.removeItem(COOKIE_SESSION_MODE);
           reset({ conn: 'expired', note: 'Phiên đã hết hạn. Hãy đăng nhập lại.' });
         }
@@ -339,6 +355,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void recover();
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [activateCookie, reset]);
 

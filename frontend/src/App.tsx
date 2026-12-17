@@ -22,15 +22,28 @@ function Routes() {
   const [path, navigate] = useHashRoute();
   const def = ROUTES.find((r) => r.path === path);
   const connected = session.conn === 'accepted' && session.client !== null;
+  const restoringWorkspace = session.restoring && def !== undefined && def.workspace !== 'any';
 
   let target = path;
   if (!def) target = connected ? defaultRoute(session.workspace) : '/connect';
-  else if (def.workspace !== 'any' && (!connected || def.workspace !== session.workspace)) {
+  else if (
+    !restoringWorkspace &&
+    def.workspace !== 'any' &&
+    (!connected || def.workspace !== session.workspace)
+  ) {
     target = connected ? defaultRoute(session.workspace) : '/connect';
   }
   useEffect(() => {
     if (target !== path) navigate(target);
   }, [target, path, navigate]);
+
+  if (restoringWorkspace) {
+    return (
+      <Shell route={target} navigate={navigate}>
+        <p role="status">Đang khôi phục phiên đăng nhập…</p>
+      </Shell>
+    );
+  }
 
   let page;
   switch (target) {

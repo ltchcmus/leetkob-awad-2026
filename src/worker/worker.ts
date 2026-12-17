@@ -297,7 +297,11 @@ export async function processOneJob(
   if (options.signal?.aborted) return "idle";
   let claim: Claim | null;
   try {
-    claim = repo.claimJob(options.workerId, { now: now(), leaseMs });
+    claim = repo.claimJob(options.workerId, {
+      now: now(),
+      leaseMs,
+      preferModel: options.preferModel ?? false,
+    });
   } catch (error) {
     if (!(error instanceof Problem) || error.kind !== "publication-unavailable")
       throw error;

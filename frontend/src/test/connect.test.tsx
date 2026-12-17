@@ -37,7 +37,40 @@ describe('connect screen', () => {
   });
   afterEach(() => {
     cleanup();
+    window.sessionStorage.clear();
     vi.unstubAllGlobals();
+  });
+
+  it('preserves the requested student page while restoring a valid cookie session', async () => {
+    window.sessionStorage.setItem('leetkob-cookie-session', '1');
+    window.location.hash = '#/student/submissions';
+    let finishIdentity: (result: Response) => void = () => {};
+    const identity = new Promise<Response>((resolve) => {
+      finishIdentity = resolve;
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((route: string) => {
+        if (route === '/v1/auth/me') return identity;
+        if (route === '/v1/auth/csrf')
+          return Promise.resolve(Response.json({ csrfToken: 'fixture' }));
+        return Promise.resolve(Response.json({ items: [] }));
+      }),
+    );
+    render(<App />);
+    expect(window.location.hash).toBe('#/student/submissions');
+    expect(screen.queryByRole('heading', { name: 'Bài nộp của tôi' })).toBeNull();
+    finishIdentity(
+      Response.json({
+        id: 'synthetic-student',
+        username: 'synthetic',
+        displayName: 'Synthetic Student',
+        role: 'student',
+        demo: true,
+      }),
+    );
+    await screen.findByRole('heading', { name: 'Bài nộp của tôi' });
+    expect(window.location.hash).toBe('#/student/submissions');
   });
 
   it('shows the real 401 and drops the token', async () => {

@@ -81,15 +81,19 @@ async function main(): Promise<void> {
     const adapters = module.adapters;
     const runLane = async () => {
       const workerId = randomUUID();
+      let preferModel = true;
       while (!stop.signal.aborted) {
         const result = await processOneJob(repo, adapters, {
           workerId,
           leaseMs,
           adapterTimeoutMs,
+          preferModel,
           signal: stop.signal,
           onEvent: log,
           operations,
         });
+        // Give due semantic work a turn without starving newly queued judge work.
+        if (result !== "idle") preferModel = !preferModel;
         if (result === "quarantined")
           throw new Error("Operator reconciliation is required");
         if (once) break;

@@ -1012,7 +1012,7 @@ export class WorkflowRepository extends PublicationRepository {
 
   claimJob(
     workerId: string,
-    options: { now: number; leaseMs: number },
+    options: { now: number; leaseMs: number; preferModel?: boolean },
   ): Claim | null {
     const { now, leaseMs } = options;
     if (
@@ -1027,8 +1027,12 @@ export class WorkflowRepository extends PublicationRepository {
     return this.write(() => {
       this.recoverExpired(now);
       const job = this.one<JobRow>(
-        "SELECT * FROM jobs WHERE state IN ('queued','retry_wait') AND available_at <= ? AND attempt_count < max_attempts AND NOT EXISTS (SELECT 1 FROM attempt_safety safe WHERE safe.job_id=jobs.id AND safe.cleanup='quarantined') ORDER BY available_at, id LIMIT 1",
+        `SELECT * FROM jobs WHERE state IN ('queued','retry_wait') AND available_at <= ?
+        AND attempt_count < max_attempts
+        AND NOT EXISTS (SELECT 1 FROM attempt_safety safe WHERE safe.job_id=jobs.id AND safe.cleanup='quarantined')
+        ORDER BY (COALESCE(last_error_code,'')='model_quota_wait')<>?, available_at, id LIMIT 1`,
         now,
+        Number(options.preferModel ?? false),
       );
       if (!job) return null;
       const leaseToken = randomUUID();

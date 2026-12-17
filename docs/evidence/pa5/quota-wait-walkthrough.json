@@ -1,0 +1,240 @@
+{
+  "sha": "747541be3b95c56ec72969c1e476488a1de17316",
+  "labId": 33,
+  "at": "2026-12-17T07:00:29.873Z",
+  "finishedAt": "2026-12-17T07:01:31.205Z",
+  "pass": true,
+  "mark": {
+    "original": 50,
+    "effective": 70,
+    "auditedDecisions": 2,
+    "verifiedAfterFreshLogin": true
+  },
+  "steps": [
+    {
+      "role": "public",
+      "path": "/version",
+      "status": 200
+    },
+    {
+      "role": "public",
+      "path": "/ui/version.json",
+      "status": 200
+    },
+    {
+      "role": "admin",
+      "path": "/v1/auth/login",
+      "status": 200
+    },
+    {
+      "role": "admin",
+      "path": "/v1/auth/me",
+      "status": 200
+    },
+    {
+      "role": "ta",
+      "path": "/v1/auth/login",
+      "status": 200
+    },
+    {
+      "role": "ta",
+      "path": "/v1/auth/me",
+      "status": 200
+    },
+    {
+      "role": "foreign",
+      "path": "/v1/auth/login",
+      "status": 200
+    },
+    {
+      "role": "foreign",
+      "path": "/v1/auth/me",
+      "status": 200
+    },
+    {
+      "role": "student",
+      "path": "/v1/auth/login",
+      "status": 200
+    },
+    {
+      "role": "student",
+      "path": "/v1/auth/me",
+      "status": 200
+    },
+    {
+      "role": "other",
+      "path": "/v1/auth/login",
+      "status": 200
+    },
+    {
+      "role": "other",
+      "path": "/v1/auth/me",
+      "status": 200
+    },
+    {
+      "role": "admin",
+      "path": "/v1/classes",
+      "status": 200
+    },
+    {
+      "role": "ta",
+      "path": "/v1/labs",
+      "status": 201
+    },
+    {
+      "role": "student",
+      "path": "/v1/labs/33/submissions",
+      "status": 202
+    },
+    {
+      "role": "other",
+      "path": "/v1/labs/33/submissions",
+      "status": 202
+    },
+    {
+      "role": "other",
+      "path": "/v1/submissions/96a8bb7a-9d29-4d56-8b45-05cce2a69538/appeals",
+      "status": 404
+    },
+    {
+      "role": "foreign",
+      "path": "/v1/labs/33/reviews",
+      "status": 404
+    },
+    {
+      "role": "ta",
+      "path": "/v1/labs/33/human-gate",
+      "status": 200
+    },
+    {
+      "role": "ta",
+      "path": "/v1/labs/33/publish",
+      "status": 409
+    },
+    {
+      "role": "foreign",
+      "path": "/v1/labs/33/publish",
+      "status": 404
+    },
+    {
+      "role": "student",
+      "path": "/v1/labs/33/publish",
+      "status": 403
+    },
+    {
+      "role": "ta",
+      "path": "/v1/labs/33/reviews",
+      "status": 200
+    },
+    {
+      "role": "ta",
+      "path": "/v1/reviews/ea7ffd48-9623-46d3-971d-bc0ea40d8f3c/decision",
+      "status": 204
+    },
+    {
+      "role": "ta",
+      "path": "/v1/reviews/c3b9bc15-1c91-4006-b6b6-c696d9636e2e/decision",
+      "status": 204
+    },
+    {
+      "role": "ta",
+      "path": "/v1/reviews/bae6a1e9-ccca-47fa-9d12-e8fd80bf7037/decision",
+      "status": 204
+    },
+    {
+      "role": "ta",
+      "path": "/v1/reviews/2336ba4a-3a64-4731-a50b-85474f58d2da/decision",
+      "status": 204
+    },
+    {
+      "role": "ta",
+      "path": "/v1/labs/33/publish",
+      "status": 200
+    },
+    {
+      "role": "student",
+      "path": "/v1/submissions/34403504-3d1d-4539-b965-25631ae58694/published-grade",
+      "status": 200
+    },
+    {
+      "role": "other",
+      "path": "/v1/submissions/96a8bb7a-9d29-4d56-8b45-05cce2a69538/published-grade",
+      "status": 200
+    },
+    {
+      "role": "student",
+      "path": "/v1/submissions/96a8bb7a-9d29-4d56-8b45-05cce2a69538/appeals",
+      "status": 404
+    },
+    {
+      "role": "other",
+      "path": "/v1/submissions/96a8bb7a-9d29-4d56-8b45-05cce2a69538/appeals",
+      "status": 201
+    },
+    {
+      "role": "ta",
+      "path": "/v1/appeals/c09507be-1eb3-4a3a-b7a3-d2414b6a927a/decision",
+      "status": 200
+    },
+    {
+      "role": "ta",
+      "path": "/v1/appeals/c09507be-1eb3-4a3a-b7a3-d2414b6a927a/decision",
+      "status": 409
+    },
+    {
+      "role": "other",
+      "path": "/v1/submissions/96a8bb7a-9d29-4d56-8b45-05cce2a69538/appeals",
+      "status": 409
+    },
+    {
+      "role": "other",
+      "path": "/v1/submissions/96a8bb7a-9d29-4d56-8b45-05cce2a69538/appeals",
+      "status": 201
+    },
+    {
+      "role": "foreign",
+      "path": "/v1/appeals/214a633d-0bd3-43b7-bf3a-3c583f50176a/decision",
+      "status": 404
+    },
+    {
+      "role": "ta",
+      "path": "/v1/appeals/214a633d-0bd3-43b7-bf3a-3c583f50176a/decision",
+      "status": 200
+    },
+    {
+      "role": "other",
+      "path": "/v1/auth/login",
+      "status": 200
+    },
+    {
+      "role": "other",
+      "path": "/v1/auth/me",
+      "status": 200
+    },
+    {
+      "role": "other",
+      "path": "/v1/submissions/96a8bb7a-9d29-4d56-8b45-05cce2a69538/published-grade",
+      "status": 200
+    },
+    {
+      "role": "ta",
+      "path": "/v1/labs/33/publish",
+      "status": 200
+    },
+    {
+      "role": "student",
+      "path": "/v1/ops/metrics",
+      "status": 401
+    },
+    {
+      "role": "observer",
+      "path": "/v1/ops/traces/96a8bb7a-9d29-4d56-8b45-05cce2a69538",
+      "status": 200
+    },
+    {
+      "role": "observer",
+      "path": "/v1/ops/metrics?labId=33",
+      "status": 200
+    }
+  ]
+}

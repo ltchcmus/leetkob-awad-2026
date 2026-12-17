@@ -1,0 +1,109 @@
+{
+  "traceId": "00e81da1-a873-4899-9df5-e517669c15b4",
+  "submissionId": "00e81da1-a873-4899-9df5-e517669c15b4",
+  "attempts": [
+    {
+      "attemptId": "871bfd81-bb38-4742-a573-7093055f0a1a",
+      "at": 1797490620405,
+      "receiptToClaimMs": 42,
+      "outcome": "infrastructure_error"
+    },
+    {
+      "attemptId": "2fbda376-90d2-45c1-99d9-1ff7d73e06a3",
+      "at": 1797490825273,
+      "receiptToClaimMs": 204910,
+      "outcome": "completed"
+    }
+  ],
+  "events": [
+    {
+      "at": 1797490620375,
+      "service": "api",
+      "stage": "http.response",
+      "attemptId": null,
+      "durationMs": 13,
+      "status": 202
+    },
+    {
+      "at": 1797490620413,
+      "service": "worker",
+      "stage": "queue.claim",
+      "attemptId": "871bfd81-bb38-4742-a573-7093055f0a1a",
+      "durationMs": 0,
+      "status": null
+    },
+    {
+      "at": 1797490624185,
+      "service": "worker",
+      "stage": "sandbox",
+      "attemptId": "871bfd81-bb38-4742-a573-7093055f0a1a",
+      "durationMs": 3739,
+      "status": null
+    },
+    {
+      "at": 1797490624214,
+      "service": "worker",
+      "stage": "judge.stored",
+      "attemptId": "871bfd81-bb38-4742-a573-7093055f0a1a",
+      "durationMs": 9,
+      "status": null
+    },
+    {
+      "at": 1797490624224,
+      "service": "worker",
+      "stage": "hard-rules",
+      "attemptId": "871bfd81-bb38-4742-a573-7093055f0a1a",
+      "durationMs": 0,
+      "status": null
+    },
+    {
+      "at": 1797490624249,
+      "service": "worker",
+      "stage": "model.quota.wait",
+      "attemptId": "871bfd81-bb38-4742-a573-7093055f0a1a",
+      "durationMs": 38448,
+      "status": null
+    },
+    {
+      "at": 1797490825285,
+      "service": "worker",
+      "stage": "queue.claim",
+      "attemptId": "2fbda376-90d2-45c1-99d9-1ff7d73e06a3",
+      "durationMs": 0,
+      "status": null
+    },
+    {
+      "at": 1797490825313,
+      "service": "worker",
+      "stage": "model.quota.resume",
+      "attemptId": "2fbda376-90d2-45c1-99d9-1ff7d73e06a3",
+      "durationMs": 201070,
+      "status": null
+    },
+    {
+      "at": 1797490825321,
+      "service": "worker",
+      "stage": "hard-rules",
+      "attemptId": "2fbda376-90d2-45c1-99d9-1ff7d73e06a3",
+      "durationMs": 0,
+      "status": null
+    },
+    {
+      "at": 1797490825347,
+      "service": "worker",
+      "stage": "verdict.stored",
+      "attemptId": "2fbda376-90d2-45c1-99d9-1ff7d73e06a3",
+      "durationMs": 9,
+      "status": null
+    },
+    {
+      "at": 1797490825364,
+      "service": "worker",
+      "stage": "job.completed",
+      "attemptId": "2fbda376-90d2-45c1-99d9-1ff7d73e06a3",
+      "durationMs": 0,
+      "status": null
+    }
+  ],
+  "model": []
+}
