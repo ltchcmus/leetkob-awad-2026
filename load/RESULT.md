@@ -227,3 +227,22 @@ in WAL mode with 2,908 allocated 4 KiB pages and 4,412,552 WAL bytes at
 the post-run audit. Twenty of 80 judge results met the separate 60-second SLO.
 
 [Runner output](../docs/evidence/pa5/quota-wait-load-runner.json) · [Live dashboard](../docs/evidence/pa5/quota-wait-dashboard.png) · [Host samples](../docs/evidence/pa5/quota-wait-load-host.json) · [Ledger](../docs/evidence/pa5/quota-wait-load-ledger.json) · [Deferred attempt trace](../docs/evidence/pa5/quota-wait-live-trace.json) · [Durable scheduling](https://github.com/ltchcmus/leetkob-awad-2026/pull/45) · [Queue fairness fix](https://github.com/ltchcmus/leetkob-awad-2026/commit/439b31b0d0309a22be91b829b6875b0e99007bb7)
+
+## Controlled-clock acceptance
+
+With 80 waiting submissions and a fresh daily allowance, the original
+18-deferral counter expired early. One reproducible simulation finished
+36 model reviews and produced 44 `quota_wait_exhausted` outcomes while
+there was still time and daily capacity. This counter mixed quota
+checks without an HTTP call with retry decisions after provider responses.
+
+The final scheduler keeps the 14-minute waiting deadline and limits
+quota checks to one per five seconds per submission, plus jitter.
+Confirmed provider 429 responses have a separate durable allowance
+of three per logical review; they retain their charged usage bounds.
+The controlled-clock regression ran all 80 simulated reviews to
+completion with one sandbox action and one transport per submission
+and zero unsettled reservations. A measured pilot of that simulation
+used 792.497 s of synthetic time. The production timings above come from
+the public load runner. Another production burst needs renewed daily
+quota. [Controlled-clock regression](../test/model-wait-load.test.ts)

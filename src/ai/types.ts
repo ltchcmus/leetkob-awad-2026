@@ -33,6 +33,7 @@ export type QuotaLimit =
   | "active_reservation"
   | "provider_cooldown"
   | "lab_budget"
+  | "provider_retry_budget"
   | "prior_dispatch";
 export type ConstraintResult = {
   constraintId: string;

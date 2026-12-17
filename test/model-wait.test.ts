@@ -235,6 +235,48 @@ test("the wait policy never replays schema failures or uncertain dispatched outa
   );
 });
 
+test("confirmed provider 429 retries have a separate durable cap", (t) => {
+  const { repo, now, labId, enqueue } = workflowFixture(t);
+  enqueue();
+  const ledger = new DurableLedger(repo.db);
+  ledger.configure({ ...quota, labId, provider: "groq" });
+  const reserve = (attemptId: string, at: number) =>
+    ledger.reserveAttempt({
+      labId,
+      provider: "groq",
+      now: at,
+      attemptId,
+      reservedTokens: 100,
+      schedule: true,
+    });
+  const first = repo.claimJob("retry-cap", { now, leaseMs: 1000 })!;
+  repo.recordJudgeResult(first, { judgeStatus: "AC", tests: ["AC"] }, now);
+  let claim = first;
+  for (let index = 0; index < 3; index++) {
+    const at = now + index * 5000;
+    const entry = reserve(claim.attemptId, at);
+    assert.ok(entry.allowed);
+    assert.ok(ledger.beginDispatch(entry.reservationId, "synthetic", at));
+    ledger.settleAttempt({
+      reservationId: entry.reservationId,
+      outcome: "uncertain",
+      transportOutcome: "rate_limit",
+      httpStatus: 429,
+      transportLog: JSON.stringify({
+        httpStatus: 429,
+        providerRetryAt: at + 250,
+      }),
+    });
+    assert.ok(repo.deferModelReview(claim, at, at + 5000));
+    claim = repo.claimJob("retry-cap", { now: at + 5000, leaseMs: 1000 })!;
+  }
+  assert.deepEqual(reserve(claim.attemptId, now + 15000), {
+    allowed: false,
+    reason: "provider_quota",
+    limit: "provider_retry_budget",
+  });
+});
+
 test("a ready semantic resume can take a turn ahead of older queued judge work", (t) => {
   const { repo, now, labId, enqueue } = workflowFixture(t);
   const first = enqueue();

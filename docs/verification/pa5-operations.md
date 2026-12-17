@@ -31,6 +31,14 @@ required human review is complete. The provider HTTP receipt is stored
 alongside quota settlement. The later validation audit can add its final
 outcome without erasing receipt metadata.
 
+When both fresh judge work and resumed checker work are ready, each
+worker lane alternates the preferred kind. A deferred work item has a
+five-second minimum gap between checks and a 14-minute wait deadline
+from admission. The ledger also limits a logical review to three
+confirmed HTTP 429 responses across leases and preserves the charged
+request and token estimates. Daily limits and spending caps still
+apply to every attempt.
+
 The SLO counts submissions old enough to reach the 60-second deadline. A missing
 or late judge result fails that sample. The monitor creates durable state transitions
 for an observed ratio below 95% and for recovery. A staging rehearsal must correlate

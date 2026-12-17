@@ -1,4 +1,5 @@
 export type JudgeVerdict = "AC" | "WA" | "TLE" | "MLE" | "RE" | "CE";
+export const modelWaitMinDelayMs = 5_000;
 export type Verdict = "pass" | "violation" | "unsure";
 export type EvidenceLine = { line: number; text: string };
 export type Constraint = { id: string; text: string; deductionTenths: number };

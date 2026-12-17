@@ -2669,3 +2669,14 @@ Changed route handling to wait for the server identity before proceeding,
 and to discard a stale recovery if the session changes. The regression
 failed on the old route guard and passed after the fix. Local frontend
 checks passed with 44 tests. [Five-role API walkthrough](docs/evidence/pa5/quota-wait-walkthrough.json)
+
+On the deployed candidate the browser kept both appeal decisions and
+the 5-to-7 grade across reload. A fresh live submission reached AC
+without reloading in 4.154 seconds. Codex then used a controlled clock
+and the actual durable ledger to exercise 80 semantic reviews with a
+fresh synthetic daily limit. The initial scheduler used up 18 local
+deferrals too quickly and finished only 36 simulated model reviews.
+Changed the wait budget to follow the deadline and minimum delay,
+with a separate durable cap for confirmed 429 requests. The same
+scenario completed all 80 simulated reviews with zero stale
+reservations. Real production quota remained exhausted. [Load report](load/RESULT.md#controlled-clock-acceptance)
