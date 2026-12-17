@@ -1,0 +1,41 @@
+{
+  "method": "VPS production Node HTTP client, authenticated GET models",
+  "reservedCostMicrousd": 0,
+  "sourceSha": "b5f2b8f75e47abe3243a1aa5cbf3c99adf08d285",
+  "outcomeRecorded": false,
+  "profile": {
+    "MODEL_OFF": "0",
+    "LLM_PRIMARY": "groq",
+    "LLM_FALLBACK": "gemini",
+    "LLM_FALLBACK_2": "nvidia",
+    "LLM_ALLOW_PAID": "false",
+    "LLM_LAB_BUDGET_USD": "0",
+    "LLM_LAB_MAX_CALLS": "10",
+    "LLM_LAB_MAX_TOKENS": "100000",
+    "LLM_MAX_OUTPUT_TOKENS": "1024",
+    "LLM_TIMEOUT_MS": "30000",
+    "LLM_MAX_ATTEMPTS": "3",
+    "GROQ_MODEL": "openai/gpt-oss-120b",
+    "GROQ_FREE_VERIFIED_MODEL": "openai/gpt-oss-120b",
+    "GROQ_RPM": "10",
+    "GROQ_RPD": "100",
+    "GROQ_TPM": "8000",
+    "GROQ_TPD": "200000",
+    "GROQ_CONCURRENCY": "1"
+  },
+  "reservedTokens": 3260,
+  "catalog": {
+    "httpStatus": 200,
+    "json": true,
+    "errorType": null,
+    "errorCode": null,
+    "cloudflare": true,
+    "regionDenied": false,
+    "modelAvailable": true
+  },
+  "originalLab": 15,
+  "requestAt": "2026-12-16T19:03:17.826Z",
+  "newInferenceCalls": 0,
+  "providerUsageRecorded": false,
+  "transportMarker": true
+}

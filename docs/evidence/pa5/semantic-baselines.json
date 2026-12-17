@@ -1,0 +1,238 @@
+[
+  {
+    "sourceSha": "22186b5cd2752ee122c04f391b3e6553db99e6e7",
+    "labId": 14,
+    "accepted": 2,
+    "judgeStatuses": {
+      "AC": 2
+    },
+    "jobStates": {
+      "completed": 2
+    },
+    "judgeMs": {
+      "count": 2,
+      "p50": 7588,
+      "p95": 10472
+    },
+    "semanticMs": {
+      "count": 2,
+      "p50": 8539,
+      "p95": 11370
+    },
+    "promptsWithAccountedDispatch": 2,
+    "transportCompleted": 2,
+    "callOutcomes": {
+      "success": 2
+    },
+    "modelLatencyMs": {
+      "count": 2,
+      "p50": 826,
+      "p95": 849
+    },
+    "tokens": {
+      "input_tokens": {
+        "reportedCount": 2,
+        "sum": 1268
+      },
+      "output_tokens": {
+        "reportedCount": 2,
+        "sum": 166
+      },
+      "reasoning_tokens": {
+        "reportedCount": 2,
+        "sum": 165
+      }
+    },
+    "knownCostMicrousd": 0,
+    "unknownCostRows": 0,
+    "verdicts": [
+      {
+        "origin": "hard-rule",
+        "verdict": "pass",
+        "reason": null,
+        "count": 1
+      },
+      {
+        "origin": "hard-rule",
+        "verdict": "violation",
+        "reason": null,
+        "count": 1
+      },
+      {
+        "origin": "model",
+        "verdict": "pass",
+        "reason": null,
+        "count": 1
+      },
+      {
+        "origin": "model",
+        "verdict": "violation",
+        "reason": null,
+        "count": 1
+      }
+    ],
+    "requiredHumanReviews": {
+      "rows": 4,
+      "decided": 3
+    },
+    "providerRequestIdAvailable": 2,
+    "providerResponseIdAvailable": 2
+  },
+  {
+    "sourceSha": "22186b5cd2752ee122c04f391b3e6553db99e6e7",
+    "labId": 15,
+    "accepted": 80,
+    "judgeStatuses": {
+      "AC": 80
+    },
+    "jobStates": {
+      "completed": 80
+    },
+    "judgeMs": {
+      "count": 80,
+      "p50": 247828,
+      "p95": 331960
+    },
+    "semanticMs": {
+      "count": 80,
+      "p50": 252691,
+      "p95": 337403
+    },
+    "promptsWithAccountedDispatch": 5,
+    "transportCompleted": 4,
+    "callOutcomes": {
+      "success": 4,
+      "connection": 1
+    },
+    "modelLatencyMs": {
+      "count": 5,
+      "p50": 866,
+      "p95": 1324
+    },
+    "tokens": {
+      "input_tokens": {
+        "reportedCount": 4,
+        "sum": 2540
+      },
+      "output_tokens": {
+        "reportedCount": 4,
+        "sum": 332
+      },
+      "reasoning_tokens": {
+        "reportedCount": 4,
+        "sum": 242
+      }
+    },
+    "knownCostMicrousd": 0,
+    "unknownCostRows": 1,
+    "verdicts": [
+      {
+        "origin": "guardrail",
+        "verdict": "unsure",
+        "reason": "connection",
+        "count": 1
+      },
+      {
+        "origin": "guardrail",
+        "verdict": "unsure",
+        "reason": "quota",
+        "count": 72
+      },
+      {
+        "origin": "guardrail",
+        "verdict": "unsure",
+        "reason": "rejected",
+        "count": 3
+      },
+      {
+        "origin": "hard-rule",
+        "verdict": "pass",
+        "reason": null,
+        "count": 80
+      },
+      {
+        "origin": "model",
+        "verdict": "pass",
+        "reason": null,
+        "count": 4
+      }
+    ],
+    "requiredHumanReviews": {
+      "rows": 160,
+      "decided": 0
+    },
+    "providerRequestIdAvailable": 4,
+    "providerResponseIdAvailable": 4
+  },
+  {
+    "sourceSha": "e48ba53d517f1fc5baf877be9f001ef1b5acc09d",
+    "labId": 18,
+    "accepted": 80,
+    "judgeStatuses": {
+      "AC": 80
+    },
+    "jobStates": {
+      "completed": 80
+    },
+    "judgeMs": {
+      "count": 80,
+      "p50": 87819,
+      "p95": 158289
+    },
+    "semanticMs": {
+      "count": 80,
+      "p50": 87844,
+      "p95": 158316
+    },
+    "promptsWithAccountedDispatch": 0,
+    "transportCompleted": 0,
+    "callOutcomes": {},
+    "modelLatencyMs": {
+      "count": 0,
+      "p50": null,
+      "p95": null
+    },
+    "tokens": {
+      "input_tokens": {
+        "reportedCount": 0,
+        "sum": 0
+      },
+      "output_tokens": {
+        "reportedCount": 0,
+        "sum": 0
+      },
+      "reasoning_tokens": {
+        "reportedCount": 0,
+        "sum": 0
+      }
+    },
+    "knownCostMicrousd": 0,
+    "unknownCostRows": 0,
+    "verdicts": [
+      {
+        "origin": "guardrail",
+        "verdict": "unsure",
+        "reason": "quota",
+        "count": 79
+      },
+      {
+        "origin": "guardrail",
+        "verdict": "unsure",
+        "reason": "rejected",
+        "count": 1
+      },
+      {
+        "origin": "hard-rule",
+        "verdict": "pass",
+        "reason": null,
+        "count": 80
+      }
+    ],
+    "requiredHumanReviews": {
+      "rows": 160,
+      "decided": 0
+    },
+    "providerRequestIdAvailable": 0,
+    "providerResponseIdAvailable": 0
+  }
+]

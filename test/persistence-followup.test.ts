@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 import { workflowFixture } from "./helpers/workflow.ts";
 import { WorkflowRepository } from "../src/db/workflow-repository.ts";
 import { DurableLedger } from "../src/db/durable-ledger.ts";
 import { people } from "./helpers/workflow.ts";
+import { workerTrace } from "../src/observability.ts";
 import {
   persistModelOutcome,
   withDurableQuota,
@@ -323,7 +325,7 @@ test("trusted redaction and attempt metadata exclude arbitrary submitted fields"
   assert.doesNotMatch(stored, /stderr|private-secret/);
 });
 
-test("durable dispatch is recorded even when the provider gives no IDs", async (t) => {
+function dispatchFixture(t: TestContext) {
   const { repo, path, labId, now, enqueue } = workflowFixture(t);
   enqueue();
   const claim = repo.claimJob("worker", { now, leaseMs: 30000 })!;
@@ -338,6 +340,11 @@ test("durable dispatch is recorded even when the provider gives no IDs", async (
     concurrency: 1,
     verifiedFree: true,
   });
+  return { repo, path, labId, claim };
+}
+
+test("durable dispatch is recorded even when the provider gives no IDs", async (t) => {
+  const { repo, path, labId, claim } = dispatchFixture(t);
   const provider = withDurableQuota(
     {
       id: "fake",
@@ -437,6 +444,136 @@ test("operator reconciliation is audited, lease fenced and idempotent across reo
   } finally {
     reopened.close();
   }
+});
+
+test("post-dispatch SQLite contention preserves verified usage without another model call", async (t) => {
+  const { repo, path, labId, claim } = dispatchFixture(t);
+  let calls = 0;
+  let unlock: ReturnType<typeof setTimeout> | undefined;
+  const provider = withDurableQuota(
+    {
+      id: "fake",
+      model: "test",
+      quota: { requestsPerMinute: 1, tokensPerMinute: 10000, concurrency: 1 },
+      async generate() {
+        calls++;
+        repo.db.exec("BEGIN IMMEDIATE");
+        unlock = setTimeout(() => repo.db.exec("ROLLBACK"), 325);
+        return {
+          kind: "success",
+          text: "[]",
+          providerRequestId: "fixture-request",
+          usage: { inputTokens: 20, outputTokens: 5, reasoningTokens: 2 },
+        };
+      },
+    },
+    { databasePath: path, labId, attemptId: claim.attemptId },
+  );
+  try {
+    const stages: string[] = [];
+    const result = await workerTrace.run(
+      {
+        submissionId: claim.submissionId,
+        attemptId: claim.attemptId,
+        record: (event) => stages.push(event.stage),
+      },
+      () =>
+        provider.generate(
+          { prompt: "synthetic", maxOutputTokens: 10 },
+          new AbortController().signal,
+        ),
+    );
+    assert.equal(result.kind, "success");
+    assert.equal(calls, 1);
+    assert.deepEqual(stages, ["model.storage.recovered"]);
+    const row = repo.db
+      .prepare(
+        `SELECT q.state, q.usage_tokens, q.usage_cost,
+      d.transport_outcome, m.request_id FROM quota_reservations q
+      JOIN model_dispatches d ON d.reservation_id=q.id
+      JOIN attempt_model_calls m ON m.attempt_id=d.attempt_id AND m.provider=d.provider`,
+      )
+      .get();
+    assert.equal(row?.state, "settled");
+    assert.equal(row?.usage_tokens, 27);
+    assert.equal(row?.usage_cost, 0);
+    assert.equal(row?.transport_outcome, "success");
+    assert.equal(row?.request_id, "fixture-request");
+    const replay = await provider.generate(
+      { prompt: "synthetic", maxOutputTokens: 10 },
+      new AbortController().signal,
+    );
+    assert.deepEqual(replay, { kind: "failure", reason: "budget" });
+    assert.equal(calls, 1);
+  } finally {
+    clearTimeout(unlock);
+    if (repo.db.isTransaction) repo.db.exec("ROLLBACK");
+  }
+});
+
+test("an expired reservation can recover only before a fenced dispatch marker exists", (t) => {
+  const { repo, labId, now, enqueue } = workflowFixture(t);
+  enqueue();
+  const claim = repo.claimJob("worker", { now, leaseMs: 100 })!;
+  const ledger = new DurableLedger(repo.db);
+  for (const provider of ["undispatched", "dispatched"]) {
+    ledger.configure({
+      labId,
+      provider,
+      maxCalls: 10,
+      maxTokens: 1000,
+      maxCostMicrousd: 0,
+      requestsPerMinute: 10,
+      tokensPerMinute: 1000,
+      concurrency: 1,
+      verifiedFree: true,
+    });
+  }
+  const reserve = (provider: string, attemptId: string, timestamp: number) =>
+    ledger.reserveAttempt({
+      labId,
+      provider,
+      attemptId,
+      now: timestamp,
+      reservedTokens: 100,
+    });
+  const beforeDispatch = reserve("undispatched", claim.attemptId, now);
+  const afterDispatch = reserve("dispatched", claim.attemptId, now);
+  assert.ok(beforeDispatch.allowed && afterDispatch.allowed);
+  assert.equal(
+    ledger.beginDispatch(afterDispatch.reservationId, "test", now),
+    true,
+  );
+  assert.equal(
+    ledger.beginDispatch(afterDispatch.reservationId, "test", now),
+    false,
+  );
+  assert.equal(reserve("undispatched", "peer", now + 99).allowed, false);
+  assert.equal(
+    ledger.beginDispatch(beforeDispatch.reservationId, "test", now + 100),
+    false,
+  );
+  assert.equal(reserve("undispatched", "peer", now + 101).allowed, true);
+  assert.equal(reserve("dispatched", "peer", now + 101).allowed, false);
+  const rows = repo.db
+    .prepare(
+      `SELECT provider, state, usage_tokens, usage_cost, outcome
+    FROM quota_reservations WHERE attempt_id=? ORDER BY provider`,
+    )
+    .all(claim.attemptId);
+  assert.deepEqual(
+    rows.map((row) => [
+      row.provider,
+      row.state,
+      row.usage_tokens,
+      row.usage_cost,
+      row.outcome,
+    ]),
+    [
+      ["dispatched", "reserved", null, null, null],
+      ["undispatched", "settled", 0, 0, "expired_before_dispatch"],
+    ],
+  );
 });
 
 test("final worker telemetry distinguishes transport, guard and reservation state", (t) => {

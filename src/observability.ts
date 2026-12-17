@@ -9,6 +9,8 @@ type WorkerStage =
   | "sandbox.run"
   | "judge.stored"
   | "hard-rules"
+  | "model.storage.recovered"
+  | "model.storage.exhausted"
   | "verdict.stored"
   | "job.retry"
   | "job.quarantined"

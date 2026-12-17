@@ -2582,3 +2582,40 @@ new charge. The uncertain reservation from the first run still held the
 Groq concurrency slot, and all 80 semantic decisions went to TA review as
 `unsure`. Codex kept the reservation and security policies intact.
 [Load output](docs/evidence/pa5/wal-load-runner-output.json) · [Ledger](docs/evidence/pa5/wal-load-ledger.json)
+
+## 2026-12-17 — PA5 real-model accounting follow-up (Công, Codex)
+
+The first hypothesis was that the uncertain reservation might have stopped
+before dispatch. The attempt/provider join showed a durable dispatch marker
+and a connection outcome without provider usage. Rejected releasing that
+reservation based on the missing receipt. The initial Python catalog probe
+was refused, but the production Node HTTP client authenticated successfully
+and found the configured model. Neither probe executed inference.
+
+Changed: retry transient SQLite locks while recording transport and settling
+verified usage, without repeating the HTTP request. The new separate-connection
+test failed with SQLite error 5 before the change and then verified one POST,
+27 synthetic tokens and USD 0 settled. Historical lab 14 measured two real
+Groq calls and USD 0 settled with no unknown rows. Lab 15 still has one unknown
+call. The 80-account real-model retest is pending. The running protected Eval
+was preserved on its original SHA.
+[Measured evidence](docs/verification/pa5-real-model-load.md)
+
+The account owner supplied matching provider evidence for the first unknown
+dispatch. Groq HTTP 200 and 776 tokens reconciled the old reservation at USD 0.
+The protected Eval's first inference timestamp matched the second account's
+activity, while the production ledger recorded zero dispatches in that window.
+On production, a new 3/3 real pilot passed. The ensuing 80-account burst again
+isolated one missing settlement after three successful calls. We retained that
+reservation and the 80 persisted judge results. The candidate additionally fences
+dispatch by lease and recovers only expired reservations that could not have
+sent a POST. [Reconciliation](docs/evidence/pa5/groq-reconciliation.json) · [Retest](load/RESULT.md)
+
+The production account owner also confirmed the second HTTP 200 with 780 tokens.
+The worker audit reconciled that reservation at USD 0. Both sets of original
+guardrail outcomes remain in the historical runs.
+
+SonarCloud initially rejected PR #42 for 6.4% duplicated new lines. Its
+duplication report pointed to the setup shared by two dispatch regressions.
+Extracted the identical fixture while keeping both test scenarios and all
+assertions. The 27 focused tests then passed again.

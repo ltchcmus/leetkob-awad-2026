@@ -1,6 +1,34 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { WorkflowRepository } from "../db/workflow-repository.ts";
 import { DurableLedger } from "../db/durable-ledger.ts";
 import type { CallLog, ModelProvider } from "../ai/types.ts";
+import { observeWorker } from "../observability.ts";
+
+async function retryStorage(write: () => void): Promise<void> {
+  const start = performance.now();
+  let retried = false;
+  for (;;) {
+    try {
+      write();
+      if (retried)
+        observeWorker("model.storage.recovered", performance.now() - start);
+      return;
+    } catch (error) {
+      if (
+        !(error instanceof Error) ||
+        !("errcode" in error) ||
+        (error.errcode !== 5 && error.errcode !== 6)
+      )
+        throw error;
+      if (performance.now() - start >= 1500) {
+        observeWorker("model.storage.exhausted", performance.now() - start);
+        throw error;
+      }
+      retried = true;
+      await delay(50);
+    }
+  }
+}
 
 /** Reserve durably before POST; a duplicate reservation never authorizes another POST. */
 export function withDurableQuota(
@@ -34,52 +62,47 @@ export function withDurableQuota(
           if (signal.aborted) {
             ledger.settleAttempt({
               reservationId: reservation.reservationId,
-              outcome: "uncertain",
+              usage: { tokens: 0, costMicrousd: 0 },
+              outcome: "failure",
             });
             return { kind: "failure", reason: "cancelled" };
           }
-          repo.db
-            .prepare(
-              "INSERT INTO model_dispatches(attempt_id,provider,reservation_id,started_at,requested_model) VALUES (?,?,?,?,?) ON CONFLICT(attempt_id,provider) DO UPDATE SET reservation_id=excluded.reservation_id, started_at=excluded.started_at",
-            )
-            .run(
-              context.attemptId,
-              provider.id,
+          if (
+            !ledger.beginDispatch(
               reservation.reservationId,
-              Date.now(),
               provider.model,
-            );
+              Date.now(),
+            )
+          )
+            return { kind: "failure", reason: "cancelled" };
           const started = performance.now();
           const result = await provider.generate(request, signal);
-          repo.db
-            .prepare(
-              "UPDATE model_dispatches SET transport_outcome=? WHERE attempt_id=? AND provider=?",
-            )
-            .run(
-              result.kind === "success" ? "success" : result.reason,
-              context.attemptId,
-              provider.id,
-            );
+          const durationMs = Math.round(performance.now() - started);
           const usage = result.usage;
           const known =
             usage?.inputTokens !== undefined &&
             usage.outputTokens !== undefined;
-          ledger.settleAttempt({
-            reservationId: reservation.reservationId,
-            ...(known && {
-              usage: {
-                tokens:
-                  usage.inputTokens! +
-                  usage.outputTokens! +
-                  (usage.reasoningTokens ?? 0),
-                costMicrousd: 0,
-              },
-            }),
-            outcome: known
-              ? result.kind === "success"
-                ? "success"
-                : "failure"
-              : "uncertain",
+          // Retrying the accounting transaction never repeats the provider POST.
+          await retryStorage(() => {
+            ledger.settleAttempt({
+              reservationId: reservation.reservationId,
+              transportOutcome:
+                result.kind === "success" ? "success" : result.reason,
+              ...(known && {
+                usage: {
+                  tokens:
+                    usage.inputTokens! +
+                    usage.outputTokens! +
+                    (usage.reasoningTokens ?? 0),
+                  costMicrousd: 0,
+                },
+              }),
+              outcome: known
+                ? result.kind === "success"
+                  ? "success"
+                  : "failure"
+                : "uncertain",
+            });
           });
           const requestId = result.providerRequestId;
           const secrets = [
@@ -110,7 +133,7 @@ export function withDurableQuota(
                 provider.model,
                 usage?.inputTokens ?? null,
                 usage?.outputTokens ?? null,
-                Math.round(performance.now() - started),
+                durationMs,
                 result.kind,
               );
           }
@@ -125,16 +148,18 @@ export function withDurableQuota(
                 provider.model,
                 usage.inputTokens!,
                 usage.outputTokens!,
-                Math.round(performance.now() - started),
+                durationMs,
                 context.attemptId,
               );
           }
           return result;
         } catch {
-          ledger.settleAttempt({
-            reservationId: reservation.reservationId,
-            outcome: "uncertain",
-          });
+          await retryStorage(() =>
+            ledger.settleAttempt({
+              reservationId: reservation.reservationId,
+              outcome: "uncertain",
+            }),
+          );
           return { kind: "failure", reason: "connection" };
         }
       } finally {

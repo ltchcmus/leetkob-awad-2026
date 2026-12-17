@@ -48,7 +48,7 @@ docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
 
 The runner requires an approved HTTPS origin, a fresh synthetic lab, 80 distinct
 enrolled accounts, and read-only metrics access. It emits JSON without credentials.
-[Load setup and evidence status](load/RESULT.md)
+[Load setup and evidence status](load/RESULT.md) · [Real-model load follow-up](docs/verification/pa5-real-model-load.md)
 
 ## Deployment and rollback
 
