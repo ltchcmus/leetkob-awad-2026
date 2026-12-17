@@ -2637,3 +2637,18 @@ and confirmed a single sandbox launch after adding bounded write retries.
 Rejected bypassing cleanup following the two live worker restarts. The
 operator verified the affected attempt UUID through the existing audited
 reconciliation tool. [Load and incident evidence](load/RESULT.md)
+
+The next task asked Codex to investigate all 55 quota verdicts before
+changing scheduling. The read-only ledger reconstruction explained
+54 timestamped decisions by the rolling token limit. Rejected attributing
+the last unknown decision to the same cause without its dispatch log.
+Changed the worker to resume quota-deferred semantic work using the
+durable queue and to persist provider HTTP metadata with settlement.
+Added deterministic tests for minute and daily limits, 429 cooldown,
+lease recovery, and scheduling without repeating the sandbox or an
+ambiguous POST. The local lint, formatting, type and 593-test checks
+passed. Corrected walkthrough numbering and documented the RFC 9457
+problems for appeal faults. Extended the semantic prompt with a general
+control-flow check for interval-based searches after the historical
+wrongful deduction. Official labels and the scorer retain their original
+revisions. [Load investigation](load/RESULT.md) · [Walkthrough](docs/verification/pa5-walkthrough.md)
