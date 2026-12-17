@@ -3,6 +3,37 @@ import { test } from "node:test";
 import { makePrompt } from "../src/ai/prompt.ts";
 import { validateModel } from "../src/ai/schema.ts";
 
+test("a long source keeps full line evidence inside the verified minute token envelope", () => {
+  const lines = Array.from(
+    { length: 58 },
+    (_, index) => `  values[${index}] = pivot + ${index};`,
+  );
+  const prepared = makePrompt(
+    {
+      labId: "synthetic",
+      source: lines.join("\n"),
+      statement: "Search a range.",
+      constraints: [{ id: "C2", text: "Use midpoint reduction." }],
+    },
+    [],
+  );
+  assert.ok(prepared);
+  assert.ok(Buffer.byteLength(prepared.prompt) + 64 + 2048 <= 8000);
+  const { sourceLines } = JSON.parse(prepared.prompt.split("\n").at(-1)!);
+  assert.deepEqual(
+    sourceLines,
+    lines.map((text, index) => ({
+      line: index + 1,
+      text,
+      evidenceEligible: true,
+    })),
+  );
+  assert.ok(
+    prepared.prompt.includes("midpoint") &&
+      prepared.prompt.includes("final small interval"),
+  );
+});
+
 for (const newline of ["\n", "\r\n"]) {
   test(
     "numbered sanitized lines retain original coordinates " +

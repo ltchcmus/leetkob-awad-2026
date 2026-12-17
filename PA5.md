@@ -96,3 +96,5 @@ Groq. The midpoint-based search passed, the unit-step scan violated the
 constraint, and every citation matched its original line. The focused
 smoke was followed by three successful real-model pilot accounts and
 the load using the ten remaining daily calls. [Focused smoke](docs/evidence/pa5/quota-wait-semantic-smoke.json) · [Load and quota report](load/RESULT.md#with-durable-semantic-deferral)
+
+[PA5 readiness and saved Eval diagnosis](docs/verification/pa5-release-readiness.md)

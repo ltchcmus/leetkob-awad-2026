@@ -3,7 +3,10 @@ import { test } from "node:test";
 import { RateLimiter } from "../src/ai/rate-limiter.ts";
 import { FakeProvider } from "../src/ai/providers/fake.ts";
 import { ModelRouter } from "../src/ai/router.ts";
-import { evaluateWithQuotaWait } from "../src/checker/quota-wait.ts";
+import {
+  evaluateWithQuotaWait,
+  hostedEvalWindowMs,
+} from "../src/checker/quota-wait.ts";
 import type { CallLog } from "../src/ai/types.ts";
 
 test("minute quota releases only after enough requests or tokens age out", () => {
@@ -115,4 +118,39 @@ test("quota retry cannot repeat a dispatched call or exceed the runner deadline"
   }
   assert.equal(evaluations, 2);
   assert.equal(waits, 0);
+});
+
+test("the hosted window admits a safe minute retry in the supplementary tail", async () => {
+  let now = 37 * 60_000 + 9_000;
+  let invocations = 0;
+  const result = await evaluateWithQuotaWait(
+    async () => {
+      invocations++;
+      return invocations === 1
+        ? {
+            result: "unsure",
+            entries: [
+              {
+                dispatched: false,
+                outcome: "quota",
+                quotaRetryAfterMs: 55_708,
+              },
+            ],
+          }
+        : {
+            result: "evaluated",
+            entries: [{ dispatched: true, outcome: "success" }],
+          };
+    },
+    {
+      deadline: hostedEvalWindowMs,
+      now: () => now,
+      wait: async (ms) => {
+        now += ms;
+      },
+    },
+  );
+  assert.equal(result, "evaluated");
+  assert.equal(invocations, 2);
+  assert.ok(now > 38 * 60_000);
 });

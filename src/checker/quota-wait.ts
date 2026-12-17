@@ -1,5 +1,7 @@
 import type { CallLog } from "../ai/types.ts";
 
+export const hostedEvalWindowMs = 55 * 60_000;
+
 type AdmissionLog = Pick<
   CallLog,
   "dispatched" | "outcome" | "quotaRetryAfterMs"
