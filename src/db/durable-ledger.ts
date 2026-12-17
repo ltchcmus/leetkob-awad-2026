@@ -70,6 +70,25 @@ export class DurableLedger {
         policy.tokensPerDay ?? null,
       );
   }
+
+  /** Only the current lease may durably authorize a provider POST. */
+  beginDispatch(reservationId: string, model: string, now: number): boolean {
+    return (
+      this.db
+        .prepare(
+          `INSERT INTO model_dispatches(attempt_id,provider,reservation_id,started_at,requested_model)
+        SELECT q.attempt_id,q.provider,q.id,?,? FROM quota_reservations q
+        JOIN attempts a ON a.id=q.attempt_id JOIN jobs j ON j.id=a.job_id
+        WHERE q.id=? AND q.state='reserved' AND j.state='leased'
+          AND j.lease_token=a.lease_token AND j.lease_expires_at>?
+        ON CONFLICT(attempt_id,provider) DO UPDATE SET
+          reservation_id=excluded.reservation_id,started_at=excluded.started_at,
+          requested_model=excluded.requested_model
+        WHERE model_dispatches.reservation_id IS NULL`,
+        )
+        .run(now, model, reservationId, now).changes === 1
+    );
+  }
   reserveAttempt(input: {
     labId: number;
     provider: string;
@@ -107,6 +126,20 @@ export class DurableLedger {
         .get(input.labId, input.provider);
       if (p?.verified_free !== 1 || cost !== 0)
         return { allowed: false, reason: "unapproved_budget" };
+      // An expired owner cannot create the required pre-POST marker. Keep all
+      // reservations that may have dispatched until usage is verified.
+      this.db
+        .prepare(
+          `UPDATE quota_reservations AS q SET state='settled',usage_tokens=0,usage_cost=0,
+          outcome='expired_before_dispatch'
+        WHERE q.provider=? AND q.state='reserved'
+          AND NOT EXISTS (SELECT 1 FROM model_dispatches d WHERE d.attempt_id=q.attempt_id
+            AND d.provider=q.provider AND d.reservation_id IS NOT NULL)
+          AND EXISTS (SELECT 1 FROM attempts a JOIN jobs j ON j.id=a.job_id
+            WHERE a.id=q.attempt_id AND (j.state<>'leased' OR j.lease_token<>a.lease_token
+              OR j.lease_expires_at<=?))`,
+        )
+        .run(input.provider, input.now);
       const lab = this.db
         .prepare(
           `SELECT COUNT(*) calls,COALESCE(SUM(COALESCE(usage_tokens,reserved_tokens)),0) tokens,COALESCE(SUM(COALESCE(usage_cost,reserved_cost)),0) cost FROM quota_reservations WHERE lab_id=?`,
@@ -245,6 +278,7 @@ export class DurableLedger {
     reservationId: string;
     usage?: { tokens: number; costMicrousd: number };
     outcome: "success" | "failure" | "uncertain";
+    transportOutcome?: string;
   }): void {
     if (
       input.usage &&
@@ -259,6 +293,15 @@ export class DurableLedger {
         .get(input.reservationId);
       if (!old) throw new Error("unknown_reservation");
       if (old.state === "settled") return;
+      if (
+        input.transportOutcome !== undefined &&
+        this.db
+          .prepare(
+            "UPDATE model_dispatches SET transport_outcome=? WHERE reservation_id=?",
+          )
+          .run(input.transportOutcome, input.reservationId).changes !== 1
+      )
+        throw new Error("unknown_dispatch");
       if (!input.usage || input.outcome === "uncertain") {
         this.db
           .prepare(
