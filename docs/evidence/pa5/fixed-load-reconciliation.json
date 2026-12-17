@@ -1,0 +1,14 @@
+{
+  "labId": 25,
+  "appReservationAt": "2026-12-17T07:29:47.621+07:00",
+  "appDispatchMarker": false,
+  "appDispatched": false,
+  "tokenUsage": 0,
+  "settledMicrousd": 0,
+  "state": "settled",
+  "outcome": "operator_verified",
+  "auditTokens": 0,
+  "evidenceRef": "lab25-undispatched-2026-12-17T07:29:47-ICT",
+  "unresolvedGroqAfterAudit": 0,
+  "keptChargedCall": true
+}

@@ -2619,3 +2619,10 @@ SonarCloud initially rejected PR #42 for 6.4% duplicated new lines. Its
 duplication report pointed to the setup shared by two dispatch regressions.
 Extracted the identical fixture while keeping both test scenarios and all
 assertions. The 27 focused tests then passed again.
+
+The next deployed lab verified that all eight actual HTTP 200 results settled
+at USD 0. One different reservation had no dispatch marker. The same worker
+recorded `dispatched=false` and no provider receipt. Codex reproduced the
+pre-POST failure with a marker error and removed the false uncertain state
+only when SQLite proves no marker exists. The separate confirmed Groq receipts
+and official Eval failure remain in the evidence. [Retest](load/RESULT.md)

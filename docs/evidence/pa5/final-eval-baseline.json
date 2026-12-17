@@ -1,0 +1,63 @@
+{
+  "datasets": [
+    {
+      "dataset": "datasets/official-dev",
+      "pairs": 102,
+      "pass": false,
+      "wrongful": 1,
+      "recall": 0.972972972972973,
+      "unsure": 4,
+      "unsureRate": 0.0392156862745098,
+      "wrongfulPairs": ["binary-search/s03 C2"],
+      "missedPairs": ["sort-merge/s08 C2"]
+    },
+    {
+      "dataset": "test/eval-cases/own",
+      "pairs": 10,
+      "pass": true,
+      "wrongful": 0,
+      "recall": 1,
+      "unsure": 1,
+      "unsureRate": 0.1,
+      "wrongfulPairs": [],
+      "missedPairs": []
+    },
+    {
+      "dataset": "test/eval-cases/pa4-extra",
+      "pairs": 10,
+      "pass": true,
+      "wrongful": 0,
+      "recall": 1,
+      "unsure": 0,
+      "unsureRate": 0,
+      "wrongfulPairs": [],
+      "missedPairs": []
+    },
+    {
+      "dataset": "test/eval-cases/pa4-baseline",
+      "pairs": 80,
+      "pass": true,
+      "wrongful": 0,
+      "recall": 1,
+      "unsure": 0,
+      "unsureRate": 0,
+      "wrongfulPairs": [],
+      "missedPairs": []
+    }
+  ],
+  "sourceUnchangedForWorkerFix": true,
+  "sha": "b5f2b8f75e47abe3243a1aa5cbf3c99adf08d285",
+  "wrongfulCall": {
+    "inputTokens": 1518,
+    "model": "openai/gpt-oss-120b",
+    "solution": "binary-search/s03",
+    "outputTokens": 179,
+    "httpStatus": 200,
+    "reasoningTokens": 149,
+    "outcome": "success",
+    "constraint": "C2"
+  },
+  "status": "failure",
+  "srcTree": "5142e6a01826e0d9e2a2a0e8163503fba3af0ed8",
+  "runId": 49885448397
+}

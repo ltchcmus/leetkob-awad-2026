@@ -93,3 +93,30 @@ USD 0 with an audit row. The original semantic outcomes remain one
 turn those stored verdicts into passes. Full real-model acceptance requires
 retesting the repaired runtime with the legitimate rate limits still in place.
 [Runner output](../evidence/pa5/model-load-runner-output.json) � [Live dashboard](../evidence/pa5/model-load-dashboard.png) � [Reconciliation](../evidence/pa5/groq-reconciliation.json)
+
+## Pre-dispatch accounting follow-up
+
+The deployed settlement change succeeded for all eight Groq HTTP 200 results
+in lab 25. A different reservation failed before the mandatory marker, with
+`dispatched=false`, no provider request ID and zero provider receipt rows.
+The accounting catch path had classified this pre-POST error as uncertain.
+A regression injects a failed marker write and first reproduces that state.
+The follow-up checks the absence of a marker in the same update that settles
+zero tokens, retries transient marker storage locks locally, and records
+cancellation after a marker but before transport separately. The existing
+rate and concurrency accounting remains active and the reserved call stays
+counted.
+[Production retest](../../load/RESULT.md) · [Audited reconciliation](../evidence/pa5/fixed-load-reconciliation.json)
+
+## Hosted Eval
+
+The previously approved run ended with exit 1. The official dataset produced
+102 predictions, 97.30% recall and 3.92% unsure. Groq returned HTTP 200 with
+valid structured output and real cited lines for `binary-search/s03 C2`,
+but the model marked a valid range-halving loop as a violation. The scorer
+counted one wrongful deduction and enforced the zero-wrongful threshold.
+It also recorded one missed violation, `sort-merge/s08 C2`. All three
+supplementary sets passed. This run is preserved on its original SHA. The
+Worker-only fixes do not affect the standalone checker's prompt or scorer.
+Release still requires an approved successful run on the exact final SHA.
+[Hosted run](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/49885448397) · [Score summary](../evidence/pa5/final-eval-baseline.json)
