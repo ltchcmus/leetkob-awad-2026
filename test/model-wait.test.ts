@@ -234,3 +234,33 @@ test("the wait policy never replays schema failures or uncertain dispatched outa
     undefined,
   );
 });
+
+test("a ready semantic resume can take a turn ahead of older queued judge work", (t) => {
+  const { repo, now, labId, enqueue } = workflowFixture(t);
+  const first = enqueue();
+  const second = repo.submit(
+    people.other,
+    labId,
+    { source: "int main() {}" },
+    now + 1,
+  );
+  const claim = repo.claimJob("initial", { now, leaseMs: 30_000 })!;
+  repo.recordJudgeResult(claim, { judgeStatus: "AC", tests: ["AC"] }, now);
+  assert.ok(repo.deferModelReview(claim, now, now + 60_000));
+  assert.equal(
+    repo.claimJob("resume", {
+      now: now + 60_000,
+      leaseMs: 30_000,
+      preferModel: true,
+    })?.submissionId,
+    first.submissionId,
+  );
+  assert.equal(
+    repo.claimJob("judge", {
+      now: now + 60_000,
+      leaseMs: 30_000,
+      preferModel: false,
+    })?.submissionId,
+    second.submissionId,
+  );
+});
