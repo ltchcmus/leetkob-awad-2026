@@ -13,6 +13,8 @@ type WorkerStage =
   | "hard-rules"
   | "model.storage.recovered"
   | "model.storage.exhausted"
+  | "model.quota.wait"
+  | "model.quota.resume"
   | "verdict.stored"
   | "job.retry"
   | "job.quarantined"
@@ -166,7 +168,7 @@ export class Operations {
         AVG(json_extract(d.final_log,'$.latencyMs')) AS meanLatencyMs,
         COUNT(CASE WHEN json_extract(d.final_log,'$.outcome')='timeout' THEN 1 END) AS timeouts,
         COUNT(CASE WHEN json_extract(d.final_log,'$.outcome')<>'success' THEN 1 END) AS errors,
-        COUNT(CASE WHEN d.final_log IS NULL THEN 1 END) AS outcomesUnavailable
+        COUNT(CASE WHEN json_extract(d.final_log,'$.outcome') IS NULL THEN 1 END) AS outcomesUnavailable
         FROM model_dispatches d JOIN attempts a ON a.id=d.attempt_id JOIN jobs j ON j.id=a.job_id
         JOIN submissions s ON s.id=j.submission_id WHERE d.reservation_id IS NOT NULL
         AND COALESCE(d.transport_outcome,'')<>'cancelled_before_post' AND d.started_at>=? AND (? IS NULL OR s.lab_id=?)`,

@@ -2,6 +2,7 @@ import { retryStorage as retrySQLiteWrite } from "./retry-storage.ts";
 import { WorkflowRepository } from "../db/workflow-repository.ts";
 import { DurableLedger } from "../db/durable-ledger.ts";
 import type { CallLog, ModelProvider } from "../ai/types.ts";
+import { callLog } from "../ai/call-log.ts";
 
 const retryStorage = <T>(write: () => T) => retrySQLiteWrite(write, "model");
 
@@ -17,19 +18,29 @@ export function withDurableQuota(
       const repo = new WorkflowRepository(context.databasePath);
       const ledger = new DurableLedger(repo.db);
       try {
-        const reservation = ledger.reserveAttempt({
-          labId: context.labId,
-          provider: provider.id,
-          attemptId: context.attemptId,
-          reservedTokens:
-            Buffer.byteLength(request.prompt) + 64 + request.maxOutputTokens,
-          now: Date.now(),
-        });
+        const reservation = await retryStorage(() =>
+          ledger.reserveAttempt({
+            labId: context.labId,
+            provider: provider.id,
+            attemptId: context.attemptId,
+            reservedTokens:
+              Buffer.byteLength(request.prompt) + 64 + request.maxOutputTokens,
+            now: Date.now(),
+            schedule: true,
+          }),
+        );
         if (!reservation.allowed)
           return {
             kind: "failure",
             reason:
               reservation.reason === "provider_quota" ? "quota" : "budget",
+            ...(reservation.limit && { quotaLimit: reservation.limit }),
+            ...(reservation.reason === "lab_budget" && {
+              quotaLimit: "lab_budget" as const,
+            }),
+            ...(reservation.retryAt !== undefined && {
+              retryAfterMs: Math.max(1, reservation.retryAt - Date.now()),
+            }),
           };
         if (!reservation.dispatchAllowed)
           return { kind: "failure", reason: "budget" };
@@ -68,10 +79,43 @@ export function withDurableQuota(
           const known =
             usage?.inputTokens !== undefined &&
             usage.outputTokens !== undefined;
+          const secrets = [
+            process.env.GEMINI_API_KEY,
+            process.env.GROQ_API_KEY,
+            process.env.NVIDIA_API_KEY,
+          ].filter((value): value is string => Boolean(value));
+          const receipt = callLog(
+            context.attemptId,
+            1,
+            provider,
+            result,
+            durationMs,
+            true,
+            secrets,
+          );
+          // Keep the HTTP receipt even if the later validation audit cannot be written.
+          const transportLog = {
+            httpStatus: receipt.httpStatus,
+            providerRequestId: receipt.providerRequestId,
+            providerResponseId: receipt.providerResponseId,
+            modelActual: receipt.modelActual,
+            usage: receipt.usage,
+            latencyMs: receipt.latencyMs,
+            ...(result.kind === "failure" &&
+              result.reason === "rate_limit" &&
+              result.httpStatus === 429 && {
+                providerRetryAt:
+                  Date.now() + (receipt.providerRetryAfterMs ?? 60_000),
+              }),
+          };
           // Retrying the accounting transaction never repeats the provider POST.
           await retryStorage(() => {
             ledger.settleAttempt({
               reservationId: reservation.reservationId,
+              ...(result.httpStatus !== undefined && {
+                httpStatus: result.httpStatus,
+              }),
+              transportLog: JSON.stringify(transportLog),
               transportOutcome:
                 result.kind === "success" ? "success" : result.reason,
               ...(known && {
@@ -91,11 +135,6 @@ export function withDurableQuota(
             });
           });
           const requestId = result.providerRequestId;
-          const secrets = [
-            process.env.GEMINI_API_KEY,
-            process.env.GROQ_API_KEY,
-            process.env.NVIDIA_API_KEY,
-          ].filter((value): value is string => Boolean(value));
           const safe = (value: string) =>
             value.length <= 200 &&
             /^[\w./:-]+$/.test(value) &&
@@ -195,7 +234,8 @@ export function persistModelOutcome(
     repo.db
       .prepare(
         `INSERT INTO model_dispatches(attempt_id,provider,started_at,requested_model,final_log)
-      VALUES (?,?,?,?,?) ON CONFLICT(attempt_id,provider) DO UPDATE SET final_log=excluded.final_log`,
+      VALUES (?,?,?,?,?) ON CONFLICT(attempt_id,provider) DO UPDATE SET
+        final_log=json_patch(COALESCE(model_dispatches.final_log,'{}'),excluded.final_log)`,
       )
       .run(
         attemptId,

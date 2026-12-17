@@ -25,6 +25,8 @@ export type SandboxOutcome =
 export type Claim = {
   snapshotVersion?: number;
   previousCleanupConfirmed?: boolean;
+  modelWaitDeadline?: number;
+  modelWaitStartedAt?: number;
   jobId: string;
   submissionId: string;
   labId: number;

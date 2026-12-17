@@ -21,7 +21,7 @@ export function loadModelRouter(
   env: Environment = process.env,
   dependencies: {
     fetch?: typeof fetch;
-    write?: (entry: CallLog) => void;
+    write?: (entry: CallLog) => unknown;
     wrapProvider?: (provider: ModelProvider) => ModelProvider;
   } = {},
 ): ModelRouter {

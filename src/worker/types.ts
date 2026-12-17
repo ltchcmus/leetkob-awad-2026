@@ -10,6 +10,7 @@ export type CheckerInput = {
   attemptId?: string;
   identities?: readonly string[];
   labId?: number;
+  modelQuotaExpired?: true;
   solution: string;
   statement: string;
   source: string;
@@ -18,6 +19,8 @@ export type CheckerInput = {
 export type CheckerOutput = {
   solution: string;
   evaluations: ConstraintEvaluation[];
+  modelRetryAfterMs?: number;
+  modelQuotaReason?: string;
 };
 
 type ExecutionOutcome =
