@@ -24,6 +24,13 @@ The production browser smoke logged in as a student and submitted through the
 UI. It displayed the queued receipt and then AC in 3.763 seconds in the same
 page. [Live browser result](docs/evidence/pa5/student-browser.json)
 
+The five-role follow-up confirmed the early appeal refusal, TA review gate,
+cross-account refusal and rejection of a reopen under FAQ-14. A distinct
+accepted appeal changed the grade from 5 to 7. A fresh cookie login read the
+same grade and both decisions with the deciding actor, timestamp and reason.
+The frontend regression holds the requested route until the cookie identity
+is resolved. [Public walkthrough results](docs/evidence/pa5/quota-wait-walkthrough.json)
+
 [Marking walkthrough](docs/verification/pa5-walkthrough.md). Use the dedicated
 accounts delivered in the private submission access notes. Record the six steps in
 one continuous session on the public URL after tagging. The video link is pending.
@@ -83,3 +90,9 @@ existing checker. The protected Eval completed 102 predictions and found
 one wrongful deduction. Release requires a successful protected Eval on
 the exact final SHA. Historical PA4 results retain their original source
 revision. [Protected Eval evidence](docs/evidence/pa5/final-eval-baseline.json)
+
+The semantic follow-up tested two independent search fixtures with real
+Groq. The midpoint-based search passed, the unit-step scan violated the
+constraint, and every citation matched its original line. The focused
+smoke was followed by three successful real-model pilot accounts and
+the load using the ten remaining daily calls. [Focused smoke](docs/evidence/pa5/quota-wait-semantic-smoke.json) · [Load and quota report](load/RESULT.md#with-durable-semantic-deferral)

@@ -1,0 +1,613 @@
+{
+  "runId": "0e1c03b6-3c19-4b1f-9e5c-5f0807e01903",
+  "origin": "https://lethanhcong.click",
+  "sha": "747541be3b95c56ec72969c1e476488a1de17316",
+  "labId": 32,
+  "firstSentAt": "2026-12-17T06:57:00.296Z",
+  "lastSentAt": "2026-12-17T06:57:00.319Z",
+  "dispatchWindowMs": 23,
+  "attempted": 80,
+  "accepted": 80,
+  "final": 80,
+  "failed": 0,
+  "duplicateCount": 0,
+  "rosterVerified": true,
+  "httpStatuses": {
+    "200": 4602,
+    "202": 80
+  },
+  "serverErrors": 0,
+  "receiptToObservedJudgeMs": {
+    "p50": 117097,
+    "p95": 196686
+  },
+  "queueDrainMs": 204001.308587,
+  "modelSubmissions": 10,
+  "modelCalls": 10,
+  "spend": [
+    {
+      "labId": 32,
+      "provider": "gemini",
+      "capMicrousd": 0,
+      "settledMicrousd": null,
+      "unsettledOrUnknown": 0
+    },
+    {
+      "labId": 32,
+      "provider": "groq",
+      "capMicrousd": 0,
+      "settledMicrousd": 0,
+      "unsettledOrUnknown": 0
+    },
+    {
+      "labId": 32,
+      "provider": "nvidia",
+      "capMicrousd": 0,
+      "settledMicrousd": null,
+      "unsettledOrUnknown": 0
+    }
+  ],
+  "outcomes": [
+    {
+      "submissionId": "00e81da1-a873-4899-9df5-e517669c15b4",
+      "status": 202,
+      "finalMs": 5346,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "f12ff84c-80da-470d-b8e2-fb6e4932e54a",
+      "status": 202,
+      "finalMs": 10443,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "ca3cf5d5-c454-4d46-b478-7ff764a0168f",
+      "status": 202,
+      "finalMs": 8160,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "0efa81d7-4b34-4d7c-89c9-6693265f5173",
+      "status": 202,
+      "finalMs": 19130,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "62641e8e-cefd-4fcd-8859-77dcf64daf0f",
+      "status": 202,
+      "finalMs": 28102,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "9acb7ead-45a8-4936-bd65-6687345ba4a6",
+      "status": 202,
+      "finalMs": 55557,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "1fcdae25-2c68-4713-9131-8ddcf593be66",
+      "status": 202,
+      "finalMs": 35719,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "f0562d47-bef0-47f6-99f7-817f48bf9510",
+      "status": 202,
+      "finalMs": 37871,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "7c4db376-15d3-4cbe-8feb-54e04ffa4673",
+      "status": 202,
+      "finalMs": 41614,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "004209e7-0581-4a23-8d48-64f28acef698",
+      "status": 202,
+      "finalMs": 43900,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "f489b99d-0ee9-4ff9-9efc-1f06f38b52b1",
+      "status": 202,
+      "finalMs": 47662,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "15bb4d82-3c38-400b-aeab-0fff9142bf72",
+      "status": 202,
+      "finalMs": 57612,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "edf7d1b4-d17e-479c-8ea4-c91ee998b0f6",
+      "status": 202,
+      "finalMs": 13157,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "adca2ccf-4f30-4a99-a651-c96e28106749",
+      "status": 202,
+      "finalMs": 51571,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "a7a0ff57-c8d3-4794-a3c6-7f63b15d6c73",
+      "status": 202,
+      "finalMs": 67756,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "09a0e59b-48e6-4155-9ecc-1cbb9c188222",
+      "status": 202,
+      "finalMs": 65467,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "34c444d0-793e-4a09-bf21-4515fc1d922d",
+      "status": 202,
+      "finalMs": 61657,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "4817bbe1-2bb6-45e3-af64-f72aafb02756",
+      "status": 202,
+      "finalMs": 79521,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "e190447f-9433-4691-847b-463c92204a41",
+      "status": 202,
+      "finalMs": 71374,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "19d1ff6c-c416-4440-b9c5-10fdfe86d9d6",
+      "status": 202,
+      "finalMs": 73741,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "0e75861c-4027-494d-85b5-754ca514cef6",
+      "status": 202,
+      "finalMs": 89299,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "0da41a55-e301-4926-8234-335fbe84353e",
+      "status": 202,
+      "finalMs": 81363,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "f81d9cfa-8548-4356-8ba6-bc8688c3b7a7",
+      "status": 202,
+      "finalMs": 75860,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "557fbf00-c039-45f8-9981-9af4329c1da3",
+      "status": 202,
+      "finalMs": 87282,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "ef8a9976-4376-4592-b8f7-f19df69d0a0b",
+      "status": 202,
+      "finalMs": 85423,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "74a6fd90-4532-452c-a708-5e64873de9a5",
+      "status": 202,
+      "finalMs": 92763,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "78e907b6-b456-441c-a78b-e35a0dc2e7d6",
+      "status": 202,
+      "finalMs": 111674,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "77751224-83f8-43fc-bf64-065bedbb0c0e",
+      "status": 202,
+      "finalMs": 15580,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "6320c7a8-ab08-4dbb-bb08-19ba4a25d378",
+      "status": 202,
+      "finalMs": 109662,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "03cd1678-c0b1-4dd6-a5bd-62feb87a134e",
+      "status": 202,
+      "finalMs": 94618,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "ca0a1200-a687-42a8-a46c-722dc697ad6a",
+      "status": 202,
+      "finalMs": 105598,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "c8625e1b-7217-4c03-ac95-8a0617389f02",
+      "status": 202,
+      "finalMs": 98260,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "5790fb9b-4e76-4a16-a72f-94255bef173b",
+      "status": 202,
+      "finalMs": 115131,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "ed5a6bce-4db8-4173-b3f1-86507ccbf5bf",
+      "status": 202,
+      "finalMs": 21775,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "13e2374b-7124-4efd-a2a1-c48a0c1dd3cc",
+      "status": 202,
+      "finalMs": 120138,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "f11b7728-eb3e-4aac-afac-be18a165de18",
+      "status": 202,
+      "finalMs": 117097,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "13f04c72-090d-44f3-865f-82ad9d68b697",
+      "status": 202,
+      "finalMs": 100395,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "80aadfc4-6b0d-4760-af49-0270867fce03",
+      "status": 202,
+      "finalMs": 102418,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "95cb3dba-d956-4209-b76f-83cd92360896",
+      "status": 202,
+      "finalMs": 127561,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "9e719247-a9e3-4a02-b5bd-48fd946bede2",
+      "status": 202,
+      "finalMs": 123669,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "2be58584-4221-43a9-a5c9-72b23fe8dc89",
+      "status": 202,
+      "finalMs": 125484,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "d1e58054-e7fe-4621-a0e7-37c90c819498",
+      "status": 202,
+      "finalMs": 24038,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "ddcb076a-9eb5-4c5d-a1fd-81c2508bb301",
+      "status": 202,
+      "finalMs": 133770,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "1837cc49-8b96-4a42-992f-4221ce7ba9ed",
+      "status": 202,
+      "finalMs": 129280,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "7e2c7acb-80c2-46c4-9dbf-268653013883",
+      "status": 202,
+      "finalMs": 137154,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "cf206158-ce5b-45b8-a07b-587b092d120f",
+      "status": 202,
+      "finalMs": 170986,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "66571fb9-4e6b-46d5-9c8c-5c4990d4abeb",
+      "status": 202,
+      "finalMs": 163346,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "46e3b152-92dc-41a9-b33a-11fa60b5723f",
+      "status": 202,
+      "finalMs": 164904,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "84d70e61-8c8a-4d96-b0a1-3906c487e5c2",
+      "status": 202,
+      "finalMs": 132199,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "853fbc66-b997-4723-997d-12a9dee5bdb6",
+      "status": 202,
+      "finalMs": 168145,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "b0ed39db-9ab0-41de-937b-d6a13fe1ff5e",
+      "status": 202,
+      "finalMs": 169633,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "e926e9d5-fc04-4cc9-a019-f0935d66ea27",
+      "status": 202,
+      "finalMs": 140948,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "7e9e19c4-f0b5-4a44-b135-9d34b9b42c61",
+      "status": 202,
+      "finalMs": 139024,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "ac68a82f-b823-466e-bbc7-5c91665d75dc",
+      "status": 202,
+      "finalMs": 145532,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "f05e2300-5b19-4621-8635-a3e4ecbd0db6",
+      "status": 202,
+      "finalMs": 143831,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "ab31ae27-c327-4d40-b0ff-e2fb3cb61718",
+      "status": 202,
+      "finalMs": 185562,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "cf0a3487-cc3d-490e-922f-8208bc92b913",
+      "status": 202,
+      "finalMs": 148272,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "3cc78fd2-b6e6-43ca-b08c-ee6b7bab8c41",
+      "status": 202,
+      "finalMs": 150060,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "a3ca0815-3d9e-4455-a2ba-a3786aeeb25d",
+      "status": 202,
+      "finalMs": 154835,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "b881dadd-c2e8-428a-acd3-1282ba9fa550",
+      "status": 202,
+      "finalMs": 156683,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "bbf11236-0384-4828-b214-680f4f3f43f8",
+      "status": 202,
+      "finalMs": 153171,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "814acf00-5792-49c6-b3c1-e017b47a5193",
+      "status": 202,
+      "finalMs": 158572,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "c36a81be-04d8-478b-94dd-10770cdd60d6",
+      "status": 202,
+      "finalMs": 161814,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "bc681c73-af41-4459-82e4-cc920731f6fa",
+      "status": 202,
+      "finalMs": 174118,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "05b9d43d-be93-4819-838c-d4453b909d02",
+      "status": 202,
+      "finalMs": 182286,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "a4d5e7c6-0881-443c-843f-ae414e2fe044",
+      "status": 202,
+      "finalMs": 190449,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "76ddbeac-c0dd-4e50-a3d8-d36c1b55a171",
+      "status": 202,
+      "finalMs": 189392,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "efa82e29-13e3-475d-8d8c-f2e0928f43a6",
+      "status": 202,
+      "finalMs": 180911,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "f8c33551-566c-48ba-822a-6e36f6f7461f",
+      "status": 202,
+      "finalMs": 34213,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "1c3a6a37-b780-44b0-9eb9-afc2a0d8ec2f",
+      "status": 202,
+      "finalMs": 186681,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "2cb26fa1-e228-4ffa-97de-4548bac9acb7",
+      "status": 202,
+      "finalMs": 200492,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "87db76f9-c680-46c9-9917-3f947b6274fc",
+      "status": 202,
+      "finalMs": 196686,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "4ec2ae02-3057-49de-87dc-2cc42f555ee6",
+      "status": 202,
+      "finalMs": 195321,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "6458c0a5-66a0-4342-8977-39c29a8ff058",
+      "status": 202,
+      "finalMs": 199206,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "06c34eb3-976a-4f9a-bf07-214da132d93f",
+      "status": 202,
+      "finalMs": 192801,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "dd252ef1-c58e-4e82-a355-2a671eb08f30",
+      "status": 202,
+      "finalMs": 178068,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "18de4177-c342-401e-82e1-920b24d1f37d",
+      "status": 202,
+      "finalMs": 31919,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "9ffbe6f6-b382-4b54-bcd5-90642a614ecc",
+      "status": 202,
+      "finalMs": 176902,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "5f95d461-a4df-418e-bf5f-d7f714e5da1e",
+      "status": 202,
+      "finalMs": 202912,
+      "judge": "AC",
+      "failure": null
+    },
+    {
+      "submissionId": "f9862430-a050-452b-9a92-e1a043877c2d",
+      "status": 202,
+      "finalMs": 203978,
+      "judge": "AC",
+      "failure": null
+    }
+  ],
+  "pass": true
+}

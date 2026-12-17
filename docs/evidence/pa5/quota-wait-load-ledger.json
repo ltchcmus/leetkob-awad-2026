@@ -1,0 +1,121 @@
+{
+  "labId": 32,
+  "reviewStates": [
+    {
+      "constraint_id": "C1",
+      "origin": "hard-rule",
+      "verdict": "pass",
+      "reason": null,
+      "count": 80
+    },
+    {
+      "constraint_id": "C2",
+      "origin": "guardrail",
+      "verdict": "unsure",
+      "reason": "daily_requests",
+      "count": 70
+    },
+    {
+      "constraint_id": "C2",
+      "origin": "model",
+      "verdict": "pass",
+      "reason": null,
+      "count": 10
+    }
+  ],
+  "terminalQueue": {
+    "completed": 80
+  },
+  "judgeStatuses": {
+    "AC": 80
+  },
+  "judgeMs": {
+    "count": 80,
+    "sum": 8818650,
+    "p50": 114776,
+    "p95": 192862
+  },
+  "withinJudgeSlo": 20,
+  "semanticMs": {
+    "count": 80,
+    "sum": 13317215,
+    "p50": 181265,
+    "p95": 205226
+  },
+  "deferredAttempts": 30,
+  "resumedModelPasses": 0,
+  "deferredSubmissions": 30,
+  "resumeWaitMs": {
+    "count": 30,
+    "sum": 4484479,
+    "p50": 139354,
+    "p95": 197594
+  },
+  "deferralReasons": {
+    "minute_tokens": 30
+  },
+  "preDispatchDecisions": {
+    "minute_tokens": 30,
+    "daily_requests": 70
+  },
+  "transportCalls": 10,
+  "transportOutcomes": {
+    "success": 10
+  },
+  "httpStatus": {
+    "200": 10
+  },
+  "validatedOutcomes": {
+    "success": 10
+  },
+  "receiptIds": 10,
+  "responseIds": 10,
+  "latencyMs": {
+    "count": 10,
+    "sum": 8776,
+    "p50": 811,
+    "p95": 1331
+  },
+  "tokens": {
+    "input_tokens": {
+      "count": 10,
+      "sum": 7180,
+      "p50": 718,
+      "p95": 718
+    },
+    "output_tokens": {
+      "count": 10,
+      "sum": 830,
+      "p50": 83,
+      "p95": 83
+    },
+    "reasoning_tokens": {
+      "count": 10,
+      "sum": 553,
+      "p50": 55,
+      "p95": 56
+    },
+    "usage_tokens": {
+      "count": 10,
+      "sum": 8563,
+      "p50": 856,
+      "p95": 857
+    }
+  },
+  "chargedTokens": 8563,
+  "settledMicrousd": 0,
+  "unknownCostRows": 0,
+  "staleReservationsAcrossLabs": [],
+  "sandboxLabeledContainers": 0,
+  "serviceRestarts": {
+    "leetkob-api.service": 0,
+    "leetkob-worker.service": 0
+  },
+  "sqlite": {
+    "journalMode": "wal",
+    "allocatedPages": 2908,
+    "unusedPages": 0,
+    "pageSizeBytes": 4096,
+    "walBytesAtAudit": 4412552
+  }
+}

@@ -2652,3 +2652,20 @@ problems for appeal faults. Extended the semantic prompt with a general
 control-flow check for interval-based searches after the historical
 wrongful deduction. Official labels and the scorer retain their original
 revisions. [Load investigation](load/RESULT.md) · [Walkthrough](docs/verification/pa5-walkthrough.md)
+
+The real Groq smoke distinguished the midpoint-based search from the
+unit-step scan and both results had exact source citations. The next
+pilot completed 3/3. During the 80-account run, 30 semantic attempts
+waited for TPM, but older ready judge work took all ten remaining daily
+calls before those resumes could run. Changed the worker to alternate
+the two ready queues. The regression reproduced the earlier ordering
+and passed with the fix. Rejected credential rotation or increasing
+caps to show a larger live count. Ten settled calls used 8,563 tokens
+at USD 0. [Smoke](docs/evidence/pa5/quota-wait-semantic-smoke.json) · [Load and wait evidence](load/RESULT.md#with-durable-semantic-deferral)
+
+The browser grade check reproduced an early redirect to the connection
+page on reload, even though the browser recovered its cookie afterward.
+Changed route handling to wait for the server identity before proceeding,
+and to discard a stale recovery if the session changes. The regression
+failed on the old route guard and passed after the fix. Local frontend
+checks passed with 44 tests. [Five-role API walkthrough](docs/evidence/pa5/quota-wait-walkthrough.json)
