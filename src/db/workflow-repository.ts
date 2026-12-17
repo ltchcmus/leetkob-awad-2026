@@ -4,7 +4,7 @@ import type { SQLInputValue } from "node:sqlite";
 import { PublicationRepository } from "../repository.ts";
 import type { Principal } from "../repository.ts";
 import { Problem } from "../problem.ts";
-import { WorkflowError } from "../queue/types.ts";
+import { modelWaitMinDelayMs, WorkflowError } from "../queue/types.ts";
 import type {
   Claim,
   Constraint,
@@ -22,7 +22,7 @@ import type {
 
 const judgeVerdicts = new Set(["AC", "WA", "TLE", "MLE", "RE", "CE"]);
 const maxModelWaitMs = 14 * 60_000;
-const maxModelDeferrals = 18;
+const maxModelDeferrals = Math.ceil(maxModelWaitMs / modelWaitMinDelayMs);
 type SubmissionRow = {
   id: string;
   lab_id: number;

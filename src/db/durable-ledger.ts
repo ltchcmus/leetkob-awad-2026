@@ -141,23 +141,32 @@ export class DurableLedger {
         .get(input.labId, input.provider);
       if (p?.verified_free !== 1 || cost !== 0)
         return { allowed: false, reason: "unapproved_budget" };
-      if (
-        input.schedule &&
-        this.db
+      if (input.schedule) {
+        const history = this.db
           .prepare(
-            `SELECT 1 FROM attempts previous JOIN attempts current ON current.job_id=previous.job_id
+            `SELECT COUNT(*) FILTER (WHERE d.transport_outcome='rate_limit'
+              AND json_extract(d.final_log,'$.httpStatus')=429) AS rejected,
+            COUNT(*) FILTER (WHERE previous.number<current.number
+              AND NOT COALESCE(d.transport_outcome='cancelled_before_post'
+                OR (d.transport_outcome='rate_limit' AND json_extract(d.final_log,'$.httpStatus')=429),0)) AS ambiguous
+          FROM attempts previous JOIN attempts current ON current.job_id=previous.job_id
           JOIN model_dispatches d ON d.attempt_id=previous.id
-          WHERE current.id=? AND previous.number<current.number AND d.reservation_id IS NOT NULL
-            AND NOT COALESCE(d.transport_outcome='cancelled_before_post'
-              OR (d.transport_outcome='rate_limit' AND json_extract(d.final_log,'$.httpStatus')=429),0) LIMIT 1`,
+          WHERE current.id=? AND previous.number<=current.number AND d.reservation_id IS NOT NULL`,
           )
-          .get(input.attemptId)
-      )
-        return {
-          allowed: false,
-          reason: "prior_dispatch",
-          limit: "prior_dispatch",
-        };
+          .get(input.attemptId)!;
+        if (Number(history.ambiguous) > 0)
+          return {
+            allowed: false,
+            reason: "prior_dispatch",
+            limit: "prior_dispatch",
+          };
+        if (Number(history.rejected) >= 3)
+          return {
+            allowed: false,
+            reason: "provider_quota",
+            limit: "provider_retry_budget",
+          };
+      }
       // An expired owner cannot create the required pre-POST marker. Keep all
       // reservations that may have dispatched until usage is verified.
       this.db

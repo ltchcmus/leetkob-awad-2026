@@ -1,6 +1,6 @@
 import type { WorkflowRepository } from "../db/workflow-repository.ts";
 import { createHash } from "node:crypto";
-import { WorkflowError } from "../queue/types.ts";
+import { modelWaitMinDelayMs, WorkflowError } from "../queue/types.ts";
 import { Problem } from "../problem.ts";
 import { observeWorker, workerTrace } from "../observability.ts";
 import { retryStorage } from "./retry-storage.ts";
@@ -223,7 +223,7 @@ async function checkAccepted(context: JobContext): Promise<boolean> {
     !controller.signal.aborted
   ) {
     const jitter = Number.parseInt(claim.submissionId.slice(0, 6), 16) % 251;
-    const waitingMs = Math.max(250, delay) + jitter;
+    const waitingMs = Math.max(modelWaitMinDelayMs, delay) + jitter;
     if (
       await retryStorage(() => {
         const now = context.now();
