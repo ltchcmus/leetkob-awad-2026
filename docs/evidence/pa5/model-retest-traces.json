@@ -1,0 +1,212 @@
+[
+  {
+    "labId": 22,
+    "appOutcome": "success",
+    "httpStatus": 200,
+    "trace": {
+      "traceId": "91bbbe71-90f1-4e3f-bba2-9af9a3a6e5d4",
+      "submissionId": "91bbbe71-90f1-4e3f-bba2-9af9a3a6e5d4",
+      "attempts": [
+        {
+          "attemptId": "38090cad-a971-455f-a79c-5e8bea3d21e9",
+          "at": 1797465058457,
+          "receiptToClaimMs": 200,
+          "outcome": "completed"
+        }
+      ],
+      "events": [
+        {
+          "at": 1797465058265,
+          "service": "api",
+          "stage": "http.response",
+          "attemptId": null,
+          "durationMs": 9,
+          "status": 202
+        },
+        {
+          "at": 1797465058466,
+          "service": "worker",
+          "stage": "queue.claim",
+          "attemptId": "38090cad-a971-455f-a79c-5e8bea3d21e9",
+          "durationMs": 0,
+          "status": null
+        },
+        {
+          "at": 1797465060380,
+          "service": "worker",
+          "stage": "sandbox.compile",
+          "attemptId": "38090cad-a971-455f-a79c-5e8bea3d21e9",
+          "durationMs": 233,
+          "status": null
+        },
+        {
+          "at": 1797465060387,
+          "service": "worker",
+          "stage": "sandbox.run",
+          "attemptId": "38090cad-a971-455f-a79c-5e8bea3d21e9",
+          "durationMs": 207,
+          "status": null
+        },
+        {
+          "at": 1797465060394,
+          "service": "worker",
+          "stage": "sandbox",
+          "attemptId": "38090cad-a971-455f-a79c-5e8bea3d21e9",
+          "durationMs": 1905,
+          "status": null
+        },
+        {
+          "at": 1797465060414,
+          "service": "worker",
+          "stage": "judge.stored",
+          "attemptId": "38090cad-a971-455f-a79c-5e8bea3d21e9",
+          "durationMs": 6,
+          "status": null
+        },
+        {
+          "at": 1797465060430,
+          "service": "worker",
+          "stage": "hard-rules",
+          "attemptId": "38090cad-a971-455f-a79c-5e8bea3d21e9",
+          "durationMs": 1,
+          "status": null
+        },
+        {
+          "at": 1797465061394,
+          "service": "worker",
+          "stage": "verdict.stored",
+          "attemptId": "38090cad-a971-455f-a79c-5e8bea3d21e9",
+          "durationMs": 10,
+          "status": null
+        },
+        {
+          "at": 1797465061401,
+          "service": "worker",
+          "stage": "job.completed",
+          "attemptId": "38090cad-a971-455f-a79c-5e8bea3d21e9",
+          "durationMs": 0,
+          "status": null
+        }
+      ],
+      "model": [
+        {
+          "at": 1797465060447,
+          "attemptId": "38090cad-a971-455f-a79c-5e8bea3d21e9",
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "actualModel": "openai/gpt-oss-120b",
+          "inputTokens": 635,
+          "outputTokens": 83,
+          "reasoningTokens": 58,
+          "durationMs": 935,
+          "outcome": "success"
+        }
+      ]
+    }
+  },
+  {
+    "labId": 23,
+    "appOutcome": "connection",
+    "httpStatus": 200,
+    "trace": {
+      "traceId": "5cb0d6e8-e854-4e93-913d-3179a7dd72b4",
+      "submissionId": "5cb0d6e8-e854-4e93-913d-3179a7dd72b4",
+      "attempts": [
+        {
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "at": 1797465177267,
+          "receiptToClaimMs": 10947,
+          "outcome": "completed"
+        }
+      ],
+      "events": [
+        {
+          "at": 1797465166327,
+          "service": "api",
+          "stage": "http.response",
+          "attemptId": null,
+          "durationMs": 7,
+          "status": 202
+        },
+        {
+          "at": 1797465177275,
+          "service": "worker",
+          "stage": "queue.claim",
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "durationMs": 0,
+          "status": null
+        },
+        {
+          "at": 1797465179517,
+          "service": "worker",
+          "stage": "sandbox.compile",
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "durationMs": 445,
+          "status": null
+        },
+        {
+          "at": 1797465179525,
+          "service": "worker",
+          "stage": "sandbox.run",
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "durationMs": 180,
+          "status": null
+        },
+        {
+          "at": 1797465179532,
+          "service": "worker",
+          "stage": "sandbox",
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "durationMs": 2229,
+          "status": null
+        },
+        {
+          "at": 1797465179560,
+          "service": "worker",
+          "stage": "judge.stored",
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "durationMs": 12,
+          "status": null
+        },
+        {
+          "at": 1797465179570,
+          "service": "worker",
+          "stage": "hard-rules",
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "durationMs": 0,
+          "status": null
+        },
+        {
+          "at": 1797465180367,
+          "service": "worker",
+          "stage": "verdict.stored",
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "durationMs": 7,
+          "status": null
+        },
+        {
+          "at": 1797465180373,
+          "service": "worker",
+          "stage": "job.completed",
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "durationMs": 0,
+          "status": null
+        }
+      ],
+      "model": [
+        {
+          "at": 1797465179584,
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "actualModel": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "durationMs": 772,
+          "outcome": "connection"
+        }
+      ]
+    }
+  }
+]

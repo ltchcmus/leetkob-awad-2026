@@ -1,0 +1,149 @@
+[
+  {
+    "sourceSha": "b5f2b8f75e47abe3243a1aa5cbf3c99adf08d285",
+    "labId": 22,
+    "accepted": 3,
+    "judgeStatuses": {
+      "AC": 3
+    },
+    "jobStates": {
+      "completed": 3
+    },
+    "judgeMs": {
+      "count": 3,
+      "p50": 4812,
+      "p95": 6982
+    },
+    "semanticMs": {
+      "count": 3,
+      "p50": 5328,
+      "p95": 8439
+    },
+    "promptsWithAccountedDispatch": 3,
+    "transportCompleted": 3,
+    "callOutcomes": {
+      "success": 3
+    },
+    "modelLatencyMs": {
+      "count": 3,
+      "p50": 935,
+      "p95": 1435
+    },
+    "tokens": {
+      "input_tokens": {
+        "reportedCount": 3,
+        "sum": 1905
+      },
+      "output_tokens": {
+        "reportedCount": 3,
+        "sum": 249
+      },
+      "reasoning_tokens": {
+        "reportedCount": 3,
+        "sum": 179
+      }
+    },
+    "knownCostMicrousd": 0,
+    "unknownCostRows": 0,
+    "verdicts": [
+      {
+        "origin": "hard-rule",
+        "verdict": "pass",
+        "reason": null,
+        "count": 3
+      },
+      {
+        "origin": "model",
+        "verdict": "pass",
+        "reason": null,
+        "count": 3
+      }
+    ],
+    "requiredHumanReviews": {
+      "rows": 6,
+      "decided": 0
+    },
+    "providerRequestIdAvailable": 3,
+    "providerResponseIdAvailable": 3
+  },
+  {
+    "sourceSha": "b5f2b8f75e47abe3243a1aa5cbf3c99adf08d285",
+    "labId": 23,
+    "accepted": 80,
+    "judgeStatuses": {
+      "AC": 80
+    },
+    "jobStates": {
+      "completed": 80
+    },
+    "judgeMs": {
+      "count": 80,
+      "p50": 92019,
+      "p95": 161939
+    },
+    "semanticMs": {
+      "count": 80,
+      "p50": 92047,
+      "p95": 161965
+    },
+    "promptsWithAccountedDispatch": 4,
+    "transportCompleted": 3,
+    "callOutcomes": {
+      "success": 3,
+      "connection": 1
+    },
+    "modelLatencyMs": {
+      "count": 4,
+      "p50": 772,
+      "p95": 1040
+    },
+    "tokens": {
+      "input_tokens": {
+        "reportedCount": 3,
+        "sum": 1905
+      },
+      "output_tokens": {
+        "reportedCount": 3,
+        "sum": 249
+      },
+      "reasoning_tokens": {
+        "reportedCount": 3,
+        "sum": 192
+      }
+    },
+    "knownCostMicrousd": 0,
+    "unknownCostRows": 1,
+    "verdicts": [
+      {
+        "origin": "guardrail",
+        "verdict": "unsure",
+        "reason": "connection",
+        "count": 1
+      },
+      {
+        "origin": "guardrail",
+        "verdict": "unsure",
+        "reason": "quota",
+        "count": 76
+      },
+      {
+        "origin": "hard-rule",
+        "verdict": "pass",
+        "reason": null,
+        "count": 80
+      },
+      {
+        "origin": "model",
+        "verdict": "pass",
+        "reason": null,
+        "count": 3
+      }
+    ],
+    "requiredHumanReviews": {
+      "rows": 160,
+      "decided": 0
+    },
+    "providerRequestIdAvailable": 3,
+    "providerResponseIdAvailable": 3
+  }
+]

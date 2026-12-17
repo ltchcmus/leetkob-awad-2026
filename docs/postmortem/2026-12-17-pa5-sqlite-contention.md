@@ -73,3 +73,8 @@ under a burst of this size, so the retest verifies queue recovery and the
 | Công  | Add lock-specific Worker log events and a two-process regression.                                  | [Fix commit](https://github.com/ltchcmus/leetkob-awad-2026/commit/5a78a049f612f8b16bd027fd232dd732b40e1ec1) |
 | Công  | Require verified backup before changing journal mode and check the new mode after restart.         | [Azure runbook](../deployment/azure.md)                                                                     |
 | Team  | During marking, check judge SLO transitions, outstanding queue age and the worker restart counter. | [Operations runbook](../verification/pa5-operations.md)                                                     |
+
+The follow-up reproduced contention after a model response and added a
+regression for one POST and correctly persisted usage. This local result
+does not establish the cause of the specific earlier call with missing usage.
+[Model follow-up and diagnostic evidence](../verification/pa5-real-model-load.md)

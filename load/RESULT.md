@@ -48,6 +48,15 @@ resolve required reviews before Publish. No provider invoice or request-level
 usage was available for the unresolved reservation.
 [Retest ledger](../docs/evidence/pa5/wal-load-ledger.json) · [Real-model public walkthrough trace](../docs/evidence/pa5/public-model-trace.json)
 
+The follow-up audit also measured server-side checker completion. Lab 18
+persisted all 80 checker sets at p50 87.844 s and p95 158.316 s. Those sets
+contain guardrail decisions for all 80 semantic constraints. A separate public
+walkthrough on the earlier candidate recorded two successful Groq calls, one
+semantic pass and one violation, and USD 0 settled against the zero cap. The
+full 80-account real-model retest remains pending. The infrastructure run above
+is preserved as its own baseline.
+[Semantic timing and model evidence](../docs/verification/pa5-real-model-load.md)
+
 Build the container from `load/` and run it with a private env file and no mounts.
 Use a lab created through the TA workflow, a known safe compilable C++ fixture and
 80 distinct synthetic students enrolled in that lab. Choose source and tests that
@@ -66,3 +75,19 @@ exercise the workload and record the mix in the run evidence. Set:
 The runner's judge latency includes polling delay. Keep the JSON output,
 timestamp, version, live dashboard capture and quota deltas when repeating the
 run. Run only against the approved public origin and a fresh synthetic lab.
+
+## Real-model burst on the deployed baseline
+
+After a provider-verified reconciliation, a fresh three-account pilot returned
+three real Groq responses and three source-validated semantic passes at USD 0.
+The subsequent production burst admitted and judged 80/80, with zero HTTP 5xx
+or duplicates. Its queue drained in 172.476 seconds. Client p50/p95 were
+93.095/165.115 s and server semantic persistence p50/p95 were 92.047/161.965 s.
+Three of the 80 constraints received a successful model verdict. The fourth
+accounted dispatch had no provider result in the app, held the Groq slot, and
+was followed by 76 `unsure/quota` verdicts. The load lab had 160 unresolved
+human review items across the hard-rule and semantic checks. The measured
+settled amount was USD 0, plus one unresolved charge record. Peak CPU usage
+was 62.5%, peak I/O wait 47.46%, minimum available RAM 3,042.3 MiB and swap use
+zero. The missing model settlement was the first observed semantic bottleneck.
+[Runner output](../docs/evidence/pa5/model-load-runner-output.json) · [Semantic results](../docs/evidence/pa5/model-retest-semantics.json) · [Traces](../docs/evidence/pa5/model-retest-traces.json) · [Dashboard](../docs/evidence/pa5/model-load-dashboard.png)

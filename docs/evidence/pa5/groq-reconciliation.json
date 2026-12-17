@@ -1,0 +1,53 @@
+{
+  "productionLab": 15,
+  "applicationDispatchAt": "2026-12-17T02:03:17.826+07:00",
+  "providerConsoleAt": "2026-12-17T02:03:17+07:00",
+  "providerConsoleVerifiedBy": "production account owner",
+  "model": "openai/gpt-oss-120b",
+  "httpStatus": 200,
+  "maskedRequestId": "req_0...gebc",
+  "inputTokens": 635,
+  "outputTokens": 141,
+  "totalTokens": 776,
+  "ttftMs": 590,
+  "latencyMs": 895,
+  "appTransportOutcome": null,
+  "appRequestId": null,
+  "reconciliation": {
+    "outcome": "operator_verified",
+    "state": "settled",
+    "tokens": 776,
+    "costMicrousd": 0,
+    "callRetained": true,
+    "matchingApplicationMarkersWithinSecond": 1
+  },
+  "evalAccountAttribution": {
+    "jobInferenceStartedAt": "2026-12-17T06:34:53+07:00",
+    "secondAccountFirstObservedCallAt": "2026-12-17T06:34:54+07:00",
+    "secondAccountLastObservedCallAt": "2026-12-17T06:38:54+07:00",
+    "secondAccountSuccessfulCallsObservedByOwner": 5,
+    "secondAccountTokensObservedByOwner": 8349,
+    "productionDispatchesInWindow": 0,
+    "separateOrganizationsConfirmedByOwner": true
+  },
+  "secondReconciliation": {
+    "productionLab": 23,
+    "applicationDispatchAt": "2026-12-17T06:52:59.584+07:00",
+    "providerConsoleAt": "2026-12-17T06:52:59+07:00",
+    "providerConsoleVerifiedBy": "production account owner",
+    "model": "openai/gpt-oss-120b",
+    "httpStatus": 200,
+    "maskedRequestId": "req_0...9wm9",
+    "inputTokens": 635,
+    "outputTokens": 145,
+    "totalTokens": 780,
+    "ttftMs": 58,
+    "latencyMs": 416,
+    "appTransportOutcome": null,
+    "appRequestId": null,
+    "state": "settled",
+    "outcome": "operator_verified",
+    "costMicrousd": 0,
+    "callRetained": true
+  }
+}
