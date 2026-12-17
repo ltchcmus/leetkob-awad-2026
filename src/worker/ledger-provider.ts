@@ -4,15 +4,15 @@ import { DurableLedger } from "../db/durable-ledger.ts";
 import type { CallLog, ModelProvider } from "../ai/types.ts";
 import { observeWorker } from "../observability.ts";
 
-async function retryStorage(write: () => void): Promise<void> {
+async function retryStorage<T>(write: () => T): Promise<T> {
   const start = performance.now();
   let retried = false;
   for (;;) {
     try {
-      write();
+      const result = write();
       if (retried)
         observeWorker("model.storage.recovered", performance.now() - start);
-      return;
+      return result;
     } catch (error) {
       if (
         !(error instanceof Error) ||
@@ -58,23 +58,34 @@ export function withDurableQuota(
           };
         if (!reservation.dispatchAllowed)
           return { kind: "failure", reason: "budget" };
+        let dispatched = false;
         try {
-          if (signal.aborted) {
-            ledger.settleAttempt({
-              reservationId: reservation.reservationId,
-              usage: { tokens: 0, costMicrousd: 0 },
-              outcome: "failure",
-            });
+          dispatched = await retryStorage(
+            () =>
+              !signal.aborted &&
+              ledger.beginDispatch(
+                reservation.reservationId,
+                provider.model,
+                Date.now(),
+              ),
+          );
+          if (!dispatched) {
+            await retryStorage(() =>
+              ledger.settleUndispatched(reservation.reservationId),
+            );
             return { kind: "failure", reason: "cancelled" };
           }
-          if (
-            !ledger.beginDispatch(
-              reservation.reservationId,
-              provider.model,
-              Date.now(),
-            )
-          )
+          if (signal.aborted) {
+            await retryStorage(() =>
+              ledger.settleAttempt({
+                reservationId: reservation.reservationId,
+                usage: { tokens: 0, costMicrousd: 0 },
+                outcome: "failure",
+                transportOutcome: "cancelled_before_post",
+              }),
+            );
             return { kind: "failure", reason: "cancelled" };
+          }
           const started = performance.now();
           const result = await provider.generate(request, signal);
           const durationMs = Math.round(performance.now() - started);
@@ -154,12 +165,14 @@ export function withDurableQuota(
           }
           return result;
         } catch {
-          await retryStorage(() =>
+          await retryStorage(() => {
+            if (!dispatched)
+              return ledger.settleUndispatched(reservation.reservationId);
             ledger.settleAttempt({
               reservationId: reservation.reservationId,
               outcome: "uncertain",
-            }),
-          );
+            });
+          });
           return { kind: "failure", reason: "connection" };
         }
       } finally {
@@ -191,14 +204,16 @@ export function persistModelOutcome(
     }
     const dispatch = repo.db
       .prepare(
-        `SELECT d.reservation_id, q.state
+        `SELECT d.reservation_id, d.transport_outcome, q.state
       FROM model_dispatches d LEFT JOIN quota_reservations q ON q.id=d.reservation_id
       WHERE d.attempt_id=? AND d.provider=?`,
       )
       .get(attemptId, entry.provider);
     const audit = {
       ...entry,
-      dispatched: Boolean(dispatch?.reservation_id),
+      dispatched:
+        Boolean(dispatch?.reservation_id) &&
+        dispatch?.transport_outcome !== "cancelled_before_post",
       reservationId: dispatch?.reservation_id ?? null,
       settlement: dispatch?.state ?? null,
     };

@@ -576,6 +576,85 @@ test("an expired reservation can recover only before a fenced dispatch marker ex
   );
 });
 
+function undispatchedFixture(t: TestContext) {
+  const { repo, path, labId, claim } = dispatchFixture(t);
+  const generate = t.mock.fn(async () => ({
+    kind: "success" as const,
+    text: "[]",
+  }));
+  const wrapped = withDurableQuota(
+    {
+      id: "fake",
+      model: "test",
+      generate,
+      quota: { requestsPerMinute: 1, tokensPerMinute: 10000, concurrency: 1 },
+    },
+    { databasePath: path, labId, attemptId: claim.attemptId },
+  );
+  const call = (signal: AbortSignal) =>
+    wrapped.generate({ prompt: "synthetic", maxOutputTokens: 10 }, signal);
+  return { repo, generate, call };
+}
+
+test("a failed pre-POST marker write releases only the undispatched reservation", async (t) => {
+  const { repo, generate, call } = undispatchedFixture(t);
+  t.mock.method(DurableLedger.prototype, "beginDispatch", () => {
+    throw new Error("dispatch marker refused");
+  });
+  assert.deepEqual(await call(new AbortController().signal), {
+    kind: "failure",
+    reason: "connection",
+  });
+  assert.equal(generate.mock.callCount(), 0);
+  assert.equal(
+    repo.db.prepare("SELECT count(*) n FROM model_dispatches").get()?.n,
+    0,
+  );
+  const reservation = repo.db
+    .prepare(
+      "SELECT state,usage_tokens,usage_cost,outcome FROM quota_reservations",
+    )
+    .get();
+  assert.equal(reservation?.state, "settled");
+  assert.equal(reservation?.usage_tokens, 0);
+  assert.equal(reservation?.usage_cost, 0);
+  assert.equal(reservation?.outcome, "failed_before_dispatch");
+});
+
+test("cancellation after the marker and before transport consumes zero tokens", async (t) => {
+  const { repo, generate, call } = undispatchedFixture(t);
+  const controller = new AbortController();
+  const beginDispatch = DurableLedger.prototype.beginDispatch;
+  t.mock.method(
+    DurableLedger.prototype,
+    "beginDispatch",
+    function (
+      this: DurableLedger,
+      reservationId: string,
+      model: string,
+      now: number,
+    ) {
+      const result = beginDispatch.call(this, reservationId, model, now);
+      controller.abort();
+      return result;
+    },
+  );
+  assert.deepEqual(await call(controller.signal), {
+    kind: "failure",
+    reason: "cancelled",
+  });
+  assert.equal(generate.mock.callCount(), 0);
+  const row = repo.db
+    .prepare(
+      `SELECT q.state,q.usage_tokens,d.transport_outcome FROM quota_reservations q
+    JOIN model_dispatches d ON d.reservation_id=q.id`,
+    )
+    .get();
+  assert.equal(row?.state, "settled");
+  assert.equal(row?.usage_tokens, 0);
+  assert.equal(row?.transport_outcome, "cancelled_before_post");
+});
+
 test("final worker telemetry distinguishes transport, guard and reservation state", (t) => {
   const { repo, path, now, enqueue } = workflowFixture(t);
   enqueue();

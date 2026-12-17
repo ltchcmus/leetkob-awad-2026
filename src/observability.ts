@@ -166,7 +166,8 @@ export class Operations {
         COUNT(CASE WHEN json_extract(d.final_log,'$.outcome')<>'success' THEN 1 END) AS errors,
         COUNT(CASE WHEN d.final_log IS NULL THEN 1 END) AS outcomesUnavailable
         FROM model_dispatches d JOIN attempts a ON a.id=d.attempt_id JOIN jobs j ON j.id=a.job_id
-        JOIN submissions s ON s.id=j.submission_id WHERE d.reservation_id IS NOT NULL AND d.started_at>=? AND (? IS NULL OR s.lab_id=?)`,
+        JOIN submissions s ON s.id=j.submission_id WHERE d.reservation_id IS NOT NULL
+        AND COALESCE(d.transport_outcome,'')<>'cancelled_before_post' AND d.started_at>=? AND (? IS NULL OR s.lab_id=?)`,
         )
         .get(labId === undefined ? since : 0, labId ?? null, labId ?? null),
       verdicts: this.db
@@ -218,7 +219,8 @@ export class Operations {
       json_extract(d.final_log,'$.usage.reasoningTokens') AS reasoningTokens,
       json_extract(d.final_log,'$.latencyMs') AS durationMs,json_extract(d.final_log,'$.outcome') AS outcome
       FROM model_dispatches d JOIN attempts a ON a.id=d.attempt_id JOIN jobs j ON j.id=a.job_id
-      WHERE j.submission_id=? AND d.reservation_id IS NOT NULL ORDER BY d.started_at LIMIT 1000`,
+      WHERE j.submission_id=? AND d.reservation_id IS NOT NULL
+        AND COALESCE(d.transport_outcome,'')<>'cancelled_before_post' ORDER BY d.started_at LIMIT 1000`,
       )
       .all(submissionId);
     return { traceId: submissionId, submissionId, attempts, events, model };

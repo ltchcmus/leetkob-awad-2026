@@ -89,6 +89,19 @@ export class DurableLedger {
         .run(now, model, reservationId, now).changes === 1
     );
   }
+
+  /** A reservation without a send marker retains its call but consumes zero tokens. */
+  settleUndispatched(reservationId: string): void {
+    this.db
+      .prepare(
+        `UPDATE quota_reservations AS q SET state='settled',usage_tokens=0,usage_cost=0,
+        outcome='failed_before_dispatch'
+      WHERE q.id=? AND q.state='reserved' AND NOT EXISTS (
+        SELECT 1 FROM model_dispatches d WHERE d.attempt_id=q.attempt_id
+          AND d.provider=q.provider AND d.reservation_id IS NOT NULL)`,
+      )
+      .run(reservationId);
+  }
   reserveAttempt(input: {
     labId: number;
     provider: string;
