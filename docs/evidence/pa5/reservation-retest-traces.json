@@ -1,0 +1,220 @@
+[
+  {
+    "labId": 27,
+    "appOutcome": "success",
+    "httpStatus": 200,
+    "trace": {
+      "traceId": "dcb2f287-15a8-4573-bd05-b56b58316112",
+      "submissionId": "dcb2f287-15a8-4573-bd05-b56b58316112",
+      "attempts": [
+        {
+          "attemptId": "cf01ecb1-94c4-4d67-8b65-e837be281ffa",
+          "at": 1797486831391,
+          "receiptToClaimMs": 10701,
+          "outcome": "completed"
+        }
+      ],
+      "events": [
+        {
+          "at": 1797486820697,
+          "service": "api",
+          "stage": "http.response",
+          "attemptId": null,
+          "durationMs": 7,
+          "status": 202
+        },
+        {
+          "at": 1797486831399,
+          "service": "worker",
+          "stage": "queue.claim",
+          "attemptId": "cf01ecb1-94c4-4d67-8b65-e837be281ffa",
+          "durationMs": 0,
+          "status": null
+        },
+        {
+          "at": 1797486833596,
+          "service": "worker",
+          "stage": "sandbox.compile",
+          "attemptId": "cf01ecb1-94c4-4d67-8b65-e837be281ffa",
+          "durationMs": 528,
+          "status": null
+        },
+        {
+          "at": 1797486833603,
+          "service": "worker",
+          "stage": "sandbox.run",
+          "attemptId": "cf01ecb1-94c4-4d67-8b65-e837be281ffa",
+          "durationMs": 188,
+          "status": null
+        },
+        {
+          "at": 1797486833611,
+          "service": "worker",
+          "stage": "sandbox",
+          "attemptId": "cf01ecb1-94c4-4d67-8b65-e837be281ffa",
+          "durationMs": 2177,
+          "status": null
+        },
+        {
+          "at": 1797486833635,
+          "service": "worker",
+          "stage": "judge.stored",
+          "attemptId": "cf01ecb1-94c4-4d67-8b65-e837be281ffa",
+          "durationMs": 5,
+          "status": null
+        },
+        {
+          "at": 1797486833643,
+          "service": "worker",
+          "stage": "hard-rules",
+          "attemptId": "cf01ecb1-94c4-4d67-8b65-e837be281ffa",
+          "durationMs": 0,
+          "status": null
+        },
+        {
+          "at": 1797486834706,
+          "service": "worker",
+          "stage": "model.storage.recovered",
+          "attemptId": "cf01ecb1-94c4-4d67-8b65-e837be281ffa",
+          "durationMs": 318,
+          "status": null
+        },
+        {
+          "at": 1797486834780,
+          "service": "worker",
+          "stage": "verdict.stored",
+          "attemptId": "cf01ecb1-94c4-4d67-8b65-e837be281ffa",
+          "durationMs": 48,
+          "status": null
+        },
+        {
+          "at": 1797486834831,
+          "service": "worker",
+          "stage": "job.completed",
+          "attemptId": "cf01ecb1-94c4-4d67-8b65-e837be281ffa",
+          "durationMs": 0,
+          "status": null
+        }
+      ],
+      "model": [
+        {
+          "at": 1797486833658,
+          "attemptId": "cf01ecb1-94c4-4d67-8b65-e837be281ffa",
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "actualModel": "openai/gpt-oss-120b",
+          "inputTokens": 635,
+          "outputTokens": 57,
+          "reasoningTokens": 60,
+          "durationMs": 1075,
+          "outcome": "success"
+        }
+      ]
+    }
+  },
+  {
+    "labId": 27,
+    "appOutcome": "success",
+    "httpStatus": 200,
+    "trace": {
+      "traceId": "626fe2ed-c357-4065-855a-aaac00b969f0",
+      "submissionId": "626fe2ed-c357-4065-855a-aaac00b969f0",
+      "attempts": [
+        {
+          "attemptId": "e3b2ebd5-afd8-416f-b29e-add57ce76e08",
+          "at": 1797486889964,
+          "receiptToClaimMs": 68906,
+          "outcome": "completed"
+        }
+      ],
+      "events": [
+        {
+          "at": 1797486821066,
+          "service": "api",
+          "stage": "http.response",
+          "attemptId": null,
+          "durationMs": 8,
+          "status": 202
+        },
+        {
+          "at": 1797486892300,
+          "service": "worker",
+          "stage": "sandbox.compile",
+          "attemptId": "e3b2ebd5-afd8-416f-b29e-add57ce76e08",
+          "durationMs": 245,
+          "status": null
+        },
+        {
+          "at": 1797486892531,
+          "service": "worker",
+          "stage": "sandbox.run",
+          "attemptId": "e3b2ebd5-afd8-416f-b29e-add57ce76e08",
+          "durationMs": 366,
+          "status": null
+        },
+        {
+          "at": 1797486892537,
+          "service": "worker",
+          "stage": "sandbox",
+          "attemptId": "e3b2ebd5-afd8-416f-b29e-add57ce76e08",
+          "durationMs": 2100,
+          "status": null
+        },
+        {
+          "at": 1797486892554,
+          "service": "worker",
+          "stage": "judge.stored",
+          "attemptId": "e3b2ebd5-afd8-416f-b29e-add57ce76e08",
+          "durationMs": 6,
+          "status": null
+        },
+        {
+          "at": 1797486892561,
+          "service": "worker",
+          "stage": "hard-rules",
+          "attemptId": "e3b2ebd5-afd8-416f-b29e-add57ce76e08",
+          "durationMs": 0,
+          "status": null
+        },
+        {
+          "at": 1797486894140,
+          "service": "worker",
+          "stage": "model.storage.recovered",
+          "attemptId": "e3b2ebd5-afd8-416f-b29e-add57ce76e08",
+          "durationMs": 311,
+          "status": null
+        },
+        {
+          "at": 1797486894174,
+          "service": "worker",
+          "stage": "verdict.stored",
+          "attemptId": "e3b2ebd5-afd8-416f-b29e-add57ce76e08",
+          "durationMs": 9,
+          "status": null
+        },
+        {
+          "at": 1797486894180,
+          "service": "worker",
+          "stage": "job.completed",
+          "attemptId": "e3b2ebd5-afd8-416f-b29e-add57ce76e08",
+          "durationMs": 0,
+          "status": null
+        }
+      ],
+      "model": [
+        {
+          "at": 1797486892576,
+          "attemptId": "e3b2ebd5-afd8-416f-b29e-add57ce76e08",
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "actualModel": "openai/gpt-oss-120b",
+          "inputTokens": 635,
+          "outputTokens": 83,
+          "reasoningTokens": 60,
+          "durationMs": 1591,
+          "outcome": "success"
+        }
+      ]
+    }
+  }
+]

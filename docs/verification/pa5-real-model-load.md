@@ -50,7 +50,7 @@ according to the operator. The console window for the second account began at
 observed five successful calls and 8,349 tokens through 06:38:54. The production
 ledger had zero Groq dispatches in that window. These observations support the
 account attribution and separate organization-scoped quotas. The approved Eval
-continues on its original source. The production fix changes Worker-side quota
+completed on its original source. The production fix changes Worker-side quota
 and settlement, which the hosted scorer does not import.
 [Groq limits](https://console.groq.com/docs/rate-limits) � [Hosted Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/49885448397)
 
@@ -107,6 +107,18 @@ cancellation after a marker but before transport separately. The existing
 rate and concurrency accounting remains active and the reserved call stays
 counted.
 [Production retest](../../load/RESULT.md) · [Audited reconciliation](../evidence/pa5/fixed-load-reconciliation.json)
+
+The next production pilot completed 3/3 real Groq calls. The 80-account
+burst recorded 26 HTTP 200 responses with all usage settled, USD 0 and
+zero outstanding reservations. Two live traces show model storage retries
+that recovered and then persisted results. The test also exposed a
+sandbox startup quarantine before the adapter was called, followed by a
+second restart when recovery refused to assume the old sandbox was clean.
+Attempt-UUID reconciliation established cleanup before the submission ran
+again. The startup regression reproduces the first failure mechanism with
+a competing SQLite writer after claim. It verifies local retry and one
+sandbox launch while preserving quarantine for ambiguous Docker mutations.
+[Measured retest](../../load/RESULT.md) · [Live traces](../evidence/pa5/reservation-retest-traces.json)
 
 ## Hosted Eval
 

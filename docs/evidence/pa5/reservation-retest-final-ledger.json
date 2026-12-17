@@ -1,0 +1,28 @@
+{
+  "checkedAt": "2026-12-17T13:00:09.54421+07:00",
+  "labId": 27,
+  "unfinishedReservationsAcrossLabs": [],
+  "labeledSandboxContainers": 0,
+  "serviceRestarts": {
+    "leetkob-api.service": 0,
+    "leetkob-worker.service": 2
+  },
+  "transport": [
+    {
+      "provider": "groq",
+      "status": 200,
+      "outcome": "success",
+      "count": 26
+    }
+  ],
+  "firstQuotaWindow": {
+    "at": "2026-12-17T12:54:08.073+07:00",
+    "minute": {
+      "calls": 7,
+      "tokens": 5409
+    },
+    "reservationTokenBounds": [3260],
+    "rpm": 10,
+    "tpm": 8000
+  }
+}

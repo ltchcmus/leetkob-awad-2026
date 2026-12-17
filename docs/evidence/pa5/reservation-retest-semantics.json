@@ -1,0 +1,184 @@
+[
+  {
+    "labId": 26,
+    "accepted": 3,
+    "judgeStatuses": {
+      "AC": 3
+    },
+    "jobStates": {
+      "completed": 3
+    },
+    "judgeMs": {
+      "count": 3,
+      "p50": 4681,
+      "p95": 6951
+    },
+    "semanticMs": {
+      "count": 3,
+      "p50": 5203,
+      "p95": 7986
+    },
+    "promptsWithAccountedDispatch": 3,
+    "transportCompleted": 3,
+    "callOutcomes": {
+      "success": 3
+    },
+    "modelLatencyMs": {
+      "count": 3,
+      "p50": 768,
+      "p95": 996
+    },
+    "tokens": {
+      "input_tokens": {
+        "reportedCount": 3,
+        "sum": 1905
+      },
+      "output_tokens": {
+        "reportedCount": 3,
+        "sum": 249
+      },
+      "reasoning_tokens": {
+        "reportedCount": 3,
+        "sum": 166
+      }
+    },
+    "knownCostMicrousd": 0,
+    "unknownCostRows": 0,
+    "verdicts": [
+      {
+        "origin": "hard-rule",
+        "verdict": "pass",
+        "reason": null,
+        "count": 3
+      },
+      {
+        "origin": "model",
+        "verdict": "pass",
+        "reason": null,
+        "count": 3
+      }
+    ],
+    "requiredHumanReviews": {
+      "rows": 6,
+      "decided": 0
+    },
+    "preDispatchOutcomes": [],
+    "storageEvents": [],
+    "reservations": [
+      {
+        "provider": "groq",
+        "state": "settled",
+        "count": 3
+      }
+    ],
+    "sourceSha": "97848368d0ea079f64ab0eb78efb662ade401317",
+    "providerRequestIds": 3,
+    "providerResponseIds": 3,
+    "providerHttpStatuses": [
+      {
+        "status": 200,
+        "count": 3
+      }
+    ]
+  },
+  {
+    "labId": 27,
+    "accepted": 80,
+    "judgeStatuses": {
+      "AC": 80
+    },
+    "jobStates": {
+      "completed": 80
+    },
+    "judgeMs": {
+      "count": 80,
+      "p50": 112444,
+      "p95": 196318
+    },
+    "semanticMs": {
+      "count": 80,
+      "p50": 113275,
+      "p95": 196798
+    },
+    "promptsWithAccountedDispatch": 26,
+    "transportCompleted": 26,
+    "callOutcomes": {
+      "success": 26
+    },
+    "modelLatencyMs": {
+      "count": 26,
+      "p50": 777,
+      "p95": 1591
+    },
+    "tokens": {
+      "input_tokens": {
+        "reportedCount": 26,
+        "sum": 16510
+      },
+      "output_tokens": {
+        "reportedCount": 26,
+        "sum": 2132
+      },
+      "reasoning_tokens": {
+        "reportedCount": 26,
+        "sum": 1536
+      }
+    },
+    "knownCostMicrousd": 0,
+    "unknownCostRows": 0,
+    "verdicts": [
+      {
+        "origin": "guardrail",
+        "verdict": "unsure",
+        "reason": "quota",
+        "count": 54
+      },
+      {
+        "origin": "hard-rule",
+        "verdict": "pass",
+        "reason": null,
+        "count": 80
+      },
+      {
+        "origin": "model",
+        "verdict": "pass",
+        "reason": null,
+        "count": 26
+      }
+    ],
+    "requiredHumanReviews": {
+      "rows": 160,
+      "decided": 0
+    },
+    "preDispatchOutcomes": [
+      {
+        "provider": "groq",
+        "outcome": "quota",
+        "count": 53
+      }
+    ],
+    "storageEvents": [
+      {
+        "stage": "model.storage.recovered",
+        "count": 2,
+        "longest_ms": 318
+      }
+    ],
+    "reservations": [
+      {
+        "provider": "groq",
+        "state": "settled",
+        "count": 26
+      }
+    ],
+    "sourceSha": "97848368d0ea079f64ab0eb78efb662ade401317",
+    "providerRequestIds": 26,
+    "providerResponseIds": 26,
+    "providerHttpStatuses": [
+      {
+        "status": 200,
+        "count": 26
+      }
+    ]
+  }
+]
