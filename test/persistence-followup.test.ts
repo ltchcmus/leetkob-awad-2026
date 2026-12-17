@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { TestContext } from "node:test";
 import { workflowFixture } from "./helpers/workflow.ts";
 import { WorkflowRepository } from "../src/db/workflow-repository.ts";
 import { DurableLedger } from "../src/db/durable-ledger.ts";
@@ -324,7 +325,7 @@ test("trusted redaction and attempt metadata exclude arbitrary submitted fields"
   assert.doesNotMatch(stored, /stderr|private-secret/);
 });
 
-test("durable dispatch is recorded even when the provider gives no IDs", async (t) => {
+function dispatchFixture(t: TestContext) {
   const { repo, path, labId, now, enqueue } = workflowFixture(t);
   enqueue();
   const claim = repo.claimJob("worker", { now, leaseMs: 30000 })!;
@@ -339,6 +340,11 @@ test("durable dispatch is recorded even when the provider gives no IDs", async (
     concurrency: 1,
     verifiedFree: true,
   });
+  return { repo, path, labId, claim };
+}
+
+test("durable dispatch is recorded even when the provider gives no IDs", async (t) => {
+  const { repo, path, labId, claim } = dispatchFixture(t);
   const provider = withDurableQuota(
     {
       id: "fake",
@@ -441,20 +447,7 @@ test("operator reconciliation is audited, lease fenced and idempotent across reo
 });
 
 test("post-dispatch SQLite contention preserves verified usage without another model call", async (t) => {
-  const { repo, path, labId, now, enqueue } = workflowFixture(t);
-  enqueue();
-  const claim = repo.claimJob("worker", { now, leaseMs: 30000 })!;
-  new DurableLedger(repo.db).configure({
-    labId,
-    provider: "fake",
-    maxCalls: 1,
-    maxTokens: 10000,
-    maxCostMicrousd: 0,
-    requestsPerMinute: 1,
-    tokensPerMinute: 10000,
-    concurrency: 1,
-    verifiedFree: true,
-  });
+  const { repo, path, labId, claim } = dispatchFixture(t);
   let calls = 0;
   let unlock: ReturnType<typeof setTimeout> | undefined;
   const provider = withDurableQuota(

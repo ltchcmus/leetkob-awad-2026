@@ -2614,3 +2614,8 @@ sent a POST. [Reconciliation](docs/evidence/pa5/groq-reconciliation.json) · [Re
 The production account owner also confirmed the second HTTP 200 with 780 tokens.
 The worker audit reconciled that reservation at USD 0. Both sets of original
 guardrail outcomes remain in the historical runs.
+
+SonarCloud initially rejected PR #42 for 6.4% duplicated new lines. Its
+duplication report pointed to the setup shared by two dispatch regressions.
+Extracted the identical fixture while keeping both test scenarios and all
+assertions. The 27 focused tests then passed again.
