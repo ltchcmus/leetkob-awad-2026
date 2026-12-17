@@ -5,7 +5,10 @@ import { loadModelRouter } from "../src/ai/config.ts";
 import { readDataset } from "../src/checker/cli.ts";
 import { checkSubmission } from "../src/checker/orchestrator.ts";
 import type { CallLog } from "../src/ai/types.ts";
-import { evaluateWithQuotaWait } from "../src/checker/quota-wait.ts";
+import {
+  evaluateWithQuotaWait,
+  hostedEvalWindowMs,
+} from "../src/checker/quota-wait.ts";
 import { makePrompt } from "../src/ai/prompt.ts";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -64,6 +67,7 @@ const provenance = {
   sha: git("rev-parse", "HEAD"),
   sourceTree: git("rev-parse", "HEAD:src"),
   datasets,
+  runnerWindowMs: hostedEvalWindowMs * repeats,
   inputDigests: Object.fromEntries(
     datasets.map((data) => [
       data,
@@ -81,8 +85,8 @@ let dispatched = false;
 let uncertain = false;
 let solution = "";
 let entries: CallLog[] = [];
-// CI scores four datasets serially. Reserve two minutes for setup and artifacts.
-const deadline = performance.now() + repeats * 38 * 60_000;
+// CI leaves five minutes outside the serial evaluator for setup, scoring and upload.
+const deadline = performance.now() + repeats * hostedEvalWindowMs;
 // The router validates RPM and independently enforces the rolling request/token limits.
 const interCallDelay = Math.ceil(60_000 / Number(process.env.GROQ_RPM)) + 100;
 const router = loadModelRouter(process.env, {

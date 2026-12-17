@@ -246,3 +246,5 @@ and zero unsettled reservations. A measured pilot of that simulation
 used 792.497 s of synthetic time. The production timings above come from
 the public load runner. Another production burst needs renewed daily
 quota. [Controlled-clock regression](../test/model-wait-load.test.ts)
+
+For a marked run set "LOAD_EXPECTED_SHA" to the full release SHA. The runner checks it before submission and records the deployment SHA again after polling.

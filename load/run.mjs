@@ -50,6 +50,11 @@ function configuration(env) {
     env.LOAD_TA_TOKEN && env.OPS_READ_TOKEN && env.LOAD_CPP_SOURCE,
     "Missing TA, observer or C++ input",
   );
+  check(
+    env.LOAD_EXPECTED_SHA === undefined ||
+      /^[a-f0-9]{40}$/u.test(env.LOAD_EXPECTED_SHA),
+    "Expected deployment SHA must be a full commit hash",
+  );
   return {
     origin: origin.origin,
     labId,
@@ -58,6 +63,7 @@ function configuration(env) {
     ta: env.LOAD_TA_TOKEN,
     observer: env.OPS_READ_TOKEN,
     source: env.LOAD_CPP_SOURCE,
+    expectedSha: env.LOAD_EXPECTED_SHA,
   };
 }
 
@@ -90,12 +96,20 @@ async function runLoad(config) {
     return response;
   }
 
-  const versionResponse = await request("/version");
-  check(versionResponse.ok, "Cannot verify deployment version");
-  const version = await versionResponse.json();
+  async function revision() {
+    const response = await request("/version");
+    check(response.ok, "Cannot verify deployment version");
+    const { sha } = await response.json();
+    check(
+      typeof sha === "string" && /^[a-f0-9]{40}$/u.test(sha),
+      "Deployment did not provide a full SHA",
+    );
+    return sha;
+  }
+  const sha = await revision();
   check(
-    /^[a-f0-9]{40}$/u.test(version.sha),
-    "Deployment did not provide a full SHA",
+    config.expectedSha === undefined || config.expectedSha === sha,
+    "Unexpected deployment commit",
   );
   async function roster() {
     const response = await request(`${basePath}?limit=100&offset=0`, config.ta);
@@ -232,6 +246,7 @@ async function runLoad(config) {
   let after = null;
   let rosterVerified = false;
   let duplicateCount = null;
+  let finalSha = null;
   try {
     const rows = await roster();
     duplicateCount =
@@ -242,6 +257,7 @@ async function runLoad(config) {
       acceptedIds.size === config.count &&
       rows.every((row) => acceptedIds.has(row.submissionId));
     after = await metrics();
+    finalSha = await revision();
   } catch {
     /* Report missing audit evidence and exit unsuccessfully below. */
   }
@@ -252,11 +268,13 @@ async function runLoad(config) {
     rosterVerified &&
     serverErrors === 0 &&
     dispatchWindowMs <= windowMs &&
-    after !== null;
+    after !== null &&
+    finalSha === sha;
   return {
     runId: randomUUID(),
     origin: config.origin,
-    sha: version.sha,
+    sha,
+    finalSha,
     labId: config.labId,
     firstSentAt,
     lastSentAt,

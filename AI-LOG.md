@@ -2680,3 +2680,14 @@ Changed the wait budget to follow the deadline and minimum delay,
 with a separate durable cap for confirmed 429 requests. The same
 scenario completed all 80 simulated reviews with zero stale
 reservations. Real production quota remained exhausted. [Load report](load/RESULT.md#controlled-clock-acceptance)
+
+The offline release review used saved hosted predictions and call logs.
+Changed the hosted evaluation time allowance after its 38-minute
+deadline prevented legitimate minute-window waits in both supplemental
+datasets. Reduced repeated prompt phrasing after modeling the original
+request reservation sizes showed two requests exceeding the TPM envelope.
+Preserved source coordinates, evidence rules, scoring thresholds and
+provider limits. Added offline tests for both conditions. Added an
+optional load-runner SHA pin before admission and an end-of-run version
+check, with synthetic 80-account retry and drift coverage. Rejected
+attributing an unexplained HTTP 400 to a prompt defect. [Offline audit](docs/verification/pa5-release-readiness.md)

@@ -1,8 +1,10 @@
-# Azure deployment preparation
+# Azure deployment and rollback
 
-**Deployment status: PLANNED — NOT DEPLOYED BY THIS TASK.** This profile
-records the selected settings. Actual VM state, public IP, DNS, SSH access,
-disk capacity, credit balance and charges remain unverified.
+The public API and UI expose the deployed commit over HTTPS. Use both
+version endpoints to verify an exact release. The table preserves the
+original planned configuration. Confirm the current Azure resource
+settings, credit balance and billing in the operator console.
+[API version](https://lethanhcong.click/version) · [UI version](https://lethanhcong.click/ui/version.json)
 
 ## Selected Azure profile
 

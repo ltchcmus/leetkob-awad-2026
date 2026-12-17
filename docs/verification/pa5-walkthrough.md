@@ -11,6 +11,12 @@ the recording.
 Before step 1, show the public URL, recording time and the
 [runtime version](https://lethanhcong.click/version), which must match `pa5`.
 
+Budget 30 seconds for the version check, then 90, 90, 90, 60, 150 and
+45 seconds for steps 1–6. This leaves 45 seconds before the ten-minute
+limit. Have four role windows and the separate Operations view ready.
+Choose a lab deadline about 90 seconds after creation so that the
+deadline passes during the submission and early-appeal demonstration.
+
 1. As the assigned TA, create a lab with a deadline a minute or two away, an
    example test with empty input and output, a prohibition on `goto`, and a
    semantic constraint to compute the return value in a helper called from `main`. Set deductions
