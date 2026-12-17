@@ -21,6 +21,8 @@ import type {
 } from "../queue/types.ts";
 
 const judgeVerdicts = new Set(["AC", "WA", "TLE", "MLE", "RE", "CE"]);
+const maxModelWaitMs = 14 * 60_000;
+const maxModelDeferrals = 18;
 type SubmissionRow = {
   id: string;
   lab_id: number;
@@ -38,6 +40,7 @@ type JobRow = {
   max_attempts: number;
   lease_token: string | null;
   lease_expires_at: number | null;
+  last_error_code: string | null;
 };
 
 export class WorkflowRepository extends PublicationRepository {
@@ -1030,12 +1033,15 @@ export class WorkflowRepository extends PublicationRepository {
       if (!job) return null;
       const leaseToken = randomUUID();
       const attemptId = randomUUID();
-      const attemptNumber = job.attempt_count + 1;
+      const attemptNumber = this.one<{ next: number }>(
+        "SELECT COALESCE(MAX(number),0)+1 AS next FROM attempts WHERE job_id=?",
+        job.id,
+      )!.next;
       this.db
         .prepare(
-          "UPDATE jobs SET state = 'leased', attempt_count = ?, lease_token = ?, lease_owner = ?, lease_expires_at = ? WHERE id = ?",
+          "UPDATE jobs SET state = 'leased', attempt_count = attempt_count+1, lease_token = ?, lease_owner = ?, lease_expires_at = ? WHERE id = ?",
         )
-        .run(attemptNumber, leaseToken, workerId, now + leaseMs, job.id);
+        .run(leaseToken, workerId, now + leaseMs, job.id);
       this.db
         .prepare(
           "INSERT INTO attempts (id, job_id, number, lease_token, worker_id, started_at, outcome) VALUES (?, ?, ?, ?, ?, ?, 'active')",
@@ -1049,12 +1055,22 @@ export class WorkflowRepository extends PublicationRepository {
           )
           .run(submission.counted_id);
       const frozen = this.snapshot(submission.id);
+      const modelDeferred = this.one<{ finished_at: number }>(
+        "SELECT finished_at FROM attempts WHERE job_id=? AND error_code='model_quota_wait' ORDER BY number DESC LIMIT 1",
+        job.id,
+      );
       return {
         jobId: job.id,
         submissionId: submission.id,
         labId: submission.lab_id,
         attemptId,
         attemptNumber,
+        ...(modelDeferred && {
+          modelWaitDeadline: submission.received_at + maxModelWaitMs,
+          ...(job.last_error_code === "model_quota_wait" && {
+            modelWaitStartedAt: modelDeferred.finished_at,
+          }),
+        }),
         leaseToken,
         leaseExpiresAt: now + leaseMs,
         source: submission.source,
@@ -1171,6 +1187,38 @@ export class WorkflowRepository extends PublicationRepository {
           code,
           claim.jobId,
         );
+    });
+  }
+
+  /** Queue a judged submission again without consuming an infrastructure attempt. */
+  deferModelReview(claim: Claim, now: number, wakeAt: number): boolean {
+    if (!Number.isSafeInteger(wakeAt) || wakeAt <= now)
+      throw new WorkflowError("invalid-input");
+    return this.write(() => {
+      this.active(claim, now);
+      const submission = this.submission(claim.submissionId);
+      const prior = this.one<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM attempts WHERE job_id=? AND error_code='model_quota_wait'",
+        claim.jobId,
+      )!.n;
+      if (
+        submission.judge_status !== "AC" ||
+        prior >= maxModelDeferrals ||
+        wakeAt >= submission.received_at + maxModelWaitMs
+      )
+        return false;
+      this.db
+        .prepare(
+          "UPDATE attempts SET outcome='infrastructure_error',finished_at=?,error_code='model_quota_wait' WHERE lease_token=?",
+        )
+        .run(now, claim.leaseToken);
+      this.db
+        .prepare(
+          `UPDATE jobs SET state='retry_wait',attempt_count=attempt_count-1,available_at=?,
+          lease_token=NULL,lease_owner=NULL,lease_expires_at=NULL,last_error_code='model_quota_wait' WHERE id=?`,
+        )
+        .run(wakeAt, claim.jobId);
+      return true;
     });
   }
 

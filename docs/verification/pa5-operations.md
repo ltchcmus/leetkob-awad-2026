@@ -22,6 +22,15 @@ With a lab filter, model totals cover that lab's lifetime so the load runner can
 compare before/after readings. Per-lab spend uses settled usage costs in microUSD.
 Unsettled or unknown accounting is counted separately from the known total.
 
+An accepted judge result can precede the semantic verdict. When a rolling
+quota window or explicit 429 allows recovery, the worker returns the job to
+the durable queue. `model.quota.wait` records the scheduled delay.
+`model.quota.resume` records the elapsed wait. The next attempt reuses the
+stored judge outcome. Publish stays gated until the checker finishes and
+required human review is complete. The provider HTTP receipt is stored
+alongside quota settlement. The later validation audit can add its final
+outcome without erasing receipt metadata.
+
 The SLO counts submissions old enough to reach the 60-second deadline. A missing
 or late judge result fails that sample. The monitor creates durable state transitions
 for an observed ratio below 95% and for recovery. A staging rehearsal must correlate

@@ -23,6 +23,17 @@ export type FailureReason =
   | "connection"
   | "refusal"
   | "rejected";
+export type QuotaLimit =
+  | "minute_requests"
+  | "minute_tokens"
+  | "minute_requests_and_tokens"
+  | "daily_requests"
+  | "daily_tokens"
+  | "request_too_large"
+  | "active_reservation"
+  | "provider_cooldown"
+  | "lab_budget"
+  | "prior_dispatch";
 export type ConstraintResult = {
   constraintId: string;
   verdict: Verdict;
@@ -42,6 +53,7 @@ export type ProviderResult = {
   providerResponseId?: string;
   usage?: Usage;
   retryAfterMs?: number;
+  quotaLimit?: QuotaLimit;
 } & (
   { kind: "success"; text: string } | { kind: "failure"; reason: FailureReason }
 );
@@ -62,8 +74,9 @@ export interface ModelProvider {
 export type CallLog = {
   timestamp?: string;
   dispatched?: boolean;
-  /** Adds retry timing only for local rolling-minute denials before dispatch. */
   quotaRetryAfterMs?: number;
+  quotaLimit?: QuotaLimit;
+  providerRetryAfterMs?: number;
   correlationId: string;
   attempt: number;
   provider: string;

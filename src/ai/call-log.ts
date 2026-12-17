@@ -29,6 +29,14 @@ export function callLog(
     model: safe(provider.model) ? provider.model : "redacted",
     ...(modelActual && safe(modelActual) && { modelActual }),
     ...(httpStatus && { httpStatus }),
+    ...(result.quotaLimit && { quotaLimit: result.quotaLimit }),
+    ...(result.retryAfterMs !== undefined &&
+      result.retryAfterMs > 0 &&
+      Number.isSafeInteger(result.retryAfterMs) && {
+        ...(result.kind === "failure" && result.reason === "quota"
+          ? { quotaRetryAfterMs: result.retryAfterMs }
+          : { providerRetryAfterMs: result.retryAfterMs }),
+      }),
     ...(id && safe(id) && { providerRequestId: id }),
     ...(responseId && safe(responseId) && { providerResponseId: responseId }),
     ...(Object.keys(tokens).length && { usage: tokens }),

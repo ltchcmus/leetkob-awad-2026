@@ -24,6 +24,16 @@ export function usage(input: unknown, output: unknown, reasoning: unknown) {
   };
 }
 
+function resetDelay(value: string | null): number {
+  if (!value || !/^(?:\d+(?:\.\d+)?(?:ms|s|m|h|d))+$/u.test(value)) return 0;
+  const units = { ms: 1, s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
+  return [...value.matchAll(/(\d+(?:\.\d+)?)(ms|s|m|h|d)/gu)].reduce(
+    (total, [, number, unit]) =>
+      total + Number(number) * units[unit as keyof typeof units],
+    0,
+  );
+}
+
 export async function post(
   fetcher: typeof fetch,
   url: string,
@@ -61,17 +71,32 @@ export async function post(
           ? "unavailable"
           : "rejected";
     const retry = response.headers.get("retry-after");
-    const ms =
+    const after =
       retry && /^\d+$/u.test(retry)
         ? Number(retry) * 1000
         : retry
           ? Date.parse(retry) - Date.now()
           : 0;
+    // Groq's request headers describe the daily window, and token headers the minute window.
+    const groqReset =
+      response.status === 429 && new URL(url).hostname === "api.groq.com";
+    const headers = response.headers;
+    const ms = Math.ceil(
+      Math.max(
+        Number.isFinite(after) ? after : 0,
+        groqReset && headers.get("x-ratelimit-remaining-requests") === "0"
+          ? resetDelay(headers.get("x-ratelimit-reset-requests"))
+          : 0,
+        groqReset && headers.get("x-ratelimit-remaining-tokens") === "0"
+          ? resetDelay(headers.get("x-ratelimit-reset-tokens"))
+          : 0,
+      ),
+    );
     return {
       kind: "failure",
       reason,
       ...metadata,
-      ...(Number.isFinite(ms) && ms > 0 && { retryAfterMs: ms }),
+      ...(Number.isSafeInteger(ms) && ms > 0 && { retryAfterMs: ms }),
     };
   }
   const reader = response.body?.getReader();

@@ -78,12 +78,12 @@ export class ModelRouter {
   private readonly budget: LabBudget;
   private readonly options: RouterOptions;
   private readonly slots: Slot[];
-  private readonly write: (entry: CallLog) => void;
+  private readonly write: (entry: CallLog) => unknown;
 
   constructor(
     providers: readonly ModelProvider[],
     options: RouterOptions,
-    write: (entry: CallLog) => void = () => {},
+    write: (entry: CallLog) => unknown = () => {},
   ) {
     this.options = {
       ...options,
@@ -146,7 +146,7 @@ export class ModelRouter {
     const tokens =
       Buffer.byteLength(prepared.prompt) + 64 + this.options.maxOutputTokens;
     const correlationId = randomUUID();
-    const record = (
+    const record = async (
       provider: ModelProvider,
       result: ProviderResult,
       attempt: number,
@@ -155,7 +155,7 @@ export class ModelRouter {
       quotaRetryAfterMs?: number,
     ) => {
       try {
-        this.write({
+        await this.write({
           ...callLog(
             correlationId,
             attempt,
@@ -179,7 +179,7 @@ export class ModelRouter {
       if (attempt >= this.options.maxAttempts) break;
       if (signal.aborted) return reject(abortReason());
       if (!this.budget.allows(labId, tokens)) {
-        record(
+        await record(
           provider,
           { kind: "failure", reason: "budget" },
           attempt + 1,
@@ -192,7 +192,7 @@ export class ModelRouter {
       const now = performance.now();
       if (!breaker.acquire(now)) {
         outcome = "circuit_open";
-        record(
+        await record(
           provider,
           { kind: "failure", reason: outcome },
           attempt + 1,
@@ -205,7 +205,7 @@ export class ModelRouter {
       if (!release) {
         breaker.defer();
         outcome = "quota";
-        record(
+        await record(
           provider,
           { kind: "failure", reason: outcome },
           attempt + 1,
@@ -250,7 +250,7 @@ export class ModelRouter {
         "reason" in validation
           ? { ...result, kind: "failure" as const, reason: validation.reason }
           : result;
-      record(provider, logged, attempt, start, !deniedBeforeDispatch);
+      await record(provider, logged, attempt, start, !deniedBeforeDispatch);
       if ("results" in validation) return validation.results;
       outcome = validation.reason;
       if (outcome !== "quota" && !canFallback(outcome)) break;

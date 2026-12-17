@@ -153,3 +153,33 @@ startup-lock regression reproduces the false quarantine and verifies a
 single launch after the local write succeeds.
 
 [Runner output](../docs/evidence/pa5/reservation-retest-runner.json) · [Live dashboard](../docs/evidence/pa5/reservation-retest-dashboard.png) · [Host samples](../docs/evidence/pa5/reservation-retest-host.json) · [Semantics](../docs/evidence/pa5/reservation-retest-semantics.json) · [Final ledger](../docs/evidence/pa5/reservation-retest-final-ledger.json) · [Storage retry traces](../docs/evidence/pa5/reservation-retest-traces.json)
+
+## Why the lab 29 checker returned quota unsure
+
+Lab 29 on `86621bfc3f0bdf0cf46a13d96f0804be429376e6` admitted 80 in
+36 ms, judged 80 AC in 209.316 s and stored 80 checker sets. There were
+25 successful semantic verdicts and 55 quota-guard unsure verdicts. The
+ledger recorded 19,397 tokens and USD 0, with no stale reservations or
+worker restarts. One successful response lacked the final log and exact
+HTTP status, but an independent receipt and settlement established the
+verified result, both provider IDs and 780 tokens.
+
+The retrospective audit joined the guardrail verdicts to the attempt
+dispatch log and reconstructed the rolling windows from charged
+reservations at each refusal. For 54 timestamped refusals, every minute
+window had seven calls and 5,407–5,454 tokens. Adding the existing
+3,260-token bound crossed 8,000 TPM in all 54 cases. The recorded windows
+did not cross the minute request, daily request or daily token limits. At
+the fifty-fifth verdict the guard reason is `quota` but the dispatch
+record is missing, so the exact quota dimension is unavailable. There
+were no recorded provider 429s. The old worker converted the local quota
+refusal directly to a terminal result. It had no semantic wake-up
+schedule.
+
+The follow-up changes the existing leased queue to release the worker
+slot until the ledger's next admission time, with bounded jitter, at
+most 18 deferrals, and a wake-up deadline of 14 minutes from submission.
+The judge result is stored first. Daily limits, per-lab budgets and
+invalid model outputs remain terminal. Explicit provider 429s store a
+shared recovery timestamp and keep their conservative token charge.
+Ambiguous earlier dispatches are never repeated by a restarted job.

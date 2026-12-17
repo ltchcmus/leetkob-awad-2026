@@ -184,8 +184,13 @@ function persistCheckerResult(
   }
 }
 
-async function checkAccepted(context: JobContext): Promise<void> {
+async function checkAccepted(context: JobContext): Promise<boolean> {
   const { claim, adapters, controller, timeoutMs } = context;
+  if (claim.modelWaitStartedAt !== undefined)
+    observeWorker(
+      "model.quota.resume",
+      context.now() - claim.modelWaitStartedAt,
+    );
   const input = {
     ...(adapters.awaitsSandboxCleanup && {
       identities: context.repo.getRedactionContext(claim),
@@ -194,6 +199,10 @@ async function checkAccepted(context: JobContext): Promise<void> {
       labId: claim.labId,
       attemptId: claim.attemptId,
     }),
+    ...(claim.modelWaitDeadline !== undefined &&
+      context.now() >= claim.modelWaitDeadline && {
+        modelQuotaExpired: true as const,
+      }),
     solution: claim.submissionId,
     statement: claim.statement,
     source: claim.source,
@@ -205,9 +214,43 @@ async function checkAccepted(context: JobContext): Promise<void> {
     timeoutMs,
     "checker_timeout",
   );
+  const delay = result.modelRetryAfterMs;
+  if (
+    result.solution === claim.submissionId &&
+    delay !== undefined &&
+    Number.isSafeInteger(delay) &&
+    delay > 0 &&
+    !controller.signal.aborted
+  ) {
+    const jitter = Number.parseInt(claim.submissionId.slice(0, 6), 16) % 251;
+    const waitingMs = Math.max(250, delay) + jitter;
+    if (
+      await retryStorage(() => {
+        const now = context.now();
+        return context.repo.deferModelReview(claim, now, now + waitingMs);
+      }, "model")
+    ) {
+      observeWorker("model.quota.wait", waitingMs);
+      return false;
+    }
+    result.modelQuotaReason = "quota_wait_exhausted";
+  }
+  const terminalReason = result.modelQuotaReason;
+  if (terminalReason) {
+    result.evaluations = result.evaluations.map((row) =>
+      row.verdict === "unsure" &&
+      row.source === "guardrail" &&
+      (row.reason === "quota" ||
+        row.reason === "rate_limit" ||
+        row.reason === "budget")
+        ? { ...row, reason: terminalReason }
+        : row,
+    );
+  }
   const storeStarted = performance.now();
   persistCheckerResult(context, result);
   observeWorker("verdict.stored", performance.now() - storeStarted);
+  return true;
 }
 
 function leaseLost(error: unknown): boolean {
@@ -295,7 +338,7 @@ export async function processOneJob(
       const judge = await ensureJudgeResult(context);
       if (judge.judgeStatus === "AC") {
         phase = "checker";
-        await checkAccepted(context);
+        if (!(await checkAccepted(context))) return "retry";
       }
       options.onEvent?.({ event: "job.completed", jobId: claim.jobId });
       observeWorker("job.completed", 0);

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
+import type { QuotaLimit } from "../ai/types.ts";
 
 export type QuotaPolicy = {
   labId: number;
@@ -15,7 +16,7 @@ export type QuotaPolicy = {
   verifiedFree: boolean;
 };
 type Reservation =
-  | { allowed: false; reason: string }
+  | { allowed: false; reason: string; limit?: QuotaLimit; retryAt?: number }
   | { allowed: true; reservationId: string; dispatchAllowed: boolean };
 
 export class DurableLedger {
@@ -109,6 +110,7 @@ export class DurableLedger {
     reservedTokens: number;
     reservedCostMicrousd?: number;
     now: number;
+    schedule?: true;
   }): Reservation {
     if (
       !input.attemptId ||
@@ -139,6 +141,23 @@ export class DurableLedger {
         .get(input.labId, input.provider);
       if (p?.verified_free !== 1 || cost !== 0)
         return { allowed: false, reason: "unapproved_budget" };
+      if (
+        input.schedule &&
+        this.db
+          .prepare(
+            `SELECT 1 FROM attempts previous JOIN attempts current ON current.job_id=previous.job_id
+          JOIN model_dispatches d ON d.attempt_id=previous.id
+          WHERE current.id=? AND previous.number<current.number AND d.reservation_id IS NOT NULL
+            AND NOT COALESCE(d.transport_outcome='cancelled_before_post'
+              OR (d.transport_outcome='rate_limit' AND json_extract(d.final_log,'$.httpStatus')=429),0) LIMIT 1`,
+          )
+          .get(input.attemptId)
+      )
+        return {
+          allowed: false,
+          reason: "prior_dispatch",
+          limit: "prior_dispatch",
+        };
       // An expired owner cannot create the required pre-POST marker. Keep all
       // reservations that may have dispatched until usage is verified.
       this.db
@@ -173,7 +192,8 @@ export class DurableLedger {
            WHERE q.provider=? AND q.state<>'settled'
            AND NOT COALESCE(
              q.provider='groq' AND q.state='uncertain' AND d.transport_outcome='rejected'
-               AND json_extract(d.final_log,'$.httpStatus')=400,
+               AND json_extract(d.final_log,'$.httpStatus')=400
+               AND json_extract(d.final_log,'$.outcome')='rejected',
              0
            )`,
         )
@@ -199,17 +219,59 @@ export class DurableLedger {
         Number(lab.cost) + cost > Number(labCap.cost)
       )
         return { allowed: false, reason: "lab_budget" };
+      const deny = (limit: QuotaLimit, retryAt?: number): Reservation => ({
+        allowed: false,
+        reason: "provider_quota",
+        ...(input.schedule && {
+          limit,
+          ...(retryAt !== undefined && { retryAt }),
+        }),
+      });
+      if (Number(day.n) >= Number(providerCap.rpd))
+        return deny("daily_requests");
       if (
-        Number(day.n) >= Number(providerCap.rpd) ||
-        (providerCap.tpd !== null &&
-          Number(day.tokens) + input.reservedTokens >
-            Number(providerCap.tpd)) ||
-        Number(window.calls) >= Number(providerCap.rpm) ||
-        Number(window.tokens) + input.reservedTokens >
-          Number(providerCap.tpm) ||
-        Number(active.n) >= Number(providerCap.concurrency)
+        providerCap.tpd !== null &&
+        Number(day.tokens) + input.reservedTokens > Number(providerCap.tpd)
       )
-        return { allowed: false, reason: "provider_quota" };
+        return deny("daily_tokens");
+      const rpm = Number(providerCap.rpm);
+      const tpm = Number(providerCap.tpm);
+      if (rpm < 1 || input.reservedTokens > tpm)
+        return deny("request_too_large");
+      const cooldown = this.db
+        .prepare(
+          `SELECT MAX(json_extract(d.final_log,'$.providerRetryAt')) AS until
+          FROM quota_reservations q JOIN model_dispatches d ON d.attempt_id=q.attempt_id AND d.provider=q.provider
+          WHERE q.provider=? AND q.created_at>? AND d.transport_outcome='rate_limit'
+            AND json_extract(d.final_log,'$.httpStatus')=429`,
+        )
+        .get(input.provider, input.now - 86_400_000);
+      if (Number(cooldown?.until) > input.now)
+        return deny("provider_cooldown", Number(cooldown?.until));
+      if (Number(active.n) >= Number(providerCap.concurrency))
+        return deny("active_reservation", input.now + 2_000);
+      let minuteCalls = Number(window.calls);
+      let minuteTokens = Number(window.tokens) + input.reservedTokens;
+      if (minuteCalls >= rpm || minuteTokens > tpm) {
+        const limit =
+          minuteCalls >= rpm
+            ? minuteTokens > tpm
+              ? "minute_requests_and_tokens"
+              : "minute_requests"
+            : "minute_tokens";
+        const recent = this.db
+          .prepare(
+            `SELECT created_at,COALESCE(usage_tokens,reserved_tokens) AS tokens
+           FROM quota_reservations WHERE provider=? AND created_at>? ORDER BY created_at`,
+          )
+          .all(input.provider, input.now - 60_000);
+        const next = recent.find((row) => {
+          minuteCalls--;
+          minuteTokens -= Number(row.tokens);
+          return minuteCalls < rpm && minuteTokens <= tpm;
+        });
+        return deny(limit, next && Number(next.created_at) + 60_000);
+      }
       const id = randomUUID();
       this.db
         .prepare(
@@ -292,6 +354,8 @@ export class DurableLedger {
     usage?: { tokens: number; costMicrousd: number };
     outcome: "success" | "failure" | "uncertain";
     transportOutcome?: string;
+    transportLog?: string;
+    httpStatus?: number;
   }): void {
     if (
       input.usage &&
@@ -310,11 +374,29 @@ export class DurableLedger {
         input.transportOutcome !== undefined &&
         this.db
           .prepare(
-            "UPDATE model_dispatches SET transport_outcome=? WHERE reservation_id=?",
+            "UPDATE model_dispatches SET transport_outcome=?,final_log=CASE WHEN ? IS NULL THEN final_log ELSE json_patch(?,COALESCE(final_log,'{}')) END WHERE reservation_id=?",
           )
-          .run(input.transportOutcome, input.reservationId).changes !== 1
+          .run(
+            input.transportOutcome,
+            input.transportLog ?? null,
+            input.transportLog ?? null,
+            input.reservationId,
+          ).changes !== 1
       )
         throw new Error("unknown_dispatch");
+      if (
+        input.httpStatus === 429 &&
+        input.transportOutcome === "rate_limit" &&
+        !input.usage
+      ) {
+        // The response ended the POST. Retain the full reserved token charge until it ages out.
+        this.db
+          .prepare(
+            "UPDATE quota_reservations SET state='settled',usage_cost=reserved_cost,outcome='rate_limit_charged_bound' WHERE id=?",
+          )
+          .run(input.reservationId);
+        return;
+      }
       if (!input.usage || input.outcome === "uncertain") {
         this.db
           .prepare(
