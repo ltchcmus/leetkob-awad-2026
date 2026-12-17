@@ -1,0 +1,175 @@
+[
+  {
+    "sourceSha": "0e4b7cc380ae00d5a104319a7ee901a4081bf0fc",
+    "labId": 24,
+    "accepted": 3,
+    "judgeStatuses": {
+      "AC": 3
+    },
+    "jobStates": {
+      "completed": 3
+    },
+    "judgeMs": {
+      "count": 3,
+      "p50": 4742,
+      "p95": 7166
+    },
+    "semanticMs": {
+      "count": 3,
+      "p50": 5523,
+      "p95": 7950
+    },
+    "promptsWithAccountedDispatch": 3,
+    "transportCompleted": 3,
+    "callOutcomes": {
+      "success": 3
+    },
+    "modelLatencyMs": {
+      "count": 3,
+      "p50": 755,
+      "p95": 786
+    },
+    "tokens": {
+      "input_tokens": {
+        "reportedCount": 3,
+        "sum": 1905
+      },
+      "output_tokens": {
+        "reportedCount": 3,
+        "sum": 249
+      },
+      "reasoning_tokens": {
+        "reportedCount": 3,
+        "sum": 178
+      }
+    },
+    "knownCostMicrousd": 0,
+    "unknownCostRows": 0,
+    "verdicts": [
+      {
+        "origin": "hard-rule",
+        "verdict": "pass",
+        "reason": null,
+        "count": 3
+      },
+      {
+        "origin": "model",
+        "verdict": "pass",
+        "reason": null,
+        "count": 3
+      }
+    ],
+    "requiredHumanReviews": {
+      "rows": 6,
+      "decided": 0
+    },
+    "preDispatchOutcomes": [],
+    "storageEvents": [],
+    "reservations": [
+      {
+        "provider": "groq",
+        "state": "settled",
+        "count": 3
+      }
+    ],
+    "providerRequestIds": 3
+  },
+  {
+    "sourceSha": "0e4b7cc380ae00d5a104319a7ee901a4081bf0fc",
+    "labId": 25,
+    "accepted": 80,
+    "judgeStatuses": {
+      "AC": 80
+    },
+    "jobStates": {
+      "completed": 80
+    },
+    "judgeMs": {
+      "count": 80,
+      "p50": 97633,
+      "p95": 169804
+    },
+    "semanticMs": {
+      "count": 80,
+      "p50": 97661,
+      "p95": 169828
+    },
+    "promptsWithAccountedDispatch": 8,
+    "transportCompleted": 8,
+    "callOutcomes": {
+      "success": 8
+    },
+    "modelLatencyMs": {
+      "count": 8,
+      "p50": 763,
+      "p95": 959
+    },
+    "tokens": {
+      "input_tokens": {
+        "reportedCount": 8,
+        "sum": 5080
+      },
+      "output_tokens": {
+        "reportedCount": 8,
+        "sum": 664
+      },
+      "reasoning_tokens": {
+        "reportedCount": 8,
+        "sum": 453
+      }
+    },
+    "knownCostMicrousd": 0,
+    "unknownCostRows": 0,
+    "verdicts": [
+      {
+        "origin": "guardrail",
+        "verdict": "unsure",
+        "reason": "connection",
+        "count": 1
+      },
+      {
+        "origin": "guardrail",
+        "verdict": "unsure",
+        "reason": "quota",
+        "count": 71
+      },
+      {
+        "origin": "hard-rule",
+        "verdict": "pass",
+        "reason": null,
+        "count": 80
+      },
+      {
+        "origin": "model",
+        "verdict": "pass",
+        "reason": null,
+        "count": 8
+      }
+    ],
+    "requiredHumanReviews": {
+      "rows": 160,
+      "decided": 0
+    },
+    "preDispatchOutcomes": [
+      {
+        "provider": "groq",
+        "outcome": "quota",
+        "count": 72
+      }
+    ],
+    "storageEvents": [],
+    "reservations": [
+      {
+        "provider": "groq",
+        "state": "settled",
+        "count": 8
+      },
+      {
+        "provider": "groq",
+        "state": "uncertain",
+        "count": 1
+      }
+    ],
+    "providerRequestIds": 8
+  }
+]

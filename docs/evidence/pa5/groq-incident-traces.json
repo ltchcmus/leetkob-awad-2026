@@ -1,0 +1,368 @@
+[
+  {
+    "labId": 15,
+    "at": "2026-12-16T19:03:17.826000+00:00",
+    "appTrace": {
+      "traceId": "0298b823-45d1-4eb6-be62-d21db14493c0",
+      "submissionId": "0298b823-45d1-4eb6-be62-d21db14493c0",
+      "attempts": [
+        {
+          "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+          "at": 1797447795549,
+          "receiptToClaimMs": 110913,
+          "outcome": "completed"
+        }
+      ],
+      "events": [
+        {
+          "at": 1797447684670,
+          "service": "api",
+          "stage": "http.response",
+          "attemptId": null,
+          "durationMs": 34,
+          "status": 202
+        },
+        {
+          "at": 1797447795571,
+          "service": "worker",
+          "stage": "queue.claim",
+          "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+          "durationMs": 0,
+          "status": null
+        },
+        {
+          "at": 1797447797610,
+          "service": "worker",
+          "stage": "sandbox.compile",
+          "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+          "durationMs": 361,
+          "status": null
+        },
+        {
+          "at": 1797447797632,
+          "service": "worker",
+          "stage": "sandbox.run",
+          "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+          "durationMs": 161,
+          "status": null
+        },
+        {
+          "at": 1797447797663,
+          "service": "worker",
+          "stage": "sandbox",
+          "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+          "durationMs": 2000,
+          "status": null
+        },
+        {
+          "at": 1797447797743,
+          "service": "worker",
+          "stage": "judge.stored",
+          "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+          "durationMs": 28,
+          "status": null
+        },
+        {
+          "at": 1797447797768,
+          "service": "worker",
+          "stage": "hard-rules",
+          "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+          "durationMs": 0,
+          "status": null
+        },
+        {
+          "at": 1797447799168,
+          "service": "worker",
+          "stage": "verdict.stored",
+          "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+          "durationMs": 21,
+          "status": null
+        },
+        {
+          "at": 1797447799200,
+          "service": "worker",
+          "stage": "job.completed",
+          "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+          "durationMs": 0,
+          "status": null
+        }
+      ],
+      "model": [
+        {
+          "at": 1797447797826,
+          "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "actualModel": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "durationMs": 1324,
+          "outcome": "connection"
+        }
+      ]
+    },
+    "journalEvents": [
+      {
+        "level": "info",
+        "time": "2026-12-16T19:03:15.571Z",
+        "service": "worker",
+        "stage": "queue.claim",
+        "submissionId": "0298b823-45d1-4eb6-be62-d21db14493c0",
+        "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+        "durationMs": 0
+      },
+      {
+        "level": "info",
+        "time": "2026-12-16T19:03:17.610Z",
+        "service": "worker",
+        "stage": "sandbox.compile",
+        "submissionId": "0298b823-45d1-4eb6-be62-d21db14493c0",
+        "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+        "durationMs": 361
+      },
+      {
+        "level": "info",
+        "time": "2026-12-16T19:03:17.632Z",
+        "service": "worker",
+        "stage": "sandbox.run",
+        "submissionId": "0298b823-45d1-4eb6-be62-d21db14493c0",
+        "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+        "durationMs": 161
+      },
+      {
+        "level": "info",
+        "time": "2026-12-16T19:03:17.663Z",
+        "service": "worker",
+        "stage": "sandbox",
+        "submissionId": "0298b823-45d1-4eb6-be62-d21db14493c0",
+        "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+        "durationMs": 2000
+      },
+      {
+        "level": "info",
+        "time": "2026-12-16T19:03:17.743Z",
+        "service": "worker",
+        "stage": "judge.stored",
+        "submissionId": "0298b823-45d1-4eb6-be62-d21db14493c0",
+        "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+        "durationMs": 28
+      },
+      {
+        "level": "info",
+        "time": "2026-12-16T19:03:17.768Z",
+        "service": "worker",
+        "stage": "hard-rules",
+        "submissionId": "0298b823-45d1-4eb6-be62-d21db14493c0",
+        "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+        "durationMs": 0
+      },
+      {
+        "level": "info",
+        "time": "2026-12-16T19:03:19.168Z",
+        "service": "worker",
+        "stage": "verdict.stored",
+        "submissionId": "0298b823-45d1-4eb6-be62-d21db14493c0",
+        "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+        "durationMs": 21
+      },
+      {
+        "level": "info",
+        "time": "2026-12-16T19:03:19.200Z",
+        "service": "worker",
+        "stage": "job.completed",
+        "submissionId": "0298b823-45d1-4eb6-be62-d21db14493c0",
+        "attemptId": "77993657-4640-4d3f-88c7-93506e2d028b",
+        "durationMs": 0
+      }
+    ],
+    "audit": {
+      "outcome": "operator_verified",
+      "tokens": 776,
+      "costMicrousd": 0
+    }
+  },
+  {
+    "labId": 23,
+    "at": "2026-12-16T23:52:59.584000+00:00",
+    "appTrace": {
+      "traceId": "5cb0d6e8-e854-4e93-913d-3179a7dd72b4",
+      "submissionId": "5cb0d6e8-e854-4e93-913d-3179a7dd72b4",
+      "attempts": [
+        {
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "at": 1797465177267,
+          "receiptToClaimMs": 10947,
+          "outcome": "completed"
+        }
+      ],
+      "events": [
+        {
+          "at": 1797465166327,
+          "service": "api",
+          "stage": "http.response",
+          "attemptId": null,
+          "durationMs": 7,
+          "status": 202
+        },
+        {
+          "at": 1797465177275,
+          "service": "worker",
+          "stage": "queue.claim",
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "durationMs": 0,
+          "status": null
+        },
+        {
+          "at": 1797465179517,
+          "service": "worker",
+          "stage": "sandbox.compile",
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "durationMs": 445,
+          "status": null
+        },
+        {
+          "at": 1797465179525,
+          "service": "worker",
+          "stage": "sandbox.run",
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "durationMs": 180,
+          "status": null
+        },
+        {
+          "at": 1797465179532,
+          "service": "worker",
+          "stage": "sandbox",
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "durationMs": 2229,
+          "status": null
+        },
+        {
+          "at": 1797465179560,
+          "service": "worker",
+          "stage": "judge.stored",
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "durationMs": 12,
+          "status": null
+        },
+        {
+          "at": 1797465179570,
+          "service": "worker",
+          "stage": "hard-rules",
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "durationMs": 0,
+          "status": null
+        },
+        {
+          "at": 1797465180367,
+          "service": "worker",
+          "stage": "verdict.stored",
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "durationMs": 7,
+          "status": null
+        },
+        {
+          "at": 1797465180373,
+          "service": "worker",
+          "stage": "job.completed",
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "durationMs": 0,
+          "status": null
+        }
+      ],
+      "model": [
+        {
+          "at": 1797465179584,
+          "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+          "provider": "groq",
+          "model": "openai/gpt-oss-120b",
+          "actualModel": null,
+          "inputTokens": null,
+          "outputTokens": null,
+          "reasoningTokens": null,
+          "durationMs": 772,
+          "outcome": "connection"
+        }
+      ]
+    },
+    "journalEvents": [
+      {
+        "level": "info",
+        "time": "2026-12-16T23:52:57.275Z",
+        "service": "worker",
+        "stage": "queue.claim",
+        "submissionId": "5cb0d6e8-e854-4e93-913d-3179a7dd72b4",
+        "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+        "durationMs": 0
+      },
+      {
+        "level": "info",
+        "time": "2026-12-16T23:52:59.517Z",
+        "service": "worker",
+        "stage": "sandbox.compile",
+        "submissionId": "5cb0d6e8-e854-4e93-913d-3179a7dd72b4",
+        "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+        "durationMs": 445
+      },
+      {
+        "level": "info",
+        "time": "2026-12-16T23:52:59.525Z",
+        "service": "worker",
+        "stage": "sandbox.run",
+        "submissionId": "5cb0d6e8-e854-4e93-913d-3179a7dd72b4",
+        "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+        "durationMs": 180
+      },
+      {
+        "level": "info",
+        "time": "2026-12-16T23:52:59.532Z",
+        "service": "worker",
+        "stage": "sandbox",
+        "submissionId": "5cb0d6e8-e854-4e93-913d-3179a7dd72b4",
+        "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+        "durationMs": 2229
+      },
+      {
+        "level": "info",
+        "time": "2026-12-16T23:52:59.560Z",
+        "service": "worker",
+        "stage": "judge.stored",
+        "submissionId": "5cb0d6e8-e854-4e93-913d-3179a7dd72b4",
+        "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+        "durationMs": 12
+      },
+      {
+        "level": "info",
+        "time": "2026-12-16T23:52:59.570Z",
+        "service": "worker",
+        "stage": "hard-rules",
+        "submissionId": "5cb0d6e8-e854-4e93-913d-3179a7dd72b4",
+        "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+        "durationMs": 0
+      },
+      {
+        "level": "info",
+        "time": "2026-12-16T23:53:00.367Z",
+        "service": "worker",
+        "stage": "verdict.stored",
+        "submissionId": "5cb0d6e8-e854-4e93-913d-3179a7dd72b4",
+        "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+        "durationMs": 7
+      },
+      {
+        "level": "info",
+        "time": "2026-12-16T23:53:00.373Z",
+        "service": "worker",
+        "stage": "job.completed",
+        "submissionId": "5cb0d6e8-e854-4e93-913d-3179a7dd72b4",
+        "attemptId": "c4178904-b3f3-488a-9788-14a8d7a8acc2",
+        "durationMs": 0
+      }
+    ],
+    "audit": {
+      "outcome": "operator_verified",
+      "tokens": 780,
+      "costMicrousd": 0
+    }
+  }
+]

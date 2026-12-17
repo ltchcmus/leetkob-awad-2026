@@ -1,0 +1,9 @@
+{
+  "observedAt": "2026-12-17T00:28:56.057000+00:00",
+  "minuteCalls": 7,
+  "minuteTokens": 5437,
+  "requestTokenBounds": [3260, 3260],
+  "rpm": 10,
+  "tpm": 8000,
+  "projectedMinTokens": 8697
+}

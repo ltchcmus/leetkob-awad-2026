@@ -91,3 +91,31 @@ settled amount was USD 0, plus one unresolved charge record. Peak CPU usage
 was 62.5%, peak I/O wait 47.46%, minimum available RAM 3,042.3 MiB and swap use
 zero. The missing model settlement was the first observed semantic bottleneck.
 [Runner output](../docs/evidence/pa5/model-load-runner-output.json) · [Semantic results](../docs/evidence/pa5/model-retest-semantics.json) · [Traces](../docs/evidence/pa5/model-retest-traces.json) · [Dashboard](../docs/evidence/pa5/model-load-dashboard.png)
+
+## Retest after the settlement and lease fix
+
+Lab 24 passed three of three real Groq requests and settled all three at USD 0.
+The subsequent lab 25 used 80 distinct accounts and the same live pipeline on
+`0e4b7cc380ae00d5a104319a7ee901a4081bf0fc`. It admitted all submissions in 34 ms
+and returned 80 AC in 181.361 seconds, with no lost or duplicate admission or
+HTTP 5xx. Client-observed judge times were p50 100.219 s and p95 173.386 s.
+Persisted checker times were p50 97.661 s and p95 169.828 s.
+
+Eight Groq calls returned HTTP 200 and all eight persisted verified usage.
+They consumed 5,080 input, 664 output and 453 reasoning tokens at USD 0.
+The app reported no provider timeout or HTTP 429 for those calls. There were
+eight semantic passes, 71 quota-guard unsure results and one connection-guard
+unsure. The first guard denial occurred with 5,437 tokens in the rolling window.
+Adding the 3,260-token reservation would have exceeded the 8,000 TPM limit.
+One separate reservation lacked the mandatory dispatch marker, and its attempted
+call was never sent. The audit settled zero tokens for that attempt and left
+its request charge recorded. No Groq reservations were unresolved after that
+reconciliation.
+
+Host peak CPU was 55.56%, peak I/O wait 50.20% and minimum available memory
+3,042.3 MiB. Swap was unused. The Node worker used at most 2.38% of one core
+and 123.375 MiB resident memory during the observed sampling intervals. It
+held a lab lease in 92.11% of samples. Containerized compiler and judge CPU
+contribute to host CPU and are outside the Node worker process measurement.
+
+[Runner output](../docs/evidence/pa5/fixed-load-runner-output.json) · [Live dashboard](../docs/evidence/pa5/fixed-load-dashboard.png) · [Model accounting](../docs/evidence/pa5/fixed-load-semantics.json) · [Host samples](../docs/evidence/pa5/fixed-load-summary.json) · [Quota window](../docs/evidence/pa5/fixed-load-first-quota.json) · [Undispatched audit](../docs/evidence/pa5/fixed-load-reconciliation.json)
