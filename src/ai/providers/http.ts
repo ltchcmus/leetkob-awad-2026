@@ -1,4 +1,8 @@
-import type { ProviderErrorCode, ProviderResult } from "../types.ts";
+import type {
+  ProviderErrorCode,
+  ProviderQuotaSnapshot,
+  ProviderResult,
+} from "../types.ts";
 
 async function providerErrorCode(
   response: Response,
@@ -76,6 +80,24 @@ function resetDelay(value: string | null): number {
   );
 }
 
+function groqQuota(headers: Headers): ProviderQuotaSnapshot | undefined {
+  const read = (kind: "requests" | "tokens", maxReset: number) => {
+    const raw = headers.get("x-ratelimit-remaining-" + kind);
+    const remaining =
+      raw && /^\d+$/u.test(raw) ? count(Number(raw)) : undefined;
+    const resetMs = Math.ceil(
+      resetDelay(headers.get("x-ratelimit-reset-" + kind)),
+    );
+    return remaining !== undefined && resetMs > 0 && resetMs <= maxReset
+      ? { remaining, resetMs }
+      : undefined;
+  };
+  const requests = read("requests", 86_400_000);
+  const tokens = read("tokens", 60_000);
+  if (requests || tokens)
+    return { ...(requests && { requests }), ...(tokens && { tokens }) };
+}
+
 export async function post(
   fetcher: typeof fetch,
   url: string,
@@ -100,13 +122,16 @@ export async function post(
     };
   }
   const id = response.headers.get("x-request-id");
+  const isGroq = new URL(url).hostname === "api.groq.com";
+  const providerQuota = isGroq ? groqQuota(response.headers) : undefined;
   const metadata = {
     httpStatus: response.status,
     ...(id && { providerRequestId: id }),
+    ...(providerQuota && { providerQuota }),
   };
   if (!response.ok || response.status !== 200) {
     const diagnostic =
-      response.status === 400 && new URL(url).hostname === "api.groq.com"
+      response.status === 400 && isGroq
         ? await providerErrorCode(response)
         : undefined;
     if (!response.bodyUsed) void response.body?.cancel().catch(() => undefined);
@@ -124,8 +149,7 @@ export async function post(
           ? Date.parse(retry) - Date.now()
           : 0;
     // Groq's request headers describe the daily window, and token headers the minute window.
-    const groqReset =
-      response.status === 429 && new URL(url).hostname === "api.groq.com";
+    const groqReset = response.status === 429 && isGroq;
     const headers = response.headers;
     const ms = Math.ceil(
       Math.max(

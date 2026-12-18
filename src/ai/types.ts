@@ -46,6 +46,11 @@ export type Usage = {
   inputTokens?: number;
   outputTokens?: number;
   reasoningTokens?: number;
+  cachedInputTokens?: number;
+};
+export type ProviderQuotaSnapshot = {
+  requests?: { remaining: number; resetMs: number };
+  tokens?: { remaining: number; resetMs: number };
 };
 export type ProviderErrorCode =
   | "invalid_request_error"
@@ -61,6 +66,7 @@ export type ProviderResult = {
   providerResponseId?: string;
   providerErrorCode?: ProviderErrorCode;
   usage?: Usage;
+  providerQuota?: ProviderQuotaSnapshot;
   retryAfterMs?: number;
   quotaLimit?: QuotaLimit;
 } & (
@@ -96,6 +102,7 @@ export type CallLog = {
   providerResponseId?: string;
   providerErrorCode?: ProviderErrorCode;
   usage?: Usage;
+  providerQuota?: ProviderQuotaSnapshot;
   latencyMs: number;
   outcome: "success" | FailureReason;
 } & (

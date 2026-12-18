@@ -1,6 +1,6 @@
 import { count, first, object, post, usage } from "./http.ts";
 import { RESULT_ARRAY_INSTRUCTION } from "../prompt.ts";
-import type { ModelProvider, Quota } from "../types.ts";
+import type { ModelProvider, ModelRequest, Quota } from "../types.ts";
 
 export const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
 export const GROQ_MODELS = [
@@ -41,6 +41,27 @@ const schema = {
   },
 };
 
+export function groqMessages(request: ModelRequest) {
+  return [
+    {
+      role: "system",
+      content: 'Return a JSON object with the single key "results".',
+    },
+    {
+      role: "user",
+      content: request.prompt.replace(
+        RESULT_ARRAY_INSTRUCTION,
+        'Return one JSON object whose single key "results" contains an array with one record per constraint:',
+      ),
+    },
+  ];
+}
+
+export const groqResponseFormat = {
+  type: "json_schema",
+  json_schema: { name: "constraint_results", strict: true, schema },
+};
+
 export function groq(
   model: string,
   apiKey: string,
@@ -58,19 +79,7 @@ export function groq(
         { authorization: "Bearer " + apiKey },
         {
           model,
-          messages: [
-            {
-              role: "system",
-              content: 'Return a JSON object with the single key "results".',
-            },
-            {
-              role: "user",
-              content: request.prompt.replace(
-                RESULT_ARRAY_INSTRUCTION,
-                'Return one JSON object whose single key "results" contains an array with one record per constraint:',
-              ),
-            },
-          ],
+          messages: groqMessages(request),
           ...(model === "qwen/qwen3.8-27b"
             ? {
                 temperature: 1,
@@ -81,10 +90,7 @@ export function groq(
             : { temperature: 0, top_p: 1, reasoning_effort: "low" }),
           max_completion_tokens: request.maxOutputTokens,
           stream: false,
-          response_format: {
-            type: "json_schema",
-            json_schema: { name: "constraint_results", strict: true, schema },
-          },
+          response_format: groqResponseFormat,
         },
         signal,
         (data) => {
@@ -95,6 +101,9 @@ export function groq(
           const reasoning = count(
             object(measured.completion_tokens_details).reasoning_tokens,
           );
+          const cached = count(
+            object(measured.prompt_tokens_details).cached_tokens,
+          );
           const knownBreakdown =
             completion !== undefined &&
             reasoning !== undefined &&
@@ -102,11 +111,17 @@ export function groq(
           const meta = {
             ...(typeof data.model === "string" && { modelActual: data.model }),
             ...(typeof data.id === "string" && { providerResponseId: data.id }),
-            usage: usage(
-              measured.prompt_tokens,
-              knownBreakdown ? completion - reasoning : completion,
-              knownBreakdown ? reasoning : undefined,
-            ),
+            usage: {
+              ...usage(
+                measured.prompt_tokens,
+                knownBreakdown ? completion - reasoning : completion,
+                knownBreakdown ? reasoning : undefined,
+              ),
+              ...(cached !== undefined &&
+                cached <= (count(measured.prompt_tokens) ?? -1) && {
+                  cachedInputTokens: cached,
+                }),
+            },
           };
           if (choice.finish_reason === "content_filter" || message.refusal)
             return { kind: "failure", reason: "refusal", ...meta };

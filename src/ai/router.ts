@@ -34,6 +34,10 @@ type Slot = {
   limiter: RateLimiter;
   breaker: CircuitBreaker;
 };
+export type SharedAdmission = {
+  limiter: RateLimiter;
+  estimate: (request: ModelRequest) => number;
+};
 
 async function boundedCall(
   provider: ModelProvider,
@@ -41,6 +45,7 @@ async function boundedCall(
   signal: AbortSignal,
   abortReason: () => FailureReason,
   release: (measuredTokens?: number, undispatched?: boolean) => void,
+  limiterWithFeedback?: RateLimiter,
 ): Promise<ProviderResult> {
   let stop: () => void = () => {};
   const aborted = new Promise<ProviderResult>((resolve) => {
@@ -62,11 +67,21 @@ async function boundedCall(
           provider.id === "groq" &&
             inputTokens !== undefined &&
             outputTokens !== undefined
-            ? inputTokens + outputTokens + (reasoningTokens ?? 0)
+            ? inputTokens +
+                outputTokens +
+                (reasoningTokens ?? 0) -
+                (limiterWithFeedback
+                  ? (result.usage?.cachedInputTokens ?? 0)
+                  : 0)
             : undefined,
           result.kind === "failure" &&
             (result.reason === "quota" || result.reason === "budget"),
         );
+        if (result.providerQuota)
+          limiterWithFeedback?.observeProvider(
+            result.providerQuota,
+            performance.now(),
+          );
         return result;
       });
     const result = await Promise.race([aborted, pending]);
@@ -81,12 +96,17 @@ export class ModelRouter {
   private readonly options: RouterOptions;
   private readonly slots: Slot[];
   private readonly write: (entry: CallLog) => unknown;
+  private readonly admission: SharedAdmission | undefined;
 
   constructor(
     providers: readonly ModelProvider[],
     options: RouterOptions,
     write: (entry: CallLog) => unknown = () => {},
+    admission?: SharedAdmission,
   ) {
+    if (admission && (providers.length !== 1 || providers[0]?.id !== "groq"))
+      throw new Error("Shared evaluation admission requires one Groq provider");
+    this.admission = admission;
     this.options = {
       ...options,
       sensitiveValues: [...(options.sensitiveValues ?? [])],
@@ -96,7 +116,7 @@ export class ModelRouter {
     this.budget = new LabBudget(options.maxLabCalls, options.maxLabTokens);
     this.slots = providers.slice(0, 3).map((provider) => ({
       provider,
-      limiter: new RateLimiter(provider.quota),
+      limiter: admission?.limiter ?? new RateLimiter(provider.quota),
       breaker: new CircuitBreaker(),
     }));
   }
@@ -144,6 +164,11 @@ export class ModelRouter {
       prepared.ids.map((id) => unsure(id, reason));
     const tokens =
       Buffer.byteLength(prepared.prompt) + 64 + this.options.maxOutputTokens;
+    const request = {
+      prompt: prepared.prompt,
+      maxOutputTokens: this.options.maxOutputTokens,
+    };
+    const quotaTokens = this.admission?.estimate(request) ?? tokens;
     const correlationId = randomUUID();
     const record = async (
       provider: ModelProvider,
@@ -200,7 +225,7 @@ export class ModelRouter {
         );
         continue;
       }
-      const release = limiter.reserve(tokens, now);
+      const release = limiter.reserve(quotaTokens, now);
       if (!release) {
         breaker.defer();
         outcome = "quota";
@@ -210,7 +235,7 @@ export class ModelRouter {
           attempt + 1,
           performance.now(),
           false,
-          limiter.minuteRetryDelay(tokens, now),
+          limiter.minuteRetryDelay(quotaTokens, now),
         );
         continue;
       }
@@ -219,13 +244,11 @@ export class ModelRouter {
       attempt++;
       const result = await boundedCall(
         provider,
-        {
-          prompt: prepared.prompt,
-          maxOutputTokens: this.options.maxOutputTokens,
-        },
+        request,
         signal,
         abortReason,
         release,
+        this.admission?.limiter,
       );
       const deniedBeforeDispatch =
         result.kind === "failure" &&

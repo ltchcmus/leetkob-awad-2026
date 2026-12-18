@@ -55,6 +55,7 @@ jobs:
         with:
           node-version-file: .node-version
       - run: node test/eval-cases/verify-official.ts datasets/official-dev
+      - run: npm ci --ignore-scripts --no-audit
       - name: Generate and score fresh predictions
         env:
           MODEL_OFF: "0"
@@ -73,7 +74,7 @@ jobs:
           GROQ_RPD: ${{ vars.GROQ_RPD }}
           GROQ_TPM: ${{ vars.GROQ_TPM }}
           GROQ_TPD: ${{ vars.GROQ_TPD }}
-          GROQ_CONCURRENCY: "1"
+          GROQ_CONCURRENCY: "2"
         run: node scripts/pa4-eval-ci.ts "$RUNNER_TEMP/pa4-eval"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: ${{ always() && needs.trusted-source.result == 'success' }}

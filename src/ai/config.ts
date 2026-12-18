@@ -1,7 +1,7 @@
 import { gemini } from "./providers/gemini.ts";
 import { groq, GROQ_BASE_URL, GROQ_MODELS } from "./providers/groq.ts";
 import { nvidia, NVIDIA_BASE_URL } from "./providers/nvidia.ts";
-import { ModelRouter } from "./router.ts";
+import { ModelRouter, type SharedAdmission } from "./router.ts";
 import type { CallLog, ModelProvider, RouterOptions } from "./types.ts";
 
 type Environment = Readonly<Record<string, string | undefined>>;
@@ -23,6 +23,7 @@ export function loadModelRouter(
     fetch?: typeof fetch;
     write?: (entry: CallLog) => unknown;
     wrapProvider?: (provider: ModelProvider) => ModelProvider;
+    admission?: (provider: ModelProvider) => SharedAdmission;
   } = {},
 ): ModelRouter {
   const options: RouterOptions = {
@@ -115,5 +116,8 @@ export function loadModelRouter(
     providers,
     { ...options, verifiedFreeProviders: providers.map((p) => p.id) },
     dependencies.write,
+    providers.length === 1 && providers[0]?.id === "groq"
+      ? dependencies.admission?.(providers[0])
+      : undefined,
   );
 }

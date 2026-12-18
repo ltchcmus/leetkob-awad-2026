@@ -2736,3 +2736,18 @@ historic cleanup case passed, and a schema-only diagnostic on the
 growth leak returned the correct pair of verdicts after a previous
 schema failure. Codex retained both outcomes. The final candidate
 remains subject to the protected full gate.
+
+### PA5 hosted Eval throughput
+
+Codex measured the saved 49-call run and found the rolling local quota
+wait and fixed post-call gap accounted for nearly all of its duration.
+Changed the hosted run to a shared admission queue with two in-flight
+requests, ordered output, bounded retries, tokenization-based input
+accounting and the existing full completion cap. Benchmarked
+concurrency one through five using historical usage and synthetic work.
+Rejected applying an in-process queue to production's durable execution
+path, shortening the deadline, or assuming cached tokens before their
+reported receipt. Two real 20B calls returned the expected cleanup and
+leak verdicts. The estimated full time remains a simulation result
+pending the protected hosted run.
+[Benchmark and estimates](docs/verification/pa5-semantic-remediation.md#hosted-throughput-verification)

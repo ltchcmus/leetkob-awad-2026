@@ -163,3 +163,61 @@ planning allowance of approximately 133,000 tokens remains available
 for execution planning. Quality, Sandbox and full Eval need evidence
 for the new commit. The previous successful Quality and Sandbox checks
 apply to PR #49's evaluated source. Production remains on `f5cc294`.
+
+## Hosted throughput verification
+
+The fourth Eval spent about 1,681 seconds waiting for local reservations,
+299 seconds in a fixed 6.1-second gap after each POST, and 26 seconds
+inside provider calls. Approximately five seconds remained for runner
+overhead. The Eval itself performs source checking and scoring. It does
+not compile, run a sandbox or perform database writes. Sandbox remains
+an independent hosted workflow.
+
+The shared queue schedules eligible work across all datasets and records
+predictions in input order. It counts the actual GPT-OSS message text
+with the o200k Base BPE shared by Harmony, includes schema framing and
+padding, and reserves the entire 2,048-token completion cap. All 49
+archived input usages fit the new per-call envelopes in offline replay.
+The queue stops new dispatches if a receipt exceeds an envelope.
+Unconfirmed charges retain their reservations. A confirmed cached token
+count is credited only at settlement. Provider quota snapshots tighten
+local admission; late snapshots cannot grant extra capacity within an
+active window. A confirmed short HTTP 429 uses its reset information
+and the existing circuit cooldown. A run allows at most six such retries.
+[Harmony tokenization](https://github.com/openai/tiktoken/blob/main/tiktoken_ext/openai_public.py) ·
+[Groq limits](https://console.groq.com/docs/rate-limits) ·
+[Groq prompt caching](https://console.groq.com/docs/prompt-caching)
+
+| Concurrency cap | Replay of 49 historical usages | Synthetic 80 jobs | Peak simultaneous requests in replay |
+| --------------: | -----------------------------: | ----------------: | -----------------------------------: |
+|               1 |                      13:02.115 |         19:08.750 |                                    1 |
+|               2 |                      13:01.079 |         19:08.250 |                                    2 |
+|               3 |                      13:01.079 |         19:08.250 |                                    2 |
+|               4 |                      13:01.079 |         19:08.250 |                                    2 |
+|               5 |                      13:01.079 |         19:08.250 |                                    2 |
+
+Concurrency two tied for fastest. The replay at that cap completed all
+49 requests, with average 3.76 RPM and 5,714 TPM, 43.6 percent measured
+use of initial reservations, and a peak reservation charge of 7,999 TPM.
+The synthetic 80-request run completed at 4.18 RPM and 5,841 TPM.
+Both simulations assumed no cache credit and no upstream throttling.
+A separate injected-429 check honored the shared cooldown and made one
+bounded retry. The next hosted Eval estimate is about 13 minutes for
+model scheduling and 13–16 minutes end to end under similar usage.
+Actual provider windows, concurrency, cache hits, and new output lengths
+can move the runtime. The 55-minute runner and 30-second request guards
+remain in force.
+
+The live focused check dispatched two independent C++ fixtures at once.
+Both returned HTTP 200 with correct ownership verdicts and citations.
+They reported 1,450 total tokens, including 512 cached input tokens,
+with no retries or 429s. This is provider integration evidence and does
+not score the official corpus. The scheduled full Eval needs protected
+human approval and must pass all four unchanged scorer gates.
+
+The production worker retains its separate durable SQLite quota ledger
+and sandbox resource policy. Its controlled-clock 80-account result was
+13:12.497 under the original lighter production fixture workload. The
+19:08 synthetic hosted scheduler benchmark used a heavier 111,780-token
+workload and is not a production timing. The real 80-account run must
+confirm judge and semantic completion separately on the deployed SHA.
