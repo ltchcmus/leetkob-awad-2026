@@ -1,5 +1,5 @@
 import { gemini } from "./providers/gemini.ts";
-import { groq, GROQ_BASE_URL } from "./providers/groq.ts";
+import { groq, GROQ_BASE_URL, GROQ_MODELS } from "./providers/groq.ts";
 import { nvidia, NVIDIA_BASE_URL } from "./providers/nvidia.ts";
 import { ModelRouter } from "./router.ts";
 import type { CallLog, ModelProvider, RouterOptions } from "./types.ts";
@@ -93,7 +93,7 @@ export function loadModelRouter(
     if (
       name === "groq" &&
       ((env.GROQ_BASE_URL && env.GROQ_BASE_URL !== GROQ_BASE_URL) ||
-        !["openai/gpt-oss-120b", "openai/gpt-oss-20b"].includes(model))
+        !GROQ_MODELS.some((candidate) => candidate === model))
     )
       continue;
     const quota = {

@@ -47,11 +47,19 @@ export type Usage = {
   outputTokens?: number;
   reasoningTokens?: number;
 };
+export type ProviderErrorCode =
+  | "invalid_request_error"
+  | "json_validate_failed"
+  | "context_length_exceeded"
+  | "model_not_found"
+  | "model_decommissioned"
+  | "unsupported_parameter";
 export type ProviderResult = {
   httpStatus?: number;
   modelActual?: string;
   providerRequestId?: string;
   providerResponseId?: string;
+  providerErrorCode?: ProviderErrorCode;
   usage?: Usage;
   retryAfterMs?: number;
   quotaLimit?: QuotaLimit;
@@ -86,6 +94,7 @@ export type CallLog = {
   httpStatus?: number;
   providerRequestId?: string;
   providerResponseId?: string;
+  providerErrorCode?: ProviderErrorCode;
   usage?: Usage;
   latencyMs: number;
   outcome: "success" | FailureReason;

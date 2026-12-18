@@ -3,6 +3,54 @@ import { test } from "node:test";
 import { makePrompt } from "../src/ai/prompt.ts";
 import { validateModel } from "../src/ai/schema.ts";
 
+test("an invalid citation does not discard an independently verified constraint", () => {
+  const lines = ["int count = 0;", "++count;"];
+  const reply = [
+    {
+      constraintId: "valid",
+      verdict: "violation",
+      evidence: [{ line: 2, text: "++count;" }],
+    },
+    {
+      constraintId: "bad",
+      verdict: "violation",
+      evidence: [{ line: 1, text: "invented" }],
+    },
+  ];
+  const actual = validateModel(
+    JSON.stringify(reply),
+    ["valid", "bad"],
+    lines,
+    lines,
+  );
+  assert.deepEqual(actual, {
+    results: [
+      {
+        constraintId: "valid",
+        verdict: "violation",
+        source: "model",
+        evidence: [{ line: 2, text: "++count;" }],
+      },
+      {
+        constraintId: "bad",
+        verdict: "unsure",
+        source: "guardrail",
+        reason: "invalid_evidence",
+        evidence: [],
+      },
+    ],
+  });
+  assert.deepEqual(
+    validateModel(
+      JSON.stringify([reply[0], reply[0]]),
+      ["valid", "bad"],
+      lines,
+      lines,
+    ),
+    { reason: "invalid_schema" },
+  );
+});
+
 test("a long source keeps full line evidence inside the verified minute token envelope", () => {
   const lines = Array.from(
     { length: 58 },

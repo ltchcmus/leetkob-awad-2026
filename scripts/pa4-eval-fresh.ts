@@ -15,6 +15,7 @@ import { createHash } from "node:crypto";
 import { routeHardRules } from "../src/checker/hard-rules.ts";
 
 const [root, ...arguments_] = process.argv.slice(2);
+const maxRateLimitRetries = 6;
 const repeats = arguments_.includes("--repeats=3")
   ? 3
   : arguments_.includes("--repeats=2")
@@ -68,6 +69,7 @@ const provenance = {
   sourceTree: git("rev-parse", "HEAD:src"),
   datasets,
   runnerWindowMs: hostedEvalWindowMs * repeats,
+  maxRateLimitRetries,
   inputDigests: Object.fromEntries(
     datasets.map((data) => [
       data,
@@ -83,10 +85,12 @@ const provenance = {
 let logPath: string;
 let dispatched = false;
 let uncertain = false;
+let rateLimitDenials = 0;
 let solution = "";
 let entries: CallLog[] = [];
 // CI leaves five minutes outside the serial evaluator for setup, scoring and upload.
 const deadline = performance.now() + repeats * hostedEvalWindowMs;
+const runSignal = AbortSignal.timeout(repeats * hostedEvalWindowMs);
 // The router validates RPM and independently enforces the rolling request/token limits.
 const interCallDelay = Math.ceil(60_000 / Number(process.env.GROQ_RPM)) + 100;
 const router = loadModelRouter(process.env, {
@@ -94,10 +98,10 @@ const router = loadModelRouter(process.env, {
     entries.push(entry);
     appendFileSync(logPath, JSON.stringify({ ...entry, solution }) + "\n");
     if (entry.dispatched) dispatched = true;
+    if (entry.dispatched && entry.httpStatus === 429) rateLimitDenials++;
     if (
-      entry.outcome === "rate_limit" ||
-      (entry.dispatched &&
-        ["timeout", "connection", "cancelled"].includes(entry.outcome))
+      entry.dispatched &&
+      ["timeout", "connection", "cancelled"].includes(entry.outcome)
     )
       uncertain = true;
   },
@@ -162,10 +166,16 @@ for (const runRoot of roots) {
       const result = await evaluateWithQuotaWait(
         async () => {
           entries = [];
-          const result = await checkSubmission(request, router);
+          const result = await checkSubmission(request, router, runSignal);
           return { result, entries };
         },
-        { deadline, now: () => performance.now(), wait: delay },
+        {
+          deadline,
+          now: () => performance.now(),
+          wait: delay,
+          signal: runSignal,
+          retryExplicitRateLimit: rateLimitDenials < maxRateLimitRetries,
+        },
       );
       for (const row of result.evaluations) {
         appendFileSync(
@@ -183,6 +193,10 @@ for (const runRoot of roots) {
       if (uncertain)
         throw new Error(
           "Provider limit or uncertain transport stopped evaluation. Preserve this run's evidence before retrying.",
+        );
+      if (result.evaluations.some((row) => row.reason === "rate_limit"))
+        throw new Error(
+          "Provider cooldown exceeds the bounded retry or rejected the retry",
         );
       if (dispatched) await delay(interCallDelay);
       dispatched = false;

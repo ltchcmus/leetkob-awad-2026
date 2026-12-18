@@ -111,6 +111,25 @@ test("a local owning value-container declaration alone cannot substantiate a mem
   });
 });
 
+test("printing values from a local container does not establish a leak", async () => {
+  const source = [
+    "#include <vector>",
+    "void display() {",
+    "  std::vector<unsigned> values;",
+    "  values.push_back(11);",
+    "  for (int j = (int)values.size() - 1; j >= 0; --j) std::cout << values[j] << ',';",
+    "}",
+  ].join("\n");
+  const [cleanupResult] = await evaluate(cleanup, source, [3, 5]);
+  assert.equal(cleanupResult?.reason, "invalid_evidence");
+  const [manualResult] = await evaluate(
+    "Allocate the array explicitly using new[].",
+    source,
+    [3, 5],
+  );
+  assert.equal(manualResult?.verdict, "violation");
+});
+
 test("a real raw allocation remains admissible leak evidence beside an owning container", async () => {
   const source =
     "#include <list>\nvoid collect() {\n  std::list<int> measurements;\n  int* forgotten = new int(3);\n}\n";

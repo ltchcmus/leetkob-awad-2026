@@ -36,8 +36,7 @@ export function validateModel(
       row.evidence.length > 16
     )
       return schema;
-    if (row.verdict === "violation" && !row.evidence.length)
-      return invalidEvidence;
+    let evidenceValid = row.verdict !== "violation" || row.evidence.length > 0;
     const evidence: ConstraintResult["evidence"] = [];
     for (const entry of row.evidence as unknown[]) {
       if (
@@ -54,15 +53,31 @@ export function validateModel(
         entry.text !== visible[index] ||
         entry.text !== original[index]
       )
-        return invalidEvidence;
-      evidence.push({ line: entry.line, text: entry.text });
+        evidenceValid = false;
+      else evidence.push({ line: entry.line, text: entry.text });
     }
-    results.set(row.constraintId, {
-      constraintId: row.constraintId,
-      verdict: row.verdict,
-      source: "model",
-      evidence,
-    });
+    results.set(
+      row.constraintId,
+      evidenceValid
+        ? {
+            constraintId: row.constraintId,
+            verdict: row.verdict,
+            source: "model",
+            evidence,
+          }
+        : {
+            constraintId: row.constraintId,
+            verdict: "unsure",
+            source: "guardrail",
+            evidence: [],
+            reason: "invalid_evidence",
+          },
+    );
   }
+  if (
+    results.size &&
+    [...results.values()].every((row) => row.reason === "invalid_evidence")
+  )
+    return invalidEvidence;
   return { results: ids.map((id) => results.get(id)!) };
 }

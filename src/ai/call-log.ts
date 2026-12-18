@@ -29,6 +29,9 @@ export function callLog(
     model: safe(provider.model) ? provider.model : "redacted",
     ...(modelActual && safe(modelActual) && { modelActual }),
     ...(httpStatus && { httpStatus }),
+    ...(result.providerErrorCode && {
+      providerErrorCode: result.providerErrorCode,
+    }),
     ...(result.quotaLimit && { quotaLimit: result.quotaLimit }),
     ...(result.retryAfterMs !== undefined &&
       result.retryAfterMs > 0 &&

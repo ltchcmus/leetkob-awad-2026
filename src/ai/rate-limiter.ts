@@ -49,7 +49,7 @@ export class RateLimiter {
   reserve(
     tokens: number,
     now: number,
-  ): ((measuredTokens?: number) => void) | undefined {
+  ): ((measuredTokens?: number, undispatched?: boolean) => void) | undefined {
     this.minute = this.minute.filter((entry) => now - entry.at < MINUTE_MS);
     this.day = this.day.filter((entry) => now - entry.at < DAY_MS);
     if (
@@ -71,9 +71,13 @@ export class RateLimiter {
       this.day.push(entry);
     this.active++;
     let released = false;
-    return (measuredTokens) => {
+    return (measuredTokens, undispatched) => {
       if (released) return;
       released = true;
+      if (undispatched) {
+        this.minute = this.minute.filter((reserved) => reserved !== entry);
+        this.day = this.day.filter((reserved) => reserved !== entry);
+      }
       if (
         measuredTokens !== undefined &&
         Number.isSafeInteger(measuredTokens) &&

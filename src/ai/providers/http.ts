@@ -1,4 +1,46 @@
-import type { ProviderResult } from "../types.ts";
+import type { ProviderErrorCode, ProviderResult } from "../types.ts";
+
+async function providerErrorCode(
+  response: Response,
+): Promise<ProviderErrorCode | undefined> {
+  const reader = response.body?.getReader();
+  if (!reader) return;
+  const timeout = setTimeout(() => {
+    void reader.cancel().catch(() => undefined);
+  }, 500);
+  try {
+    const chunks: Uint8Array[] = [];
+    let bytes = 0;
+    for (;;) {
+      const next = await reader.read();
+      if (next.done) break;
+      bytes += next.value.byteLength;
+      if (bytes > 8192) {
+        void reader.cancel().catch(() => undefined);
+        return;
+      }
+      chunks.push(next.value);
+    }
+    const error = object(
+      object(JSON.parse(Buffer.concat(chunks).toString("utf8"))).error,
+    );
+    for (const allowed of [
+      "json_validate_failed",
+      "context_length_exceeded",
+      "model_not_found",
+      "model_decommissioned",
+      "unsupported_parameter",
+      "invalid_request_error",
+    ] as const) {
+      if (allowed === error.code || allowed === error.type) return allowed;
+    }
+  } catch {
+    // Error messages and embedded generations never enter telemetry.
+  } finally {
+    clearTimeout(timeout);
+    reader.releaseLock();
+  }
+}
 
 export function object(value: unknown): Record<string, unknown> {
   if (value && typeof value === "object" && !Array.isArray(value))
@@ -63,7 +105,11 @@ export async function post(
     ...(id && { providerRequestId: id }),
   };
   if (!response.ok || response.status !== 200) {
-    void response.body?.cancel().catch(() => undefined);
+    const diagnostic =
+      response.status === 400 && new URL(url).hostname === "api.groq.com"
+        ? await providerErrorCode(response)
+        : undefined;
+    if (!response.bodyUsed) void response.body?.cancel().catch(() => undefined);
     const reason =
       response.status === 429
         ? "rate_limit"
@@ -96,6 +142,7 @@ export async function post(
       kind: "failure",
       reason,
       ...metadata,
+      ...(diagnostic && { providerErrorCode: diagnostic }),
       ...(Number.isSafeInteger(ms) && ms > 0 && { retryAfterMs: ms }),
     };
   }

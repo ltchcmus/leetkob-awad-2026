@@ -3,6 +3,11 @@ import { RESULT_ARRAY_INSTRUCTION } from "../prompt.ts";
 import type { ModelProvider, Quota } from "../types.ts";
 
 export const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
+export const GROQ_MODELS = [
+  "openai/gpt-oss-120b",
+  "openai/gpt-oss-20b",
+  "qwen/qwen3.8-27b",
+] as const;
 
 const schema = {
   type: "object",
@@ -66,9 +71,14 @@ export function groq(
               ),
             },
           ],
-          temperature: 0,
-          top_p: 1,
-          reasoning_effort: "low",
+          ...(model === "qwen/qwen3.8-27b"
+            ? {
+                temperature: 1,
+                top_p: 0.95,
+                reasoning_effort: "low",
+                reasoning_format: "parsed",
+              }
+            : { temperature: 0, top_p: 1, reasoning_effort: "low" }),
           max_completion_tokens: request.maxOutputTokens,
           stream: false,
           response_format: {

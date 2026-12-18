@@ -5,7 +5,7 @@ const releasesStorage =
   /\b(?:release|free|deallocate)\b[^.\n;]{0,60}\b(?:memory|blocks?|storage|allocations?)\b|\b(?:memory|resource) leaks?\b/iu;
 const ownershipCleanupAllowed = /\b(?:destructors?|RAII|automatic cleanup)\b/iu;
 const owningValueDeclaration =
-  /^\s*(?:const\s+)?(?:std\s*::\s*)?(?:vector|deque|list|forward_list|valarray)\s*<\s*(?:(?:unsigned|signed|long|short)\s+)*(?:int|char|double|float|bool|long|short)\s*>\s+[A-Za-z_]\w*\s*(?:\{\s*\})?\s*;\s*$/u;
+  /^\s*(?:const\s+)?(?:std\s*::\s*)?(?:vector|deque|list|forward_list|valarray)\s*<\s*(?:(?:unsigned|signed|long|short)\s+)*(?:int|char|double|float|bool|long|short|unsigned|signed)\s*>\s+([A-Za-z_]\w*)\s*(?:\{\s*\})?\s*;\s*$/u;
 function standardOwnerConstruction(text: string): boolean {
   const declaration = text.trim().replace(/^const\s+/u, "");
   const type = /^std\s*::\s*(string|vector|unique_ptr|shared_ptr)\b/u.exec(
@@ -44,7 +44,7 @@ const simpleValueDeclaration =
 const manualStorage =
   /\b(?:new|delete|malloc|calloc|realloc|aligned_alloc|free|allocate|deallocate)\b|\.\s*release\s*\(/u;
 
-function hasOnlyOwningAliasEvidence(
+function hasOnlyOwningValueEvidence(
   source: string,
   evidence: ConstraintResult["evidence"],
 ): boolean {
@@ -61,9 +61,13 @@ function hasOnlyOwningAliasEvidence(
   const declarations = evidence.map(({ text }) =>
     simpleValueDeclaration.exec(text),
   );
-  const names = declarations.flatMap((match) =>
-    match && aliases.has(match[1]!) ? [match[2]!] : [],
-  );
+  const names = evidence.flatMap(({ text }, index) => {
+    const match = declarations[index];
+    const name =
+      owningValueDeclaration.exec(text)?.[1] ??
+      (match && aliases.has(match[1]!) ? match[2] : undefined);
+    return name ? [name] : [];
+  });
   if (names.length === 0) return false;
   // A value's ordinary mutations do not show ownership escaping its destructor.
   const mutation = new RegExp(
@@ -72,9 +76,22 @@ function hasOnlyOwningAliasEvidence(
       ")\\s*(?:\\+=|\\.\\s*(?:append|push_back|resize|reserve)\\s*\\()",
     "u",
   );
+  // Require a complete stream insertion of an indexed value. An arbitrary
+  // line that mentions the container may include a separate ownership change.
+  const read = new RegExp(
+    "^\\s*(?:for\\s*\\([^;{}]+;[^;{}]+;[^;{}]+\\)\\s*)?(?:std\\s*::\\s*)?cout\\s*<<\\s*(?:" +
+      names.join("|") +
+      ")\\s*\\[\\s*[A-Za-z_]\\w*\\s*\\]\\s*(?:<<\\s*'[^'\\\\]')?\\s*;\\s*$",
+    "u",
+  );
   return evidence.every(({ text }, index) => {
     const alias = declarations[index]?.[1];
-    return (alias !== undefined && aliases.has(alias)) || mutation.test(text);
+    return (
+      owningValueDeclaration.test(text) ||
+      (alias !== undefined && aliases.has(alias)) ||
+      mutation.test(text) ||
+      read.test(text)
+    );
   });
 }
 
@@ -100,7 +117,7 @@ export function guardOwnershipEvidence(
         ({ text }) =>
           owningValueDeclaration.test(text) || standardOwnerConstruction(text),
       ) &&
-        !hasOnlyOwningAliasEvidence(input.source, row.evidence))
+        !hasOnlyOwningValueEvidence(input.source, row.evidence))
     )
       return row;
     return {

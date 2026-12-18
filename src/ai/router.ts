@@ -40,7 +40,7 @@ async function boundedCall(
   request: ModelRequest,
   signal: AbortSignal,
   abortReason: () => FailureReason,
-  release: (measuredTokens?: number) => void,
+  release: (measuredTokens?: number, undispatched?: boolean) => void,
 ): Promise<ProviderResult> {
   let stop: () => void = () => {};
   const aborted = new Promise<ProviderResult>((resolve) => {
@@ -49,7 +49,7 @@ async function boundedCall(
   });
   try {
     if (signal.aborted) {
-      release();
+      release(undefined, true);
       return { kind: "failure", reason: abortReason() };
     }
     // Keep the concurrency reservation until an abort-ignoring transport actually settles.
@@ -64,6 +64,8 @@ async function boundedCall(
             outputTokens !== undefined
             ? inputTokens + outputTokens + (reasoningTokens ?? 0)
             : undefined,
+          result.kind === "failure" &&
+            (result.reason === "quota" || result.reason === "budget"),
         );
         return result;
       });
@@ -122,13 +124,9 @@ export class ModelRouter {
     external?.addEventListener("abort", cancel, { once: true });
     const timer = setTimeout(cancel, this.options.timeoutMs);
     try {
-      const results = await this.route(
-        input.labId,
-        prepared,
-        ctrl.signal,
-        () => (external?.aborted ? "cancelled" : "timeout"),
+      return await this.route(input, prepared, ctrl.signal, () =>
+        external?.aborted ? "cancelled" : "timeout",
       );
-      return guardOwnershipEvidence(input, results);
     } finally {
       clearTimeout(timer);
       external?.removeEventListener("abort", cancel);
@@ -136,11 +134,12 @@ export class ModelRouter {
   }
 
   private async route(
-    labId: string,
+    input: SemanticInput,
     prepared: NonNullable<ReturnType<typeof makePrompt>>,
     signal: AbortSignal,
     abortReason: () => FailureReason,
   ): Promise<ConstraintResult[]> {
+    const { labId } = input;
     const reject = (reason: FailureReason) =>
       prepared.ids.map((id) => unsure(id, reason));
     const tokens =
@@ -232,6 +231,7 @@ export class ModelRouter {
         result.kind === "failure" &&
         (result.reason === "quota" || result.reason === "budget");
       if (deniedBeforeDispatch) {
+        attempt--;
         this.budget.release(labId, tokens);
         breaker.defer();
       } else {
@@ -246,12 +246,28 @@ export class ModelRouter {
               prepared.visible,
             )
           : result;
-      const logged =
+      const evidenceChecked =
+        "results" in validation
+          ? guardOwnershipEvidence(input, validation.results)
+          : undefined;
+      const failure =
         "reason" in validation
-          ? { ...result, kind: "failure" as const, reason: validation.reason }
-          : result;
-      await record(provider, logged, attempt, start, !deniedBeforeDispatch);
-      if ("results" in validation) return validation.results;
+          ? validation.reason
+          : evidenceChecked?.some((row) => row.reason === "invalid_evidence")
+            ? "invalid_evidence"
+            : undefined;
+      const logged = failure
+        ? { ...result, kind: "failure" as const, reason: failure }
+        : result;
+      await record(
+        provider,
+        logged,
+        deniedBeforeDispatch ? attempt + 1 : attempt,
+        start,
+        !deniedBeforeDispatch,
+      );
+      if (evidenceChecked) return evidenceChecked;
+      if (!("reason" in validation)) return reject("invalid_schema");
       outcome = validation.reason;
       if (outcome !== "quota" && !canFallback(outcome)) break;
       // The failing provider is never retried in this evaluation. Its breaker honors Retry-After.
