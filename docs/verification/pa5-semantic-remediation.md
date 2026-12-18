@@ -250,3 +250,67 @@ AC and both returned `violation` with matching original-line citations from GPT-
 Both requests returned HTTP 200 and settled 1,616 tokens at USD 0 total.
 The exact final revision still requires its own protected full Eval.
 [Pilot and original-line verification](../evidence/pa5/gpt-oss-20b-cutover-and-pilot.json)
+
+## Cleanup evidence follow-up
+
+The protected Eval at `762b7c75b579bd6eb5601a3e529c1e79e02e9487` scored all
+202 pairs and found all 70 labelled violations, including `gcd-euclid/s06 C2`
+and the allocation loss during growth in `dynamic-array/s07 C3`. Official Dev
+failed on one wrongful cleanup verdict. Own Cases, PA4 Extra and PA4 Baseline
+passed. There were four unsure results and zero missing predictions. GPT-OSS
+20B returned HTTP 200 for all 49 calls. The scheduler took 12:23.207 with peak
+concurrency two, zero retries and 73,845 reported tokens at USD 0 on the
+verified Free profile. [Hosted Eval and source provenance](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50360604259)
+
+The model cited the static-duration integer array declaration, scalar counters
+and indexed input write for `dynamic-array/s08 C3`. The exact-line and schema
+checks passed. The earlier `s04` verdict cited a standard value container and
+printing, and `s05` cited an owning string alias, a scalar and a value operation.
+The previous evidence guard could handle their value-container bundles but had
+no rule for complete fixed-array declaration and access statements. C3 permits
+a program that allocates nothing. C2 independently requires dynamic storage.
+[Earlier container result](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50036726238) · [Earlier alias result](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50337891042)
+
+The guard now evaluates the cited physical lines with comments and literals
+masked. A bundle limited to primitive fixed-array declarations, ordinary
+indexed value access and scalar declarations cannot support a cleanup
+violation. It returns `unsure` for review. Mixed bundles with an allocation,
+transfer, release or losing assignment remain eligible for judgement. The
+prompt asks the model to assess each ownership path and give a cleanup pass
+when the constraint permits a program that allocates nothing. This narrow
+check supports the model and TA workflow. Whole-program lifetime conclusions
+still depend on the supplied evidence and review.
+
+The offline replay changed exactly one of the 202 archived predictions. The
+original scorer then found zero wrongful deductions, 70/70 recall, 5/202 unsure
+and no missing predictions. Two focused live GPT-OSS 20B calls verified both
+directions. The fixed array returned cleanup `pass` and allocation `violation`
+in 825 ms. The growth case returned cleanup `violation` in 843 ms and cited
+the original allocation and pointer overwrite. The calls used 1,803 tokens
+and settled USD 0. The final provider response reported zero daily requests
+remaining. Offline regression coverage includes lost allocations, incorrect
+deallocation, RAII, destructors, ownership transfer and conditional exits.
+[Replay and focused request evidence](../evidence/pa5/cleanup-remediation.json)
+
+## Alias ownership and capacity growth
+
+At `ef2dbd0aebcb7c754fea66b5a8f7805e9a50c390`, Official Dev reported wrongful
+violations on a standard owning alias's cleanup and on capacity growth with
+a separate cleanup defect. The first evidence bundle included the explicit
+alias definition, which the guard had treated as an unsupported extra line.
+The second cited a full-capacity trigger, a larger allocation, a complete copy,
+pointer replacement, matching capacity update and append. The old allocation
+was lost, while the buffer still grew as specified.
+
+The alias definition now counts as type context. The growth check recognizes
+that complete sequence with matching identifiers and capacity factors. A cited
+bundle showing successful growth and nothing contradictory yields unsure for
+a growth violation. A wrong trigger, short copy or inconsistent capacity still
+allows a violation. The scope is the supported evidence shape. The prompt
+separates these obligations for other implementations.
+
+Replaying the guard and the original scorer over all 202 archived predictions
+changed exactly the two wrongful verdicts to unsure. Recall stayed at 70/70,
+Official Dev had 7/102 unsure, the remaining sets were unchanged and no
+predictions were missing. All 49 focused offline regression tests passed.
+[Failed hosted Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50367020038)

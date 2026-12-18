@@ -92,3 +92,8 @@ regression test. After the fix the test completed with one attempt and one
 launch. The worker now emits separate sandbox and model storage retry
 events. Genuine cleanup uncertainty still requires reconciliation.
 [Retest](../../load/RESULT.md) · [Storage traces](../evidence/pa5/reservation-retest-traces.json) · [Startup fix and regression](https://github.com/ltchcmus/leetkob-awad-2026/commit/a2d1225)
+
+The release keeps the verified queue and recovery logic. The final cleanup and
+capacity guard was evaluated separately from this SQLite incident and leaves
+the original production baseline intact.
+[Release comparison](../../load/RESULT.md#release-comparison)

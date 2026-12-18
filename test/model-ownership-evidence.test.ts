@@ -7,6 +7,8 @@ async function evaluate(
   constraint: string,
   source: string,
   citedLines: number | number[],
+  requireManualAllocation = false,
+  verdict: "pass" | "violation" = "violation",
 ) {
   const lines = source.split("\n");
   const evidence = [citedLines].flat().map((line) => ({
@@ -20,7 +22,10 @@ async function evaluate(
       {
         kind: "success",
         text: JSON.stringify([
-          { constraintId: "memory", verdict: "violation", evidence },
+          { constraintId: "memory", verdict, evidence },
+          ...(requireManualAllocation
+            ? [{ constraintId: "allocation", verdict: "violation", evidence }]
+            : []),
         ]),
       },
     ],
@@ -37,11 +42,232 @@ async function evaluate(
     labId: "example",
     statement: "Summarize the input.",
     source,
-    constraints: [{ id: "memory", text: constraint }],
+    constraints: [
+      { id: "memory", text: constraint },
+      ...(requireManualAllocation
+        ? [{ id: "allocation", text: "Allocate your own buffer with new[]." }]
+        : []),
+    ],
   });
 }
 
 const cleanup = "Release all allocated memory. Destructors count as cleanup.";
+const emptyIsCompliant =
+  "Release every block you allocate. Programs that allocate nothing satisfy this rule.";
+
+test("citing the definition of a standard owning alias adds no evidence of a leak", async () => {
+  const source = [
+    "#include <deque>",
+    "typedef std::deque<unsigned> History;",
+    "void log() {",
+    "  History events;",
+    "  unsigned count;",
+    "  while (read(count)) events.push_back(count);",
+    "}",
+  ].join("\n");
+  assert.equal(
+    (await evaluate(cleanup, source, [2, 4, 5, 6]))[0]?.reason,
+    "invalid_evidence",
+  );
+  const raw = source.replace(
+    "events.push_back(count);",
+    "events.push_back(count);\n  (void)new int(12);",
+  );
+  assert.equal(
+    (await evaluate(cleanup, raw, [2, 4, 5, 6, 7]))[0]?.verdict,
+    "violation",
+  );
+});
+
+const growsWhenFull =
+  "When storing the readings, grow the buffer when it is full.";
+const doublingWithoutRelease = [
+  "int* samples;",
+  "int count = 0, limit = 4;",
+  "void add(int value) {",
+  "  if (count == limit) {",
+  "    auto* bigger = new int[limit * 3];",
+  "    for (int k = 0; k < count; ++k) bigger[k] = samples[k];",
+  "    samples = bigger;",
+  "    limit *= 3;",
+  "  }",
+  "  samples[count++] = value;",
+  "}",
+].join("\n");
+const growthLines = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+test("lost ownership is decisive for cleanup but the same evidence shows functional capacity growth", async () => {
+  assert.equal(
+    (await evaluate(growsWhenFull, doublingWithoutRelease, growthLines))[0]
+      ?.reason,
+    "invalid_evidence",
+  );
+  assert.equal(
+    (await evaluate(cleanup, doublingWithoutRelease, [5, 7]))[0]?.verdict,
+    "violation",
+  );
+});
+
+for (const [name, changed] of [
+  [
+    "wrong trigger",
+    doublingWithoutRelease.replace("count == limit", "count > limit"),
+  ],
+  ["short copy", doublingWithoutRelease.replace("k < count", "k < count - 1")],
+  [
+    "capacity mismatch",
+    doublingWithoutRelease.replace("limit *= 3", "limit *= 2"),
+  ],
+] as const) {
+  test("retains a true capacity violation for " + name, async () => {
+    assert.equal(
+      (await evaluate(growsWhenFull, changed, growthLines))[0]?.verdict,
+      "violation",
+    );
+  });
+}
+
+test("ordinary fixed-array writes support an allocation finding but cannot substantiate a cleanup violation", async () => {
+  const source = [
+    "#include <iostream>",
+    "static int samples[24];",
+    "void measure() {",
+    "  int count = 0, reading;",
+    "  while (std::cin >> reading) samples[count++] = reading;",
+    "  std::cout << samples[0];",
+    "}",
+  ].join("\n");
+  const [memory, allocation] = await evaluate(
+    emptyIsCompliant,
+    source,
+    [2, 4, 5, 6],
+    true,
+  );
+  assert.equal(memory?.verdict, "unsure");
+  assert.equal(memory?.reason, "invalid_evidence");
+  assert.deepEqual(memory?.evidence, []);
+  assert.equal(allocation?.verdict, "violation");
+  assert.equal(allocation?.evidence.length, 4);
+});
+
+for (const declaration of [
+  "long readings[32];",
+  "  unsigned short readings[8]{};",
+  "  static double readings[8][4]{};",
+]) {
+  test(
+    "a primitive array declaration alone is insufficient cleanup evidence: " +
+      declaration.trim(),
+    async () => {
+      const source = declaration.startsWith(" ")
+        ? `void log() {\n${declaration}\n}`
+        : declaration;
+      const [result] = await evaluate(
+        cleanup,
+        source,
+        declaration.startsWith(" ") ? 2 : 1,
+      );
+      assert.equal(result?.verdict, "unsure");
+      assert.equal(result?.reason, "invalid_evidence");
+    },
+  );
+}
+
+test("a fixed array does not mask an allocation or ownership loss in the same evidence bundle", async () => {
+  const source = [
+    "int scratch[7];",
+    "void log() {",
+    "  int* slot = new int(1);",
+    "  scratch[0] = *slot; slot = nullptr;",
+    "}",
+  ].join("\n");
+  assert.equal(
+    (await evaluate(cleanup, source, [1, 3, 4]))[0]?.verdict,
+    "violation",
+  );
+});
+
+test("text in raw literals cannot declare the object used in an alleged cleanup failure", async () => {
+  const source = [
+    'const char* text = R"(',
+    "int readings[8];",
+    ')";',
+    "void collect() {",
+    "  readings[0] = 7;",
+    "}",
+  ].join("\n");
+  assert.equal(
+    (await evaluate(cleanup, source, [2, 5]))[0]?.verdict,
+    "violation",
+  );
+});
+
+for (const [name, source, citedLines] of [
+  [
+    "a non-owning pointer array",
+    "int* slots[4];\nvoid overwrite() { slots[0] = nullptr; }",
+    [1, 2],
+  ],
+  [
+    "an owning smart pointer releasing its block",
+    "void flush() {\n  auto handle = std::make_unique<int[]>(2);\n  handle.release();\n}",
+    [2, 3],
+  ],
+  [
+    "a branch that exits before cleanup",
+    "void process(bool skip) {\n  auto* samples = new int[4];\n  if (skip) return;\n  delete[] samples;\n}",
+    [2, 3],
+  ],
+  [
+    "a failed realloc that overwrites the only pointer",
+    "void grow() {\n  auto* readings = std::malloc(8);\n  readings = std::realloc(readings, 64);\n  if (!readings) return;\n  std::free(readings);\n}",
+    [2, 3, 4],
+  ],
+  [
+    "an allocation paired with the wrong deallocator",
+    "void process() {\n  auto* samples = new int[4];\n  delete samples;\n}",
+    [2, 3],
+  ],
+] as const) {
+  test("keeps potentially decisive cleanup evidence for " + name, async () => {
+    const [result] = await evaluate(cleanup, source, [...citedLines]);
+    assert.equal(result?.verdict, "violation");
+    assert.equal(result?.evidence.length, citedLines.length);
+  });
+}
+
+for (const [name, source] of [
+  [
+    "scoped standard ownership",
+    "void record() { std::vector<int> log{1, 2}; }",
+  ],
+  [
+    "smart-pointer ownership",
+    "void record() { auto log = std::make_unique<int[]>(7); }",
+  ],
+  [
+    "a releasing destructor",
+    "struct Sample { int* readings = new int[8]; ~Sample() { delete[] readings; } };",
+  ],
+  [
+    "matching scalar and array deallocation",
+    "void close() { auto* scalar = new int(1); auto* array = new int[4]; delete scalar; delete[] array; }",
+  ],
+  [
+    "malloc and realloc with failure preserving ownership",
+    "void resize() { auto* storage = std::malloc(8); if (!storage) return; if (auto* next = std::realloc(storage, 16)) storage = next; std::free(storage); }",
+  ],
+  [
+    "ownership transferred to a different function",
+    "int* create() { return new int[2]; }\nvoid close() { auto* owner = create(); auto* observer = owner; observer[0] = 5; delete[] owner; }",
+  ],
+] as const) {
+  test("preserves a cleanup pass for " + name, async () => {
+    const [result] = await evaluate(cleanup, source, 1, false, "pass");
+    assert.equal(result?.verdict, "pass");
+    assert.equal(result?.source, "model");
+  });
+}
 
 test("a scalar input declaration adds no ownership evidence to a standard owner citation", async () => {
   const source = [

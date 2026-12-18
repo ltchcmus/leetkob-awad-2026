@@ -1,0 +1,65 @@
+{
+  "evaluatedSha": "55566c69c8a6dfbe83f57c2f45b5ef5e244398f9",
+  "sourceTree": "f23fcb7a28c9bdef9d6dd34e13d6ddbcb199a143",
+  "datasetDigests": {
+    "datasets/official-dev": "a813901bd7067ce055c47b67b36c987c2f5e17cd4e1edf32b4b7159383da55f9",
+    "test/eval-cases/own": "cbbd651f1478232b3ef079e59c807cd572deb838a321a7983a169ccb0c558e03",
+    "test/eval-cases/pa4-extra": "36569d8e4f9576184d8d2d9e9f907c6320a5c214045ea34061b34d4b9265468c",
+    "test/eval-cases/pa4-baseline": "6d4c6b16f0b159eb8eab286dff254220b32815cb4dc56c563ed75a7b588e3f24"
+  },
+  "workflow": "https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50371464332",
+  "artifact": "https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50371464332/artifacts/17259758639",
+  "artifactDigest": "sha256:72c5cd707c1d8d9658a3463a7f788c73debdc36315ee16b2a46449e11cf6b435",
+  "scores": [
+    {
+      "dataset": "datasets/official-dev",
+      "pairs": 102,
+      "caught": 36,
+      "violations": 37,
+      "wrongful": 0,
+      "unsure": 6,
+      "missing": 0,
+      "pass": true
+    },
+    {
+      "dataset": "test/eval-cases/own",
+      "pairs": 10,
+      "caught": 3,
+      "violations": 3,
+      "wrongful": 0,
+      "unsure": 0,
+      "missing": 0,
+      "pass": true
+    },
+    {
+      "dataset": "test/eval-cases/pa4-extra",
+      "pairs": 10,
+      "caught": 6,
+      "violations": 6,
+      "wrongful": 0,
+      "unsure": 0,
+      "missing": 0,
+      "pass": true
+    },
+    {
+      "dataset": "test/eval-cases/pa4-baseline",
+      "pairs": 80,
+      "caught": 24,
+      "violations": 24,
+      "wrongful": 0,
+      "unsure": 0,
+      "missing": 0,
+      "pass": true
+    }
+  ],
+  "model": "openai/gpt-oss-20b",
+  "scheduler": {
+    "retries": 0,
+    "waitedMs": 690177.4943780001,
+    "maxActive": 2,
+    "durationMs": 691595
+  },
+  "calls": 49,
+  "modelTokens": 74907,
+  "reportedCostUsd": 0
+}

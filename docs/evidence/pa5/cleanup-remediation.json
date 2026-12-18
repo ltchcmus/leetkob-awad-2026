@@ -1,0 +1,186 @@
+{
+  "sourceSha": "762b7c75b579bd6eb5601a3e529c1e79e02e9487",
+  "archivedEval": {
+    "workflow": "https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50360604259",
+    "artifact": "https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50360604259/artifacts/17255149957",
+    "sha256": "ee701af4dec46f6461e77bf5a603100c37d2a5f3951f603d80f3f6cae585d802",
+    "schedulerDurationMs": 743207
+  },
+  "archiveTotals": {
+    "calls": 49,
+    "tokens": 73845,
+    "http": {
+      "200": 49
+    },
+    "outcomes": {
+      "success": 45,
+      "invalid_evidence": 2,
+      "invalid_schema": 2
+    }
+  },
+  "offlineGuardReplay": {
+    "changes": [
+      {
+        "solution": "dynamic-array/s08",
+        "constraint": "C3",
+        "before": "violation",
+        "after": "unsure",
+        "reason": "invalid_evidence"
+      }
+    ],
+    "scores": [
+      {
+        "dataset": "datasets/official-dev",
+        "original": {
+          "pairs": 102,
+          "wrongful": 1,
+          "caught": 37,
+          "unsure": 4,
+          "missing": 0,
+          "pass": false
+        },
+        "guardReplay": {
+          "pairs": 102,
+          "wrongful": 0,
+          "caught": 37,
+          "unsure": 5,
+          "missing": 0,
+          "pass": true
+        }
+      },
+      {
+        "dataset": "test/eval-cases/own",
+        "original": {
+          "pairs": 10,
+          "wrongful": 0,
+          "caught": 3,
+          "unsure": 0,
+          "missing": 0,
+          "pass": true
+        },
+        "guardReplay": {
+          "pairs": 10,
+          "wrongful": 0,
+          "caught": 3,
+          "unsure": 0,
+          "missing": 0,
+          "pass": true
+        }
+      },
+      {
+        "dataset": "test/eval-cases/pa4-extra",
+        "original": {
+          "pairs": 10,
+          "wrongful": 0,
+          "caught": 6,
+          "unsure": 0,
+          "missing": 0,
+          "pass": true
+        },
+        "guardReplay": {
+          "pairs": 10,
+          "wrongful": 0,
+          "caught": 6,
+          "unsure": 0,
+          "missing": 0,
+          "pass": true
+        }
+      },
+      {
+        "dataset": "test/eval-cases/pa4-baseline",
+        "original": {
+          "pairs": 80,
+          "wrongful": 0,
+          "caught": 24,
+          "unsure": 0,
+          "missing": 0,
+          "pass": true
+        },
+        "guardReplay": {
+          "pairs": 80,
+          "wrongful": 0,
+          "caught": 24,
+          "unsure": 0,
+          "missing": 0,
+          "pass": true
+        }
+      }
+    ]
+  },
+  "realSyntheticSmoke": {
+    "fixtures": [
+      {
+        "passed": true,
+        "model": "openai/gpt-oss-20b",
+        "scenario": "fixed storage with separate allocation requirement",
+        "httpStatus": 200,
+        "cost": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "latencyMs": 825,
+        "verdicts": [
+          {
+            "constraint": "cleanup",
+            "verdict": "pass",
+            "source": "model",
+            "lines": []
+          },
+          {
+            "constraint": "allocation",
+            "verdict": "violation",
+            "source": "model",
+            "lines": [2]
+          }
+        ],
+        "pricing": "verified_free",
+        "usage": {
+          "inputTokens": 744,
+          "outputTokens": 61,
+          "reasoningTokens": 107
+        },
+        "timestamp": "2026-12-18T18:58:10.742Z",
+        "lastReportedDailyRequests": 1,
+        "actualCalls": 1
+      },
+      {
+        "verdicts": [
+          {
+            "constraint": "cleanup",
+            "verdict": "violation",
+            "source": "model",
+            "lines": [2, 5, 6]
+          }
+        ],
+        "model": "openai/gpt-oss-20b",
+        "scenario": "growth loses prior allocation",
+        "usage": {
+          "inputTokens": 740,
+          "outputTokens": 76,
+          "reasoningTokens": 75
+        },
+        "timestamp": "2026-12-18T19:01:50.557Z",
+        "latencyMs": 843,
+        "cost": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "pricing": "verified_free",
+        "httpStatus": 200,
+        "passed": true
+      }
+    ],
+    "lastReportedDailyRequests": 0,
+    "reportedTotalTokens": 1803,
+    "passed": 2,
+    "settledUsd": 0,
+    "calls": 2
+  },
+  "regression": {
+    "preFixFailed": 4,
+    "officialFilesVerified": 128,
+    "suitePassed": 638
+  },
+  "productionRuntimeSha": "762b7c75b579bd6eb5601a3e529c1e79e02e9487",
+  "loadEvidenceSha": "ec8623af28dc01124206747f678b0cd718d638ee"
+}

@@ -1,4 +1,5 @@
 import { redactIdentity, stripComments } from "./source-map.ts";
+import { isCleanupConstraint } from "./ownership-evidence.ts";
 import type { SemanticInput } from "./types.ts";
 
 export const RESULT_ARRAY_INSTRUCTION =
@@ -60,6 +61,11 @@ export function makePrompt(input: SemanticInput, secrets: readonly string[]) {
       ' {"constraintId":"id","verdict":"pass|violation|unsure","evidence":[{"line":1,"text":"exact source line"}]}.',
     "Use each listed ID once. Copy the entire original 1-based line and text verbatim from evidenceEligible sourceLines, including indentation. Use [] for no citation. If evidence is inconclusive, return unsure. Never assign points or deductions.",
     "Trace storage, aliases and actual data flow. Count only reachable operations. Distinguish in-place writes from extra storage. Check constraints independently: an array can grow correctly even if old blocks leak. For cleanup inspect destructors and trace allocation, transfer and replacement. Final release does not free an old block lost during growth. Cite the allocation and ownership loss. Declaration or use alone cannot prove a leak.",
+    ...(constraints.some(({ text }) => isCleanupConstraint(text))
+      ? [
+          "For cleanup, first identify what the program owns. Fixed automatic or static arrays need no dynamic release. If cleanup allows no allocations, pass when there is nothing to release even if the separate allocation requirement fails. Resolve typedef and using aliases before assessing ownership: a standard owning value releases its storage automatically. Check release at each exit. Cite the allocation and the loss, mismatch or skipped release. For a separate growth rule check the full trigger, larger capacity, copy and update. Missing release of the old block alone is a cleanup violation.",
+        ]
+      : []),
     "For search trace the pivot, loop guard, reachable bounds and final small interval. Midpoint updates can halve the range even without a +1 update. For sort distinguish merging sorted runs from insertion, partitioning and swaps. Cite the decisive operation and its controlling loop or branch.",
     ...(constraints.some(({ text }) => /\beuclid(?:ean)?\b/iu.test(text))
       ? [

@@ -2789,3 +2789,35 @@ quota-wait exhaustion stayed `unsure` for TA review. Provider-reported usage was
 48,225 tokens. The ledger charged 61,390 with conservative accounting, settled
 USD 0 and left no unresolved reservations. Rejected using the runner's earlier
 model snapshot as the final count. [Reconciled audit](docs/evidence/pa5/gpt-oss-20b-load-audit.json)
+
+### PA5 cleanup evidence follow-up
+
+Codex verified the Eval artifact SHA256 and traced the remaining wrongful
+deduction to a real model verdict that cited a fixed array and scalar writes.
+The evidence had passed exact-line validation. Changed the guard to check
+the form of the cited statements and added scoped prompt guidance on ownership,
+cleanup without dynamic allocation, mismatched release and early exits.
+Four independent assertions reproduced the guard gap before the fix. Rejected
+changing labels, replacing all cleanup violations with unsure, and changing
+scheduler settings. The offline replay preserved all 70 caught violations and
+changed one wrongful verdict to unsure. Two real requests validated the fixed
+array's independent verdicts and a genuine overwrite leak. Groq reported zero
+daily requests after the second call. The requests used 1,803 tokens at USD 0.
+[Diagnosis and evidence](docs/verification/pa5-semantic-remediation.md#cleanup-evidence-follow-up)
+
+### PA5 independent cleanup and capacity verdicts
+
+The saved Eval at `ef2dbd0` cited a standard owning alias definition as
+cleanup evidence and used a complete capacity-growth sequence to support a
+growth violation. Changed the evidence checks to recognize the alias context
+and the matched grow, copy, replace and append operations. Kept genuine cleanup
+violations and invalid growth sequences eligible. The offline replay changed
+only the two wrongful verdicts to unsure and preserved 70/70 recall.
+[Diagnosis and replay](docs/verification/pa5-semantic-remediation.md#alias-ownership-and-capacity-growth)
+
+Codex reconciled the final artifact at the evaluated SHA, rescored all 202
+predictions and verified four passing datasets. Changed the fixture to typed
+tuples after hosted typecheck found an optional inferred entry. Verified that
+the checker and evaluation input trees stayed identical. Kept the previous
+failed runs as historical evidence and avoided a duplicate real Eval.
+[Final Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50371464332)
