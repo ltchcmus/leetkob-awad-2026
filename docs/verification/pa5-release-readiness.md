@@ -44,6 +44,14 @@ response still fails closed. Both changes require fresh real-model proof.
 
 ## Final verification sequence
 
+The live API and UI report `762b7c7`. The 80-account production results remain
+pinned to the measured runtime revision `ec8623a`. The cleanup follow-up affects
+semantic prompts and evidence for memory cleanup. The load fixture checks a
+helper function, and the queue, sandbox, provider profile and load runner are
+identical. Reuse the measured burst evidence and verify the candidate through
+the targeted production walkthrough and exact-version checks after deployment.
+[Production load and provenance](../../load/RESULT.md#gpt-oss-20b-release-candidate) · [Cleanup verification](pa5-semantic-remediation.md#cleanup-evidence-follow-up)
+
 1. Compare the exact SHA across `main`, the public API and the public UI.
    Confirm the Groq request and token allowance in each account separately.
 2. Run the two-account production pilot and then the fresh 80-account

@@ -106,6 +106,14 @@ release Eval. PA4 and earlier PA5 attempts retain their original evidence.
 [Successful Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50350631013)
 · [Prior baseline](docs/evidence/pa5/final-eval-baseline.json)
 
+The next hosted Eval at `762b7c7` caught all 70 violations but failed the
+Official Dev gate on one wrongful cleanup verdict. It scored all 202 pairs in
+12:23.207. The follow-up guard removed the wrongful deduction in an offline
+replay and preserved all 70 caught violations. Fresh hosted results will
+establish the outcome for the follow-up candidate.
+[Failed hosted Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50360604259) ·
+[Cleanup follow-up](docs/verification/pa5-semantic-remediation.md#cleanup-evidence-follow-up)
+
 The semantic follow-up tested two independent search fixtures with real
 Groq. The midpoint-based search passed, the unit-step scan violated the
 constraint, and every citation matched its original line. The focused

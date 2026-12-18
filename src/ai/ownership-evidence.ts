@@ -2,8 +2,45 @@ import type { ConstraintResult, SemanticInput } from "./types.ts";
 import { stripComments } from "./source-map.ts";
 
 const releasesStorage =
-  /\b(?:release|free|deallocate)\b[^.\n;]{0,60}\b(?:memory|blocks?|storage|allocations?)\b|\b(?:memory|resource) leaks?\b/iu;
+  /\b(?:release|free|deallocate)\b[^.\n;]{0,60}\b(?:memory|blocks?|buffers?|storage|allocations?)\b|\b(?:memory|resource) leaks?\b|\bleak(?:ing|s)?\s+(?:heap\s+)?memory\b/iu;
 const ownershipCleanupAllowed = /\b(?:destructors?|RAII|automatic cleanup)\b/iu;
+const unresolvedPreprocessor =
+  /^[\t ]*#[\t ]*(?:if|ifdef|ifndef|elif|else|define|undef)\b/mu;
+
+export function isCleanupConstraint(text: string): boolean {
+  return releasesStorage.test(text);
+}
+
+// Match complete statements in the original physical lines after masking
+// comments and literals. These forms contain no ownership-changing operation.
+const fixedArrayDeclaration =
+  /^\s*(?:(?:static|const|constexpr|thread_local|volatile)\s+)*(?:(?:unsigned|signed|long|short)\s+)*(?:int|char|double|float|bool|long|short|unsigned|signed)\s+([A-Za-z_]\w*)\s*(?:\[\s*(?:[1-9]\d*|[A-Za-z_]\w*)\s*\]\s*)+(?:=?\s*\{\s*\})?;\s*$/u;
+const scalarInputDeclaration =
+  /^\s*(?:(?:unsigned|signed|long|short)\s+)*(?:int|char|double|float|bool|long|short|unsigned|signed)\s+[A-Za-z_]\w*(?:\s*=\s*[+-]?\d+(?:\.\d+)?)?(?:\s*,\s*[A-Za-z_]\w*(?:\s*=\s*[+-]?\d+(?:\.\d+)?)?)*\s*;\s*$/u;
+const simpleArrayWrite =
+  /^\s*(?:while\s*\(\s*(?:std\s*::\s*)?cin\s*>>\s*[A-Za-z_]\w*\s*\)\s*)?([A-Za-z_]\w*)\s*(?:\[\s*(?:\d+|[A-Za-z_]\w*(?:\s*\+\+|\s*--)?|(?:\+\+|--)\s*[A-Za-z_]\w*)\s*\]\s*)+=\s*(?:[A-Za-z_]\w*|[+-]?\d+(?:\.\d+)?)\s*;\s*$/u;
+const simpleArrayRead =
+  /^\s*(?:return\s+|(?:std\s*::\s*)?cout\s*<<\s*)([A-Za-z_]\w*)(?:\s*\[\s*(?:\d+|[A-Za-z_]\w*)\s*\])+\s*;\s*$/u;
+
+function hasOnlyFixedArrayEvidence(
+  lines: readonly string[],
+  evidence: ConstraintResult["evidence"],
+): boolean {
+  const cited = evidence.map(({ line }) => lines[line - 1] ?? "");
+  if (cited.some((line) => line.length > 512)) return false;
+  const arrays = new Set(
+    cited.flatMap((line) => fixedArrayDeclaration.exec(line)?.[1] ?? []),
+  );
+  if (arrays.size === 0) return false;
+  return cited.every((line) => {
+    const access = simpleArrayWrite.exec(line) ?? simpleArrayRead.exec(line);
+    return (
+      fixedArrayDeclaration.test(line) ||
+      scalarInputDeclaration.test(line) ||
+      (access?.[1] !== undefined && arrays.has(access[1]))
+    );
+  });
+}
 const owningValueDeclaration =
   /^\s*(?:const\s+)?(?:std\s*::\s*)?(?:vector|deque|list|forward_list|valarray)\s*<\s*(?:(?:unsigned|signed|long|short)\s+)*(?:int|char|double|float|bool|long|short|unsigned|signed)\s*>\s+([A-Za-z_]\w*)\s*(?:\{\s*\})?\s*;\s*$/u;
 function standardOwnerConstruction(text: string): boolean {
@@ -49,15 +86,9 @@ const manualStorage =
   /\b(?:new|delete|malloc|calloc|realloc|aligned_alloc|free|allocate|deallocate)\b|\.\s*release\s*\(/u;
 
 function hasOnlyOwningValueEvidence(
-  source: string,
+  clean: string,
   evidence: ConstraintResult["evidence"],
 ): boolean {
-  const clean = stripComments(source, true);
-  if (
-    !clean ||
-    /^[\t ]*#[\t ]*(?:if|ifdef|ifndef|elif|else|define|undef)\b/mu.test(clean)
-  )
-    return false;
   const aliases = new Set(
     Array.from(clean.matchAll(owningAlias), (match) => match[1] ?? match[2]!),
   );
@@ -118,24 +149,39 @@ export function guardOwnershipEvidence(
   input: Pick<SemanticInput, "constraints" | "source">,
   results: ConstraintResult[],
 ): ConstraintResult[] {
-  const cleanupIds = new Set(
+  const cleanup = new Map(
     input.constraints
-      .filter(
-        ({ text }) =>
-          releasesStorage.test(text) && ownershipCleanupAllowed.test(text),
-      )
-      .map(({ id }) => id),
+      .filter(({ text }) => isCleanupConstraint(text))
+      .map(({ id, text }) => [id, ownershipCleanupAllowed.test(text)]),
   );
+  if (
+    !results.some(
+      (row) => row.verdict === "violation" && cleanup.has(row.constraintId),
+    )
+  )
+    return results;
+  const clean = stripComments(input.source, true);
+  const inspectable =
+    clean && !unresolvedPreprocessor.test(clean) ? clean : undefined;
+  const lines = inspectable?.split(/\r?\n/u);
   return results.map((row) => {
     if (
       row.verdict !== "violation" ||
-      !cleanupIds.has(row.constraintId) ||
-      row.evidence.length === 0 ||
-      (!row.evidence.every(
+      !cleanup.has(row.constraintId) ||
+      row.evidence.length === 0
+    )
+      return row;
+    const onlyOwningValue =
+      cleanup.get(row.constraintId) &&
+      (row.evidence.every(
         ({ text }) =>
           owningValueDeclaration.test(text) || standardOwnerConstruction(text),
-      ) &&
-        !hasOnlyOwningValueEvidence(input.source, row.evidence))
+      ) ||
+        (inspectable !== undefined &&
+          hasOnlyOwningValueEvidence(inspectable, row.evidence)));
+    if (
+      !onlyOwningValue &&
+      !(lines && hasOnlyFixedArrayEvidence(lines, row.evidence))
     )
       return row;
     return {

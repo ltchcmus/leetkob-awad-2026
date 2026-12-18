@@ -2789,3 +2789,18 @@ quota-wait exhaustion stayed `unsure` for TA review. Provider-reported usage was
 48,225 tokens. The ledger charged 61,390 with conservative accounting, settled
 USD 0 and left no unresolved reservations. Rejected using the runner's earlier
 model snapshot as the final count. [Reconciled audit](docs/evidence/pa5/gpt-oss-20b-load-audit.json)
+
+### PA5 cleanup evidence follow-up
+
+Codex verified the Eval artifact SHA256 and traced the remaining wrongful
+deduction to a real model verdict that cited a fixed array and scalar writes.
+The evidence had passed exact-line validation. Changed the guard to check
+the form of the cited statements and added scoped prompt guidance on ownership,
+cleanup without dynamic allocation, mismatched release and early exits.
+Four independent assertions reproduced the guard gap before the fix. Rejected
+changing labels, replacing all cleanup violations with unsure, and changing
+scheduler settings. The offline replay preserved all 70 caught violations and
+changed one wrongful verdict to unsure. One focused real request separately
+validated the allocation and cleanup decisions. Groq reported one remaining
+daily request, which stopped the subsequent focused live checks.
+[Diagnosis and evidence](docs/verification/pa5-semantic-remediation.md#cleanup-evidence-follow-up)
