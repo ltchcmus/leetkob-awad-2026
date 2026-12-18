@@ -118,7 +118,7 @@ for (const [name, changed] of [
     "capacity mismatch",
     doublingWithoutRelease.replace("limit *= 3", "limit *= 2"),
   ],
-]) {
+] as const) {
   test("retains a true capacity violation for " + name, async () => {
     assert.equal(
       (await evaluate(growsWhenFull, changed, growthLines))[0]?.verdict,
