@@ -2751,3 +2751,15 @@ reported receipt. Two real 20B calls returned the expected cleanup and
 leak verdicts. The estimated full time remains a simulation result
 pending the protected hosted run.
 [Benchmark and estimates](docs/verification/pa5-semantic-remediation.md#hosted-throughput-verification)
+
+### PA5 Euclidean evidence follow-up
+
+Codex checked the hosted Eval artifact and replayed the scorer for all four
+datasets. The run covered 202 pairs, detected 69 of 70 violations, and made zero
+wrongful deductions. The one miss cited a loop that enumerated common divisors
+as evidence of a Euclidean implementation. Changed the general semantic prompt
+to trace the operand pair through loops and recursive calls. Added independent
+examples of remainder, subtraction, and divisor enumeration. Rejected changing
+official fixtures or adding rules keyed to a submission. Also replaced the
+quota benchmark's artifact-path input with bounded JSON on standard input.
+The earlier Eval applies to its recorded SHA. [Hosted Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50350631013)

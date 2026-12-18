@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { setImmediate as flush } from "node:timers/promises";
 import { RateLimiter } from "../src/ai/rate-limiter.ts";
 import { makePrompt } from "../src/ai/prompt.ts";
@@ -129,26 +127,22 @@ export async function simulateEvalQuota(
   };
 }
 
-function replayWork(artifact: string): Work[] {
-  const provenance = JSON.parse(
-    readFileSync(join(artifact, "provenance.json"), "utf8"),
-  ) as {
-    datasets: string[];
-  };
+type ReplayCall = CallLog & { solution: string };
+const replayDatasets = [
+  "datasets/official-dev",
+  "test/eval-cases/own",
+  "test/eval-cases/pa4-extra",
+  "test/eval-cases/pa4-baseline",
+];
+
+function replayWork(archiveCalls: readonly ReplayCall[][]): Work[] {
   const estimate = createEvalTokenReservation("openai/gpt-oss-20b");
-  return provenance.datasets.flatMap((dataset, index) => {
-    const calls = new Map<string, CallLog>();
-    if (index < 3) {
-      for (const line of readFileSync(
-        join(artifact, String(index), "call-log.jsonl"),
-        "utf8",
-      )
-        .trim()
-        .split("\n")) {
-        const entry = JSON.parse(line) as CallLog & { solution: string };
-        if (entry.dispatched) calls.set(entry.solution, entry);
-      }
-    }
+  return replayDatasets.flatMap((dataset, index) => {
+    const calls = new Map(
+      archiveCalls[index]
+        ?.filter((entry) => entry.dispatched)
+        .map((entry) => [entry.solution, entry]),
+    );
     return readDataset(dataset).flatMap((item) => {
       const semantic = new Set(
         routeHardRules(item)
@@ -194,8 +188,28 @@ function replayWork(artifact: string): Work[] {
 }
 
 if (import.meta.main) {
-  const artifact = process.argv[2];
-  const replay = artifact ? replayWork(artifact) : [];
+  if (
+    process.argv.length > 3 ||
+    (process.argv[2] && process.argv[2] !== "--replay")
+  )
+    throw new Error("Use --replay with a JSON array of call batches on stdin");
+  let replay: Work[] = [];
+  if (process.argv[2] === "--replay") {
+    let input = "";
+    process.stdin.setEncoding("utf8");
+    for await (const chunk of process.stdin) {
+      input += chunk;
+      if (input.length > 256_000) throw new Error("Replay input is too large");
+    }
+    const batches: unknown = JSON.parse(input);
+    if (
+      !Array.isArray(batches) ||
+      batches.length !== replayDatasets.length ||
+      !batches.every(Array.isArray)
+    )
+      throw new Error("Replay requires one call batch per fixed Eval dataset");
+    replay = replayWork(batches as ReplayCall[][]);
+  }
   for (const [workload, tasks] of [
     ["archived49", replay],
     ["synthetic80", syntheticEvalWork(80)],

@@ -61,6 +61,11 @@ export function makePrompt(input: SemanticInput, secrets: readonly string[]) {
     "Use each listed ID once. Copy the entire original 1-based line and text verbatim from evidenceEligible sourceLines, including indentation. Use [] for no citation. If evidence is inconclusive, return unsure. Never assign points or deductions.",
     "Trace storage, aliases and actual data flow. Count only reachable operations. Distinguish in-place writes from extra storage. Check constraints independently: an array can grow correctly even if old blocks leak. For cleanup inspect destructors and trace allocation, transfer and replacement. Final release does not free an old block lost during growth. Cite the allocation and ownership loss. Declaration or use alone cannot prove a leak.",
     "For search trace the pivot, loop guard, reachable bounds and final small interval. Midpoint updates can halve the range even without a +1 update. For sort distinguish merging sorted runs from insertion, partitioning and swaps. Cite the decisive operation and its controlling loop or branch.",
+    ...(constraints.some(({ text }) => /\beuclid(?:ean)?\b/iu.test(text))
+      ? [
+          "For Euclidean GCD trace the changing operand pair, through the loop or recursive calls. Remainder replacement and subtraction can reduce the pair while preserving the GCD. Trying descending divisors against unchanged inputs is enumeration, even if it uses modulo or an algorithm name. Cite the controlling update and the divisor test.",
+        ]
+      : []),
     JSON.stringify(data),
   ].join("\n");
   if (Buffer.byteLength(prompt) > 128_000) return;

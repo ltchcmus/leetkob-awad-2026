@@ -85,11 +85,14 @@ judge source and policy. The 80-account burst completed 26 real Groq calls
 and persisted all 80 checker sets within the production quota.
 [Quality](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/49987280049) · [Sandbox](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/49987280109) · [Production load](load/RESULT.md)
 
-The PA5 revision adds an operational and documentation layer around the
-existing checker. The protected Eval completed 102 predictions and found
-one wrongful deduction. Release requires a successful protected Eval on
-the exact final SHA. Historical PA4 results retain their original source
-revision. [Protected Eval evidence](docs/evidence/pa5/final-eval-baseline.json)
+Protected Eval passed all four datasets at `cc97d5b` with GPT-OSS 20B.
+The run produced all 202 predictions with no wrongful deductions, 69/70
+violation recall and 4/202 unsure. The scheduler completed in 12:02.341
+with 49 real requests and no 429 responses. This result belongs to that
+source revision. The subsequent Euclid refinement needs its own exact-SHA
+release Eval. PA4 and earlier PA5 attempts retain their original evidence.
+[Successful Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50350631013)
+· [Prior baseline](docs/evidence/pa5/final-eval-baseline.json)
 
 The semantic follow-up tested two independent search fixtures with real
 Groq. The midpoint-based search passed, the unit-step scan violated the

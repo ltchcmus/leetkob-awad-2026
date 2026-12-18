@@ -2,6 +2,13 @@ function mask(text: string) {
   return text.replace(/[^\r\n]/gu, " ");
 }
 
+function maskLexicalToken(value: string, maskLiterals: boolean) {
+  if (value.startsWith("/")) return mask(value);
+  return maskLiterals && (value.startsWith('"') || value.startsWith("'"))
+    ? mask(value)
+    : value;
+}
+
 /** Preserve physical lines. Literal masking is only for local lexical inspection. */
 export function stripComments(
   source: string,
@@ -37,10 +44,7 @@ export function stripComments(
       parts.push(maskLiterals ? mask(raw) : raw);
       offset = end + delimiter.length;
     } else {
-      const quoted = value.startsWith('"') || value.startsWith("'");
-      parts.push(
-        value.startsWith("/") || (maskLiterals && quoted) ? mask(value) : value,
-      );
+      parts.push(maskLexicalToken(value, maskLiterals));
     }
   }
   return parts.join("");
