@@ -57,7 +57,7 @@ the targeted production walkthrough and exact-version checks after deployment.
 2. Run the two-account production pilot and then the fresh 80-account
    burst. Set `LOAD_EXPECTED_SHA` to that SHA. Retain the runner output,
    dashboard, terminal checker counts and ledger reconciliation.
-3. Use a protected Eval run pinned to that SHA. Review provenance, the
+3. Review the protected Eval for the exact checker revision and confirm the release preserves its checker, runner and data. Review provenance, the
    original score outputs for all four sets, complete pair counts, zero
    wrongful deductions, at least 90% recall and at most 20% unsure in each
    dataset. Keep the successful older run and other historical runs linked to

@@ -5,9 +5,10 @@
 These are evidence-based team claims. The lecturer's independent load run and
 both marking-window availability checks remain external verification.
 
-GPT-OSS 20B passed a protected Eval on the preceding checker revision. The
-production Euclid follow-up passed two real calls with validated source citations.
-The exact final revision awaits the protected Eval. [Candidate verification](docs/verification/pa5-semantic-remediation.md)
+The final checker passed protected GPT-OSS 20B Eval on all four datasets with
+202 predictions, 69/70 recall and zero wrongful deductions. Measurements remain
+tied to their recorded production and evaluation revisions.
+[Final Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50371464332)
 
 | Criterion                                     | Maximum | Claimed | Evidence and remaining gap                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | --------------------------------------------- | ------: | ------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,7 +20,6 @@ The exact final revision awaits the protected Eval. [Candidate verification](doc
 | C6. AI log                                    |      10 |      10 | Actual deployment, SLO, load and incident work, actual corrections, and measured GPT-OSS 20B lab 37 cost of USD 0 from two settled real calls. The historical unknown lab 15 reservation is identified separately. [AI log](AI-LOG.md) · [Ledger evidence](docs/evidence/pa5/gpt-oss-20b-cutover-and-pilot.json)                                                                                                                                                                                                  |
 | **Total**                                     | **100** |  **98** |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
-The team claim leaves two points in C1 until the tagged revision is verified on
-the public deployment. The protected final Eval, post-tag recording and
-examiner's marking-window observations are separate from the completed team tests.
+The team reserves two C1 points for examiner marking-window observations.
+Record the walkthrough after the public tag is deployed.
 [Historical PA4 report](docs/evidence/pa4-self-assessment-historical.md)

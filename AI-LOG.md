@@ -2814,3 +2814,10 @@ and the matched grow, copy, replace and append operations. Kept genuine cleanup
 violations and invalid growth sequences eligible. The offline replay changed
 only the two wrongful verdicts to unsure and preserved 70/70 recall.
 [Diagnosis and replay](docs/verification/pa5-semantic-remediation.md#alias-ownership-and-capacity-growth)
+
+Codex reconciled the final artifact at the evaluated SHA, rescored all 202
+predictions and verified four passing datasets. Changed the fixture to typed
+tuples after hosted typecheck found an optional inferred entry. Verified that
+the checker and evaluation input trees stayed identical. Kept the previous
+failed runs as historical evidence and avoided a duplicate real Eval.
+[Final Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50371464332)

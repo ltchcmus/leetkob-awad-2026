@@ -122,3 +122,14 @@ the load using the ten remaining daily calls. [Focused smoke](docs/evidence/pa5/
 
 [PA5 readiness and saved Eval diagnosis](docs/verification/pa5-release-readiness.md)
 · [Semantic remediation and next Eval criteria](docs/verification/pa5-semantic-remediation.md)
+
+## Final protected evaluation
+
+The final checker at `55566c69c8a6dfbe83f57c2f45b5ef5e244398f9` passed all four
+datasets. It scored 202 predictions, detected 69 of 70 violations, returned six
+unsure verdicts and made zero wrongful deductions. GPT-OSS 20B used 74,907 tokens
+across 49 calls at USD 0. The evaluator completed in 11:31.595. Subsequent
+release commits record evidence and correct test typing. They preserve the
+evaluated checker and evaluation inputs.
+[Final Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50371464332) ·
+[Artifact](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50371464332/artifacts/17259758639)

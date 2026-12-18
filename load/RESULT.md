@@ -293,3 +293,11 @@ the public load runner. Another production burst needs renewed daily
 quota. [Controlled-clock regression](../test/model-wait-load.test.ts)
 
 For a marked run set "LOAD_EXPECTED_SHA" to the full release SHA. The runner checks it before submission and records the deployment SHA again after polling.
+
+## Release comparison
+
+The final semantic fix handles memory cleanup and capacity growth. This lab
+checks a named helper function. The release kept the worker queue, sandbox
+policy, provider profile and load runner. The measured burst remains tied to
+the runtime that served the 80 accounts.
+[Final checker Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50371464332)
