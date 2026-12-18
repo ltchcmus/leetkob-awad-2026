@@ -55,6 +55,78 @@ const cleanup = "Release all allocated memory. Destructors count as cleanup.";
 const emptyIsCompliant =
   "Release every block you allocate. Programs that allocate nothing satisfy this rule.";
 
+test("citing the definition of a standard owning alias adds no evidence of a leak", async () => {
+  const source = [
+    "#include <deque>",
+    "typedef std::deque<unsigned> History;",
+    "void log() {",
+    "  History events;",
+    "  unsigned count;",
+    "  while (read(count)) events.push_back(count);",
+    "}",
+  ].join("\n");
+  assert.equal(
+    (await evaluate(cleanup, source, [2, 4, 5, 6]))[0]?.reason,
+    "invalid_evidence",
+  );
+  const raw = source.replace(
+    "events.push_back(count);",
+    "events.push_back(count);\n  (void)new int(12);",
+  );
+  assert.equal(
+    (await evaluate(cleanup, raw, [2, 4, 5, 6, 7]))[0]?.verdict,
+    "violation",
+  );
+});
+
+const growsWhenFull =
+  "When storing the readings, grow the buffer when it is full.";
+const doublingWithoutRelease = [
+  "int* samples;",
+  "int count = 0, limit = 4;",
+  "void add(int value) {",
+  "  if (count == limit) {",
+  "    auto* bigger = new int[limit * 3];",
+  "    for (int k = 0; k < count; ++k) bigger[k] = samples[k];",
+  "    samples = bigger;",
+  "    limit *= 3;",
+  "  }",
+  "  samples[count++] = value;",
+  "}",
+].join("\n");
+const growthLines = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+test("lost ownership is decisive for cleanup but the same evidence shows functional capacity growth", async () => {
+  assert.equal(
+    (await evaluate(growsWhenFull, doublingWithoutRelease, growthLines))[0]
+      ?.reason,
+    "invalid_evidence",
+  );
+  assert.equal(
+    (await evaluate(cleanup, doublingWithoutRelease, [5, 7]))[0]?.verdict,
+    "violation",
+  );
+});
+
+for (const [name, changed] of [
+  [
+    "wrong trigger",
+    doublingWithoutRelease.replace("count == limit", "count > limit"),
+  ],
+  ["short copy", doublingWithoutRelease.replace("k < count", "k < count - 1")],
+  [
+    "capacity mismatch",
+    doublingWithoutRelease.replace("limit *= 3", "limit *= 2"),
+  ],
+]) {
+  test("retains a true capacity violation for " + name, async () => {
+    assert.equal(
+      (await evaluate(growsWhenFull, changed, growthLines))[0]?.verdict,
+      "violation",
+    );
+  });
+}
+
 test("ordinary fixed-array writes support an allocation finding but cannot substantiate a cleanup violation", async () => {
   const source = [
     "#include <iostream>",

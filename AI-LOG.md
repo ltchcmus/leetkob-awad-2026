@@ -2804,3 +2804,13 @@ changed one wrongful verdict to unsure. Two real requests validated the fixed
 array's independent verdicts and a genuine overwrite leak. Groq reported zero
 daily requests after the second call. The requests used 1,803 tokens at USD 0.
 [Diagnosis and evidence](docs/verification/pa5-semantic-remediation.md#cleanup-evidence-follow-up)
+
+### PA5 independent cleanup and capacity verdicts
+
+The saved Eval at `ef2dbd0` cited a standard owning alias definition as
+cleanup evidence and used a complete capacity-growth sequence to support a
+growth violation. Changed the evidence checks to recognize the alias context
+and the matched grow, copy, replace and append operations. Kept genuine cleanup
+violations and invalid growth sequences eligible. The offline replay changed
+only the two wrongful verdicts to unsure and preserved 70/70 recall.
+[Diagnosis and replay](docs/verification/pa5-semantic-remediation.md#alias-ownership-and-capacity-growth)

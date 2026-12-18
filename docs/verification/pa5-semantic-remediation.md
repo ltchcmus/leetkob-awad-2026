@@ -291,3 +291,26 @@ and settled USD 0. The final provider response reported zero daily requests
 remaining. Offline regression coverage includes lost allocations, incorrect
 deallocation, RAII, destructors, ownership transfer and conditional exits.
 [Replay and focused request evidence](../evidence/pa5/cleanup-remediation.json)
+
+## Alias ownership and capacity growth
+
+At `ef2dbd0aebcb7c754fea66b5a8f7805e9a50c390`, Official Dev reported wrongful
+violations on a standard owning alias's cleanup and on capacity growth with
+a separate cleanup defect. The first evidence bundle included the explicit
+alias definition, which the guard had treated as an unsupported extra line.
+The second cited a full-capacity trigger, a larger allocation, a complete copy,
+pointer replacement, matching capacity update and append. The old allocation
+was lost, while the buffer still grew as specified.
+
+The alias definition now counts as type context. The growth check recognizes
+that complete sequence with matching identifiers and capacity factors. A cited
+bundle showing successful growth and nothing contradictory yields unsure for
+a growth violation. A wrong trigger, short copy or inconsistent capacity still
+allows a violation. The scope is the supported evidence shape. The prompt
+separates these obligations for other implementations.
+
+Replaying the guard and the original scorer over all 202 archived predictions
+changed exactly the two wrongful verdicts to unsure. Recall stayed at 70/70,
+Official Dev had 7/102 unsure, the remaining sets were unchanged and no
+predictions were missing. All 49 focused offline regression tests passed.
+[Failed hosted Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50367020038)
