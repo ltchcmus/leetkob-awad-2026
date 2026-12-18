@@ -5,6 +5,10 @@
 These are evidence-based team claims. The lecturer's independent load run and
 both marking-window availability checks remain external verification.
 
+The GPT-OSS 20B release candidate has focused semantic results. The full
+protected evaluation and production load on the candidate still need their
+own evidence. [Candidate verification](docs/verification/pa5-semantic-remediation.md)
+
 | Criterion                                     | Maximum | Claimed | Evidence and remaining gap                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | --------------------------------------------- | ------: | ------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | C1. Public deployment                         |      10 |       8 | HTTPS versions match the deployed candidate, five marking sign-ins work, and migration and rollback were rehearsed. The exact `pa5` match, published tag CI and marking-window observations remain open. [Deployment](PA5.md#deployment-and-rollback) · [Cutover](docs/evidence/pa5/wal-cutover.json)                                                                                                                                                                                                             |

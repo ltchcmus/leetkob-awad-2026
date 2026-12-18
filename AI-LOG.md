@@ -2691,3 +2691,25 @@ provider limits. Added offline tests for both conditions. Added an
 optional load-runner SHA pin before admission and an end-of-run version
 check, with synthetic 80-account retry and drift coverage. Rejected
 attributing an unexplained HTTP 400 to a prompt defect. [Offline audit](docs/verification/pa5-release-readiness.md)
+
+### PA5 model qualification and quota remediation
+
+Codex compared three saved Eval archives before editing. Changed the accounting
+of reservations refused before POST, runner cancellation, and the bounded
+hosted retry for a confirmed short HTTP 429. Added an allowlisted Groq error
+category, scoped bad citations to the affected constraint, and guarded against
+mistaking an owning container's ordinary output for a leak. Tests retain rejection
+of malformed responses and preserve unrelated valid constraint results.
+Rejected replay after ambiguous transport and treating a container as proof of
+a raw allocation leak. No official input or scorer change.
+
+The operator authorized a bounded free-model comparison. Codex recorded 26 actual
+POST attempts across model qualification and focused verification. GPT-OSS 20B
+matched 120B on all ten independent verdicts and was faster in that run. The
+2,048-token 20B confirmation repeated all verdicts. Some citations were
+semantically weaker than their exact source match. The focused historic
+false-positive retest preserved the good binary search and returned unsure
+for the disputed cleanup rather than a deduction. Reported usage totals
+24,974 tokens. The profile was verified free with a USD 0 application cap.
+No new full Eval or production load was executed.
+[Diagnosis and measured evidence](docs/verification/pa5-semantic-remediation.md)

@@ -98,3 +98,4 @@ smoke was followed by three successful real-model pilot accounts and
 the load using the ten remaining daily calls. [Focused smoke](docs/evidence/pa5/quota-wait-semantic-smoke.json) · [Load and quota report](load/RESULT.md#with-durable-semantic-deferral)
 
 [PA5 readiness and saved Eval diagnosis](docs/verification/pa5-release-readiness.md)
+· [Semantic remediation and next Eval criteria](docs/verification/pa5-semantic-remediation.md)
