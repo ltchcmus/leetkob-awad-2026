@@ -104,3 +104,62 @@ fields to the attested 120B ID, use its verified quota, keep both ledgers
 and reservations intact, restart the worker through the deployment runbook
 and verify the runtime model and exact version. A new SHA or model requires
 its own evaluation evidence.
+
+## Fourth hosted Eval and ownership evidence
+
+PR #49 evaluated `1b8303526add6787ae771940c5d718c073ce6640` with
+`openai/gpt-oss-20b`. The downloaded archive matched GitHub's SHA256
+`8c340e220d94f608f5b4e7eee8dee8c3706ebe773e117abd031a5eeb3374adb9`.
+Official Dev failed on one wrongful finding across 102 pairs (36/37
+recall and 6 unsure). Own, Extra and Baseline passed on 10, 10 and 80
+pairs respectively. All 37 local quota deferrals were followed by an
+actual dispatch, including the five Extra submissions. The 49 POSTs all
+returned HTTP 200 and reported 74,385 tokens. The application accepted 44
+responses, rejected three for schema and logged two with invalid evidence.
+Hosted Eval used the serial in-process scheduler. This artifact cannot
+establish the production durable reservation lifecycle.
+[Run and artifacts](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50337891042)
+
+`dynamic-array/s05 C3` received exact source citations that identified
+an alias instance, an unrelated integer declaration, and a buffer
+operation. The previous ownership guard stopped recognizing the
+evidence bundle when it saw the integer. The source and sanitized
+prompt identify the alias as a standard owning string, and the cited
+use sites do not substantiate a leak. The new check can also reject
+use-only citations for an inspectable custom class. It leaves evidence
+at the actual allocation, destructor, exit or overwrite available for
+review. The existing public reason remains `invalid_evidence` for
+insufficient support. The offline replay changed only this one archived
+verdict to `unsure` and preserved the independent C2 verdict.
+
+`dynamic-array/s07` dispatched with HTTP 200 and failed schema validation.
+Its saved source shows replacement of an old allocation without freeing
+that block. The final delete releases the new block. The archived raw
+provider payload is unavailable, so the exact schema error cannot be
+classified further. A focused retest recovered the C3 violation at
+lines 8 and 10 but initially misclassified the separate allocation
+requirement. The revised prompt explicitly separates successful capacity
+growth from release of the displaced block. The application verifies
+original-line evidence and keeps the whole-response schema rejection.
+This containment requires zero additional provider requests per input.
+
+Six independent fixtures checked seven constraints through live 20B.
+All seven verdicts matched, including three real cleanup violations
+with citations to the allocation and ownership loss. With the final
+prompt, a distinct growth-with-leak fixture returned growth `pass`
+and cleanup `violation`, while a correct destructor returned `pass`.
+The targeted retest consistently returned `s05 C3 = pass`. For `s07`,
+the final prompt produced one schema failure and one inspected response
+with `C2 = pass` and `C3 = violation` citing 8 and 10. The successful
+response has two valid records. The failed payload's specific schema error
+remains unknown. This is residual output instability on the same input.
+
+The bounded checks used 13 POSTs and 14,720 measured tokens at the
+verified-free profile. One request failed schema; each returned HTTP 200.
+There was no additional full Eval. The next full run still plans for 49
+first requests plus up to six explicit short-throttle retries. The prior
+full-run usage of 74,385 tokens is a measured reference. The release
+planning allowance of approximately 133,000 tokens remains available
+for execution planning. Quality, Sandbox and full Eval need evidence
+for the new commit. The previous successful Quality and Sandbox checks
+apply to PR #49's evaluated source. Production remains on `f5cc294`.

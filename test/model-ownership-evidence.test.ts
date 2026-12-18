@@ -43,6 +43,137 @@ async function evaluate(
 
 const cleanup = "Release all allocated memory. Destructors count as cleanup.";
 
+test("a scalar input declaration adds no ownership evidence to a standard owner citation", async () => {
+  const source = [
+    "#include <string>",
+    "using Trail = std::basic_string<unsigned short>;",
+    "void record() {",
+    "  Trail samples;",
+    "  unsigned short reading;",
+    "  while (read_next(reading)) samples += reading;",
+    "}",
+  ].join("\n");
+  const [result] = await evaluate(cleanup, source, [4, 5, 6]);
+  assert.equal(result?.reason, "invalid_evidence");
+  const [manualResult] = await evaluate(
+    "Use only an array allocated with new[].",
+    source,
+    [4, 5, 6],
+  );
+  assert.equal(manualResult?.verdict, "violation");
+});
+
+test("a custom buffer with release in its destructor needs evidence beyond its use", async () => {
+  const source = [
+    "struct SampleStore {",
+    "  int* values = new int[8];",
+    "  ~SampleStore() { delete[] values; }",
+    "  void push_back(int value) { values[0] = value; }",
+    "};",
+    "void take_sample(int value) {",
+    "  SampleStore readings;",
+    "  readings.push_back(value);",
+    "}",
+  ].join("\n");
+  assert.equal(
+    (await evaluate(cleanup, source, [7, 8]))[0]?.reason,
+    "invalid_evidence",
+  );
+});
+
+test("a destructor that discards ownership remains admissible evidence", async () => {
+  const source = [
+    "struct Stash {",
+    "  int* values = new int[16];",
+    "  ~Stash() { values = nullptr; }",
+    "};",
+    "void store() { Stash samples; }",
+  ].join("\n");
+  assert.equal(
+    (await evaluate(cleanup, source, [2, 3]))[0]?.verdict,
+    "violation",
+  );
+});
+
+test("ownership analysis does not mistake a class declaration inside a raw string for a type", async () => {
+  const source = [
+    'const char* message = R"cpp(',
+    "struct RemoteStore {",
+    "};",
+    ')cpp";',
+    "void collect() {",
+    "  RemoteStore readings;",
+    "  readings.push_back(8);",
+    "}",
+  ].join("\n");
+  assert.equal(
+    (await evaluate(cleanup, source, [6, 7]))[0]?.verdict,
+    "violation",
+  );
+});
+
+test("allocating replacement storage and overwriting the old pointer remains admissible", async () => {
+  const source = [
+    "void extend(int*& head, int count) {",
+    "  auto* next = new int[count + 1];",
+    "  for (int i = 0; i < count; ++i) next[i] = head[i];",
+    "  head = next;",
+    "}",
+    "void collect() {",
+    "  auto* items = new int[2];",
+    "  extend(items, 2);",
+    "  delete[] items;",
+    "}",
+  ].join("\n");
+  assert.equal(
+    (await evaluate(cleanup, source, [2, 4]))[0]?.verdict,
+    "violation",
+  );
+});
+
+test("manual release and ownership transfer are not inferred from an unrelated lexical pattern", async () => {
+  const clean = [
+    "void complete() {",
+    "  int* values = new int[4];",
+    "  delete[] values;",
+    "}",
+  ].join("\n");
+  const source = clean.replace("delete[] values;", "return;");
+  assert.equal(
+    (await evaluate(cleanup, source, [2, 3]))[0]?.verdict,
+    "violation",
+  );
+  const pass = {
+    kind: "success",
+    text: '[{"constraintId":"memory","verdict":"pass","evidence":[]}]',
+  } as const;
+  const provider = new FakeProvider(
+    "fixture",
+    { requestsPerMinute: 10, tokensPerMinute: 8000, concurrency: 1 },
+    [pass, pass],
+  );
+  const router = new ModelRouter([provider], {
+    off: false,
+    maxAttempts: 1,
+    maxOutputTokens: 512,
+    maxLabCalls: 1,
+    maxLabTokens: 10000,
+    timeoutMs: 1000,
+  });
+  for (const safeSource of [
+    clean,
+    "int* create() { return new int[2]; }\nvoid consume() { int* p = create(); delete[] p; }",
+  ]) {
+    const [verdict] = await router.evaluate({
+      labId: safeSource === clean ? "manual" : "transfer",
+      source: safeSource,
+      statement: "Process the data.",
+      constraints: [{ id: "memory", text: cleanup }],
+    });
+    assert.equal(verdict?.verdict, "pass");
+  }
+});
+
 test("an alias declaration and ordinary owning string mutation are insufficient leak evidence", async () => {
   const source = [
     "#include <string>",

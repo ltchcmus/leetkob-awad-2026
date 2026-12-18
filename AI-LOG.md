@@ -2713,3 +2713,26 @@ for the disputed cleanup rather than a deduction. Reported usage totals
 24,974 tokens. The profile was verified free with a USD 0 application cap.
 No new full Eval or production load was executed.
 [Diagnosis and measured evidence](docs/verification/pa5-semantic-remediation.md)
+
+### PA5 fourth Eval ownership follow-up
+
+Codex downloaded and checked the hosted artifact, aligned its source
+with the public fixture and replayed the new ownership evidence guard on
+the archived verdicts. Changed the check to recognize an unrelated
+scalar declaration within an otherwise use-only evidence bundle and
+require more than an object use for a custom class. Genuine pointer
+loss evidence remained eligible. An initial real retest recovered the
+missed cleanup violation while carrying the cleanup fault into a
+separate allocation constraint. Changed the prompt to separate those
+checks. Rejected increasing the token or attempt budgets, adding
+an unconditional second inference, or treating the archive as a new
+official score. No changes to datasets or scorer.
+[Artifact diagnosis](docs/verification/pa5-semantic-remediation.md#fourth-hosted-eval-and-ownership-evidence)
+
+The bounded 20B retest made 13 calls across independent fixtures and
+diagnostics (14,720 measured tokens, Free profile). The final prompt
+separated correct growth from a leak in the independent test. The
+historic cleanup case passed, and a schema-only diagnostic on the
+growth leak returned the correct pair of verdicts after a previous
+schema failure. Codex retained both outcomes. The final candidate
+remains subject to the protected full gate.

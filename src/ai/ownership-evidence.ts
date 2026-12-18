@@ -41,6 +41,10 @@ const owningAlias = new RegExp(
 );
 const simpleValueDeclaration =
   /^\s*(?:const\s+)?([A-Za-z_]\w*)\s+([A-Za-z_]\w*)\s*(?:\{\s*\})?\s*;\s*$/u;
+const scalarDeclaration =
+  /^\s*(?:(?:unsigned|signed|long|short)\s+)*(?:int|char|double|float|bool|long|short|unsigned|signed)\s+[A-Za-z_]\w*\s*;\s*$/u;
+const typeDefinition =
+  /^[\t ]*(?:class|struct)[\t ]+([A-Za-z_]\w*)\s*(?:final\s*)?\{/gmu;
 const manualStorage =
   /\b(?:new|delete|malloc|calloc|realloc|aligned_alloc|free|allocate|deallocate)\b|\.\s*release\s*\(/u;
 
@@ -48,32 +52,48 @@ function hasOnlyOwningValueEvidence(
   source: string,
   evidence: ConstraintResult["evidence"],
 ): boolean {
-  const clean = stripComments(source);
+  const clean = stripComments(source, true);
   if (
     !clean ||
-    manualStorage.test(clean) ||
     /^[\t ]*#[\t ]*(?:if|ifdef|ifndef|elif|else|define|undef)\b/mu.test(clean)
   )
     return false;
   const aliases = new Set(
     Array.from(clean.matchAll(owningAlias), (match) => match[1] ?? match[2]!),
   );
-  const declarations = evidence.map(({ text }) =>
-    simpleValueDeclaration.exec(text),
+  const customTypes = new Set(
+    Array.from(clean.matchAll(typeDefinition), (match) => match[1]!),
   );
-  const names = evidence.flatMap(({ text }, index) => {
-    const match = declarations[index];
-    const name =
-      owningValueDeclaration.exec(text)?.[1] ??
-      (match && aliases.has(match[1]!) ? match[2] : undefined);
-    return name ? [name] : [];
+  const canInferStandardOwner = !manualStorage.test(clean);
+  const declarations = evidence.map(({ text }) => {
+    if (canInferStandardOwner) {
+      const owning = owningValueDeclaration.exec(text)?.[1];
+      if (owning) return owning;
+    }
+    const declaration = simpleValueDeclaration.exec(text);
+    if (
+      declaration &&
+      (customTypes.has(declaration[1]!) ||
+        (canInferStandardOwner && aliases.has(declaration[1]!)))
+    )
+      return declaration[2];
   });
+  const names = declarations.filter(
+    (name): name is string => name !== undefined,
+  );
   if (names.length === 0) return false;
-  // A value's ordinary mutations do not show ownership escaping its destructor.
+  // A use-site citation does not establish the behavior of a custom method.
+  // Require a complete operation with a simple argument, so a separate
+  // pointer mutation or release on that same line remains visible.
+  const value = "(?:[A-Za-z_]\\w*|[+-]?\\d+(?:\\.\\d+)?|'[^'\\\\]')";
   const mutation = new RegExp(
-    "\\b(?:" +
+    "^\\s*(?:while\\s*\\([^;{}=]+\\)\\s*)?(?:" +
       names.join("|") +
-      ")\\s*(?:\\+=|\\.\\s*(?:append|push_back|resize|reserve)\\s*\\()",
+      ")\\s*(?:\\+=\\s*" +
+      value +
+      "|\\.\\s*(?:append|push_back|resize|reserve)\\s*\\(\\s*" +
+      value +
+      "\\s*\\))\\s*;\\s*$",
     "u",
   );
   // Require a complete stream insertion of an indexed value. An arbitrary
@@ -85,12 +105,10 @@ function hasOnlyOwningValueEvidence(
     "u",
   );
   return evidence.every(({ text }, index) => {
-    const alias = declarations[index]?.[1];
     return (
-      owningValueDeclaration.test(text) ||
-      (alias !== undefined && aliases.has(alias)) ||
-      mutation.test(text) ||
-      read.test(text)
+      declarations[index] !== undefined ||
+      scalarDeclaration.test(text) ||
+      (!manualStorage.test(text) && (mutation.test(text) || read.test(text)))
     );
   });
 }
