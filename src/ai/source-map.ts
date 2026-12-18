@@ -2,8 +2,18 @@ function mask(text: string) {
   return text.replace(/[^\r\n]/gu, " ");
 }
 
-/** Preserve physical lines and leave C++ string, character and raw literals intact. */
-export function stripComments(source: string): string | undefined {
+function maskLexicalToken(value: string, maskLiterals: boolean) {
+  if (value.startsWith("/")) return mask(value);
+  return maskLiterals && (value.startsWith('"') || value.startsWith("'"))
+    ? mask(value)
+    : value;
+}
+
+/** Preserve physical lines. Literal masking is only for local lexical inspection. */
+export function stripComments(
+  source: string,
+  maskLiterals = false,
+): string | undefined {
   // Reject phase-1/2 rewrites that can turn an apparent token into a comment.
   if (/\\[\t ]*\r?\n|\?\?\/|\r(?!\n)/u.test(source)) return;
   const parts: string[] = [];
@@ -30,10 +40,11 @@ export function stripComments(source: string): string | undefined {
       const delimiter = ")" + matched[1] + '"';
       const end = source.indexOf(delimiter, offset);
       if (end < 0) return;
-      parts.push(value + source.slice(offset, end + delimiter.length));
+      const raw = value + source.slice(offset, end + delimiter.length);
+      parts.push(maskLiterals ? mask(raw) : raw);
       offset = end + delimiter.length;
     } else {
-      parts.push(value.startsWith("/") ? mask(value) : value);
+      parts.push(maskLexicalToken(value, maskLiterals));
     }
   }
   return parts.join("");

@@ -19,7 +19,7 @@ LLM_FALLBACK=gemini
 LLM_FALLBACK_2=nvidia
 GEMINI_MODEL=gemini-3.1-flash-lite
 GEMINI_API_KEY=
-GROQ_MODEL=openai/gpt-oss-120b
+GROQ_MODEL=openai/gpt-oss-20b
 GROQ_API_KEY=
 GROQ_BASE_URL=https://api.groq.com/openai/v1
 NVIDIA_MODEL=nvidia/nemotron-3-nano-omni-30b-a3b-reasoning
@@ -59,7 +59,7 @@ provider is unavailable for routing. Recheck on a change of credential, model,
 account, or tier. Rotate credentials for normal credential management within
 the same quota policy.
 
-Groq GPT-OSS 120B is the primary. Gemini 3.1 Flash-Lite (MINIMAL) is the first
+The PA5 candidate uses Groq GPT-OSS 20B. Gemini 3.1 Flash-Lite (MINIMAL) is the first
 fallback. Groq uses a strict JSON envelope and the shared original-line
 validator. The NVIDIA second fallback was verified with Nemotron 3 Nano Omni
 using a synthetic prompt after two injected outages. The example leaves the
@@ -93,13 +93,17 @@ chain. Outage, connection failure, rate limiting and provider-specific
 quota denial can use a distinct eligible fallback. Lab-wide budget denial
 ends routing. An uncertain Gemini reservation still counts against Gemini
 and the lab budget while Groq uses its own provider quota.
-The same provider is attempted once per evaluation. `Retry-After` controls
-when it can be used again. Timeouts, cancellation, safety refusals, and
-invalid output become `unsure`.
+The router attempts each eligible provider once per evaluation. A known
+pre-dispatch denial leaves the dispatch allowance and local reservation available.
+The Worker reschedules through the durable queue. In the model-on marking profile,
+the CLI waits for recoverable local quota. Hosted Eval also allows one additional
+attempt after an explicit HTTP 429 with a short reset, while charging both requests.
+Timeouts, cancellation, safety refusals, and unsupported evidence fail closed.
 
 An optional call-log sink receives per-attempt latency, outcome, provider/model
 and an internal correlation ID shared by the attempts. A returned request ID
 and a returned response/completion ID use separate fields. Provider usage is
 recorded only for fields reported by the provider. USD 0 is attached to an
-operator-verified free-only configuration. Synthetic or unverified dispatches
+operator-verified free-only configuration. A Groq HTTP 400 can also carry a
+fixed error category from an allowlist. Synthetic or unverified dispatches
 omit cost. The sink receives no prompts, responses, headers or credentials.

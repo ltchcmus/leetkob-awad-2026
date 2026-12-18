@@ -1,0 +1,223 @@
+# PA5 semantic remediation
+
+The deployed baseline remains `f5cc294` with GPT-OSS 120B. The
+release candidate proposes `openai/gpt-oss-20b` in the environment template.
+The protected Eval and the 80-account production rerun are release gates.
+
+## Saved Eval failures
+
+| Run                                                                                   | Official                                                        | Own                       | Extra                     | Baseline            |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------- | ------------------------- | ------------------- |
+| [49885448397](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/49885448397) | 1 wrongful, `binary-search/s03 C2`                              | See archived scorer       | See archived scorer       | See archived scorer |
+| [49998348985](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/49998348985) | 0 wrongful, 97.30% recall, 6.86% unsure                         | 33.33% recall, 40% unsure | 33.33% recall, 50% unsure | PASS                |
+| [50036726238](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50036726238) | 1 wrongful, `dynamic-array/s04 C3`, 97.30% recall, 7.84% unsure | 66.67% recall, 40% unsure | 33.33% recall, 50% unsure | PASS                |
+
+The latest run produced all 202 predictions. Each of the five Extra semantic
+requests was refused locally with a minute-window reset 52–57 seconds away
+near the 38-minute deadline. Extra's two detected violations came from hard
+rules. The production worker already uses durable deferral. The supplied CLI
+profiles enable local quota waiting for model-on execution. Hosted Eval retains a 55-minute runner window
+inside its 60-minute job, with abort at the runner deadline. Local preflight
+denials do not consume the dispatch budget or a rolling-window slot.
+A definitive 429 with a short reset allows one retry per input and up to six
+extras per hosted run. Ambiguous transport is never replayed automatically.
+
+`binary-search/s03 C2` passed in the later archives. Evidence for
+`dynamic-array/s04 C3` only declared a value container and printed its
+elements. Those lines cannot establish an ownership leak. The regression
+checks the same failure shape using independently authored C++. A separate
+manual-allocation constraint can still report a violation. A bad citation
+invalidates that constraint's result. An invalid response schema still
+invalidates the full response. Three HTTP 400 responses in the latest
+archive lacked provider error codes. Future Groq 400s can record an
+allowlisted category with no raw error message, output or source.
+
+## Controlled comparison
+
+Five independently authored C++ fixtures cover ten constraints, including
+binary-search variants, a disguised scan, RAII versus explicit allocation,
+in-place insertion versus merge sort, and an injected comment on code
+that allocates a copy and calls a generic sort.
+
+| Profile                       | Actual HTTP 200 / POST | Wrongful |        Recall |        Unsure | Measured tokens | Mean successful latency |
+| ----------------------------- | ---------------------: | -------: | ------------: | ------------: | --------------: | ----------------------: |
+| GPT-OSS 20B, 1,536 cap        |                    5/5 |        0 |           6/6 |          0/10 |           4,708 |                  2.09 s |
+| GPT-OSS 120B, 1,536 cap       |                    5/5 |        0 |           6/6 |          0/10 |           4,975 |                  4.55 s |
+| GPT-OSS 20B, 2,048 cap repeat |                    5/5 |        0 |           6/6 |          0/10 |           4,757 |                  1.23 s |
+| Qwen 3.8 27B, incomplete      |                    3/6 |        0 | 0/3 attempted | 3/9 attempted |  4,491 reported |                  3.40 s |
+
+Both GPT-OSS profiles produced valid structured output and original-line
+citations on the entire independent set. Two Qwen calls returned HTTP 429
+and one ended without an HTTP response. The captured provider counters
+did not show a daily cap exhaustion. No inference was replayed after the
+ambiguous connection failure.
+
+Choose GPT-OSS 20B for comparable focused correctness, lower observed latency
+and stable verdicts with the release cap. After clarifying algorithm evidence,
+three selected fixtures returned the expected verdicts again. The insertion
+example repeatedly cited the function and loop setup without the shift line.
+The citation is an exact match but weak support by itself. Preserve TA review
+and reassess argument quality on the full Eval. The focused official retest
+gave `binary-search/s03 C2 = pass` and
+`dynamic-array/s04 C3 = unsure` with `invalid_evidence` while the independent
+manual-allocation verdict for C2 was retained. These two targeted calls do
+not supply a new official score. [Measured calls](../evidence/pa5/semantic-remediation-smoke.json)
+
+## Candidate profile and quota
+
+Use the same primary model ID for the CLI, Worker and protected Eval.
+Set both `GROQ_MODEL` and `GROQ_FREE_VERIFIED_MODEL` after verifying the
+actual account. GPT-OSS sends `reasoning_effort=low`, temperature 0, and
+strict JSON Schema. Keep the existing 2,048 completion-token cap, the
+30-second dispatch deadline and USD 0 spending cap. Qwen remains a
+benchmark candidate with its supported thinking parameters. The
+production fallback order and each fallback's eligibility checks stay in
+the environment configuration. Hosted scoring and the marking template use
+Groq alone so results identify one model.
+
+The four Eval sets route 39, 5, 5 and 0 submissions to the model. The largest
+request reserves 7,667 tokens at most under the current router estimate.
+Replay with 36 past measured usages and their 95th percentile (2,010 tokens)
+for unknown cases estimates about 86,860 tokens and 37 minutes before
+additional faults. Planning headroom is **55 requests and about 133,000
+tokens**, including six maximally charged extra reservations. Without any
+reported usage the byte-based reservation sum alone is 312,230 tokens, so
+the forecast depends on provider telemetry and fail-closed accounting. The
+production preflight requires 83 slots for the three-account pilot and
+80-account load plus its 90,000-token planning allowance.
+
+Groq publishes Free limits of 10 RPM, 100 RPD, 8,000 TPM and 200,000 TPD for
+these three models. The benchmark account's headers showed 100 RPD and
+8,000 TPM for all three. Verify both organizations separately. The
+protected environment contains previous 120B values and must be reviewed
+before approval. [Limits](https://console.groq.com/docs/rate-limits) ·
+[Supported structured outputs](https://console.groq.com/docs/structured-outputs)
+
+The production Worker's authenticated Node catalog query lists 20B. The
+actual deployed model remains 120B, with application caps 10/100/8,000/200,000.
+The local qualification account showed 85 daily 20B requests remaining after
+the focused retest. That header does not establish the production or
+protected Eval account's current 20B balance.
+
+Rollback is a coordinated model configuration change. Restore both model
+fields to the attested 120B ID, use its verified quota, keep both ledgers
+and reservations intact, restart the worker through the deployment runbook
+and verify the runtime model and exact version. A new SHA or model requires
+its own evaluation evidence.
+
+## Fourth hosted Eval and ownership evidence
+
+PR #49 evaluated `1b8303526add6787ae771940c5d718c073ce6640` with
+`openai/gpt-oss-20b`. The downloaded archive matched GitHub's SHA256
+`8c340e220d94f608f5b4e7eee8dee8c3706ebe773e117abd031a5eeb3374adb9`.
+Official Dev failed on one wrongful finding across 102 pairs (36/37
+recall and 6 unsure). Own, Extra and Baseline passed on 10, 10 and 80
+pairs respectively. All 37 local quota deferrals were followed by an
+actual dispatch, including the five Extra submissions. The 49 POSTs all
+returned HTTP 200 and reported 74,385 tokens. The application accepted 44
+responses, rejected three for schema and logged two with invalid evidence.
+Hosted Eval used the serial in-process scheduler. This artifact cannot
+establish the production durable reservation lifecycle.
+[Run and artifacts](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50337891042)
+
+`dynamic-array/s05 C3` received exact source citations that identified
+an alias instance, an unrelated integer declaration, and a buffer
+operation. The previous ownership guard stopped recognizing the
+evidence bundle when it saw the integer. The source and sanitized
+prompt identify the alias as a standard owning string, and the cited
+use sites do not substantiate a leak. The new check can also reject
+use-only citations for an inspectable custom class. It leaves evidence
+at the actual allocation, destructor, exit or overwrite available for
+review. The existing public reason remains `invalid_evidence` for
+insufficient support. The offline replay changed only this one archived
+verdict to `unsure` and preserved the independent C2 verdict.
+
+`dynamic-array/s07` dispatched with HTTP 200 and failed schema validation.
+Its saved source shows replacement of an old allocation without freeing
+that block. The final delete releases the new block. The archived raw
+provider payload is unavailable, so the exact schema error cannot be
+classified further. A focused retest recovered the C3 violation at
+lines 8 and 10 but initially misclassified the separate allocation
+requirement. The revised prompt explicitly separates successful capacity
+growth from release of the displaced block. The application verifies
+original-line evidence and keeps the whole-response schema rejection.
+This containment requires zero additional provider requests per input.
+
+Six independent fixtures checked seven constraints through live 20B.
+All seven verdicts matched, including three real cleanup violations
+with citations to the allocation and ownership loss. With the final
+prompt, a distinct growth-with-leak fixture returned growth `pass`
+and cleanup `violation`, while a correct destructor returned `pass`.
+The targeted retest consistently returned `s05 C3 = pass`. For `s07`,
+the final prompt produced one schema failure and one inspected response
+with `C2 = pass` and `C3 = violation` citing 8 and 10. The successful
+response has two valid records. The failed payload's specific schema error
+remains unknown. This is residual output instability on the same input.
+
+The bounded checks used 13 POSTs and 14,720 measured tokens at the
+verified-free profile. One request failed schema; each returned HTTP 200.
+There was no additional full Eval. The next full run still plans for 49
+first requests plus up to six explicit short-throttle retries. The prior
+full-run usage of 74,385 tokens is a measured reference. The release
+planning allowance of approximately 133,000 tokens remains available
+for execution planning. Quality, Sandbox and full Eval need evidence
+for the new commit. The previous successful Quality and Sandbox checks
+apply to PR #49's evaluated source. Production remains on `f5cc294`.
+
+## Hosted throughput verification
+
+The fourth Eval spent about 1,681 seconds waiting for local reservations,
+299 seconds in a fixed 6.1-second gap after each POST, and 26 seconds
+inside provider calls. Approximately five seconds remained for runner
+overhead. The Eval itself performs source checking and scoring. It does
+not compile, run a sandbox or perform database writes. Sandbox remains
+an independent hosted workflow.
+
+The shared queue schedules eligible work across all datasets and records
+predictions in input order. It counts the actual GPT-OSS message text
+with the o200k Base BPE shared by Harmony, includes schema framing and
+padding, and reserves the entire 2,048-token completion cap. All 49
+archived input usages fit the new per-call envelopes in offline replay.
+The queue stops new dispatches if a receipt exceeds an envelope.
+Unconfirmed charges retain their reservations. A confirmed cached token
+count is credited only at settlement. Provider quota snapshots tighten
+local admission; late snapshots cannot grant extra capacity within an
+active window. A confirmed short HTTP 429 uses its reset information
+and the existing circuit cooldown. A run allows at most six such retries.
+[Harmony tokenization](https://github.com/openai/tiktoken/blob/main/tiktoken_ext/openai_public.py) ·
+[Groq limits](https://console.groq.com/docs/rate-limits) ·
+[Groq prompt caching](https://console.groq.com/docs/prompt-caching)
+
+| Concurrency cap | Replay of 49 historical usages | Synthetic 80 jobs | Peak simultaneous requests in replay |
+| --------------: | -----------------------------: | ----------------: | -----------------------------------: |
+|               1 |                      13:02.115 |         19:08.750 |                                    1 |
+|               2 |                      13:01.079 |         19:08.250 |                                    2 |
+|               3 |                      13:01.079 |         19:08.250 |                                    2 |
+|               4 |                      13:01.079 |         19:08.250 |                                    2 |
+|               5 |                      13:01.079 |         19:08.250 |                                    2 |
+
+Concurrency two tied for fastest. The replay at that cap completed all
+49 requests, with average 3.76 RPM and 5,714 TPM, 43.6 percent measured
+use of initial reservations, and a peak reservation charge of 7,999 TPM.
+The synthetic 80-request run completed at 4.18 RPM and 5,841 TPM.
+Both simulations assumed no cache credit and no upstream throttling.
+A separate injected-429 check honored the shared cooldown and made one
+bounded retry. The next hosted Eval estimate is about 13 minutes for
+model scheduling and 13–16 minutes end to end under similar usage.
+Actual provider windows, concurrency, cache hits, and new output lengths
+can move the runtime. The 55-minute runner and 30-second request guards
+remain in force.
+
+The live focused check dispatched two independent C++ fixtures at once.
+Both returned HTTP 200 with correct ownership verdicts and citations.
+They reported 1,450 total tokens, including 512 cached input tokens,
+with no retries or 429s. This is provider integration evidence and does
+not score the official corpus. The scheduled full Eval needs protected
+human approval and must pass all four unchanged scorer gates.
+
+The production worker retains its separate durable SQLite quota ledger
+and sandbox resource policy. Its controlled-clock 80-account result was
+13:12.497 under the original lighter production fixture workload. The
+19:08 synthetic hosted scheduler benchmark used a heavier 111,780-token
+workload and is not a production timing. The real 80-account run must
+confirm judge and semantic completion separately on the deployed SHA.

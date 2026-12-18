@@ -9,6 +9,99 @@ import {
 } from "../src/checker/quota-wait.ts";
 import type { CallLog } from "../src/ai/types.ts";
 
+test("a durable denial never consumes local capacity or the dispatch budget", async () => {
+  const quota = {
+    requestsPerMinute: 1,
+    requestsPerDay: 1,
+    tokensPerMinute: 8000,
+    concurrency: 1,
+  };
+  const denied = new FakeProvider("groq", quota, [
+    { kind: "failure", reason: "quota" },
+  ]);
+  const success = {
+    kind: "success" as const,
+    text: '[{"constraintId":"C1","verdict":"pass","evidence":[]}]',
+  };
+  const fallback = new FakeProvider("gemini", quota, [success]);
+  const log: CallLog[] = [];
+  const router = new ModelRouter(
+    [denied, fallback],
+    {
+      off: false,
+      maxAttempts: 1,
+      maxOutputTokens: 100,
+      maxLabCalls: 3,
+      maxLabTokens: 20000,
+      timeoutMs: 1000,
+    },
+    (entry) => log.push(entry),
+  );
+  const input = {
+    labId: "synthetic",
+    statement: "Return zero.",
+    source: "int main() { return 0; }",
+    constraints: [{ id: "C1", text: "Return zero." }],
+  };
+  assert.equal((await router.evaluate(input))[0]?.verdict, "pass");
+  assert.deepEqual(
+    log.map(({ dispatched, attempt }) => [dispatched, attempt]),
+    [
+      [false, 1],
+      [true, 1],
+    ],
+  );
+  await router.evaluate(input);
+  assert.equal(denied.calls.length, 2);
+});
+
+test("bounded 429 retry honors the breaker and never repeats another dispatched failure", async () => {
+  const rejected = {
+    dispatched: true,
+    outcome: "rate_limit",
+    httpStatus: 429,
+    providerRetryAfterMs: 16_000,
+  } as const;
+  let now = 0;
+  let calls = 0;
+  const seen: number[] = [];
+  await evaluateWithQuotaWait(
+    async () => {
+      calls++;
+      return { result: "unsure", entries: [rejected] };
+    },
+    {
+      now: () => now,
+      deadline: 120_000,
+      wait: async (ms) => {
+        seen.push(ms);
+        now += ms;
+      },
+      retryExplicitRateLimit: true,
+    },
+  );
+  assert.equal(calls, 2);
+  assert.deepEqual(seen, [30_100]);
+
+  calls = 0;
+  await evaluateWithQuotaWait(
+    async () => {
+      calls++;
+      return {
+        result: "unsure",
+        entries: [{ ...rejected, providerRetryAfterMs: 65_000 }],
+      };
+    },
+    {
+      now: () => now,
+      deadline: 120_000,
+      wait: async () => assert.fail("Unexpected retry"),
+      retryExplicitRateLimit: true,
+    },
+  );
+  assert.equal(calls, 1);
+});
+
 test("minute quota releases only after enough requests or tokens age out", () => {
   const limiter = new RateLimiter({
     requestsPerMinute: 2,

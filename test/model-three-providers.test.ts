@@ -47,6 +47,44 @@ const throttled = {
   httpStatus: 429,
 } as const;
 
+test("Qwen sends its supported thinking settings and Groq errors redact provider text", async () => {
+  let request: Record<string, unknown> = {};
+  const provider = groq(
+    "qwen/qwen3.8-27b",
+    "synthetic",
+    quota,
+    async (_url, init) => {
+      request = JSON.parse(String(init?.body));
+      return Response.json(
+        {
+          error: {
+            code: "json_validate_failed",
+            type: "invalid_request_error",
+            message: "private source",
+            failed_generation: "private output",
+          },
+        },
+        { status: 400, headers: { "x-request-id": "req-fixture" } },
+      );
+    },
+  );
+  const events: CallLog[] = [];
+  const router = new ModelRouter([provider], opts, (entry) =>
+    events.push(entry),
+  );
+  assert.equal((await router.evaluate(input))[0]?.reason, "rejected");
+  assert.equal(request.reasoning_effort, "low");
+  assert.equal(request.reasoning_format, "parsed");
+  assert.equal(
+    (request.response_format as { json_schema: { strict: boolean } })
+      .json_schema.strict,
+    true,
+  );
+  assert.equal(events[0]?.providerErrorCode, "json_validate_failed");
+  assert.equal(events[0]?.providerRequestId, "req-fixture");
+  assert.doesNotMatch(JSON.stringify(events), /private source|private output/);
+});
+
 test("NVIDIA completion token total includes reasoning tokens only once", async () => {
   const provider = nvidia("selected-fixture", "synthetic", quota, async () =>
     Response.json({

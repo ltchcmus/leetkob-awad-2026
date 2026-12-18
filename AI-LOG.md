@@ -2691,3 +2691,75 @@ provider limits. Added offline tests for both conditions. Added an
 optional load-runner SHA pin before admission and an end-of-run version
 check, with synthetic 80-account retry and drift coverage. Rejected
 attributing an unexplained HTTP 400 to a prompt defect. [Offline audit](docs/verification/pa5-release-readiness.md)
+
+### PA5 model qualification and quota remediation
+
+Codex compared three saved Eval archives before editing. Changed the accounting
+of reservations refused before POST, runner cancellation, and the bounded
+hosted retry for a confirmed short HTTP 429. Added an allowlisted Groq error
+category, scoped bad citations to the affected constraint, and guarded against
+mistaking an owning container's ordinary output for a leak. Tests retain rejection
+of malformed responses and preserve unrelated valid constraint results.
+Rejected replay after ambiguous transport and treating a container as proof of
+a raw allocation leak. No official input or scorer change.
+
+The operator authorized a bounded free-model comparison. Codex recorded 26 actual
+POST attempts across model qualification and focused verification. GPT-OSS 20B
+matched 120B on all ten independent verdicts and was faster in that run. The
+2,048-token 20B confirmation repeated all verdicts. Some citations were
+semantically weaker than their exact source match. The focused historic
+false-positive retest preserved the good binary search and returned unsure
+for the disputed cleanup rather than a deduction. Reported usage totals
+24,974 tokens. The profile was verified free with a USD 0 application cap.
+No new full Eval or production load was executed.
+[Diagnosis and measured evidence](docs/verification/pa5-semantic-remediation.md)
+
+### PA5 fourth Eval ownership follow-up
+
+Codex downloaded and checked the hosted artifact, aligned its source
+with the public fixture and replayed the new ownership evidence guard on
+the archived verdicts. Changed the check to recognize an unrelated
+scalar declaration within an otherwise use-only evidence bundle and
+require more than an object use for a custom class. Genuine pointer
+loss evidence remained eligible. An initial real retest recovered the
+missed cleanup violation while carrying the cleanup fault into a
+separate allocation constraint. Changed the prompt to separate those
+checks. Rejected increasing the token or attempt budgets, adding
+an unconditional second inference, or treating the archive as a new
+official score. No changes to datasets or scorer.
+[Artifact diagnosis](docs/verification/pa5-semantic-remediation.md#fourth-hosted-eval-and-ownership-evidence)
+
+The bounded 20B retest made 13 calls across independent fixtures and
+diagnostics (14,720 measured tokens, Free profile). The final prompt
+separated correct growth from a leak in the independent test. The
+historic cleanup case passed, and a schema-only diagnostic on the
+growth leak returned the correct pair of verdicts after a previous
+schema failure. Codex retained both outcomes. The final candidate
+remains subject to the protected full gate.
+
+### PA5 hosted Eval throughput
+
+Codex measured the saved 49-call run and found the rolling local quota
+wait and fixed post-call gap accounted for nearly all of its duration.
+Changed the hosted run to a shared admission queue with two in-flight
+requests, ordered output, bounded retries, tokenization-based input
+accounting and the existing full completion cap. Benchmarked
+concurrency one through five using historical usage and synthetic work.
+Rejected applying an in-process queue to production's durable execution
+path, shortening the deadline, or assuming cached tokens before their
+reported receipt. Two real 20B calls returned the expected cleanup and
+leak verdicts. The estimated full time remains a simulation result
+pending the protected hosted run.
+[Benchmark and estimates](docs/verification/pa5-semantic-remediation.md#hosted-throughput-verification)
+
+### PA5 Euclidean evidence follow-up
+
+Codex checked the hosted Eval artifact and replayed the scorer for all four
+datasets. The run covered 202 pairs, detected 69 of 70 violations, and made zero
+wrongful deductions. The one miss cited a loop that enumerated common divisors
+as evidence of a Euclidean implementation. Changed the general semantic prompt
+to trace the operand pair through loops and recursive calls. Added independent
+examples of remainder, subtraction, and divisor enumeration. Rejected changing
+official fixtures or adding rules keyed to a submission. Also replaced the
+quota benchmark's artifact-path input with bounded JSON on standard input.
+The earlier Eval applies to its recorded SHA. [Hosted Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50350631013)

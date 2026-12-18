@@ -22,6 +22,7 @@ export function callLog(
     result.usage?.outputTokens,
     result.usage?.reasoningTokens,
   );
+  const cached = result.usage?.cachedInputTokens;
   return {
     correlationId,
     attempt,
@@ -29,6 +30,9 @@ export function callLog(
     model: safe(provider.model) ? provider.model : "redacted",
     ...(modelActual && safe(modelActual) && { modelActual }),
     ...(httpStatus && { httpStatus }),
+    ...(result.providerErrorCode && {
+      providerErrorCode: result.providerErrorCode,
+    }),
     ...(result.quotaLimit && { quotaLimit: result.quotaLimit }),
     ...(result.retryAfterMs !== undefined &&
       result.retryAfterMs > 0 &&
@@ -39,7 +43,18 @@ export function callLog(
       }),
     ...(id && safe(id) && { providerRequestId: id }),
     ...(responseId && safe(responseId) && { providerResponseId: responseId }),
-    ...(Object.keys(tokens).length && { usage: tokens }),
+    ...(Object.keys(tokens).length && {
+      usage: {
+        ...tokens,
+        ...(cached !== undefined &&
+          Number.isSafeInteger(cached) &&
+          cached >= 0 &&
+          cached <= (tokens.inputTokens ?? -1) && {
+            cachedInputTokens: cached,
+          }),
+      },
+    }),
+    ...(result.providerQuota && { providerQuota: result.providerQuota }),
     latencyMs: Math.round(latencyMs),
     outcome: result.kind === "success" ? "success" : result.reason,
     ...(verified

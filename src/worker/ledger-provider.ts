@@ -96,6 +96,7 @@ export function withDurableQuota(
           // Keep the HTTP receipt even if the later validation audit cannot be written.
           const transportLog = {
             httpStatus: receipt.httpStatus,
+            providerErrorCode: receipt.providerErrorCode,
             providerRequestId: receipt.providerRequestId,
             providerResponseId: receipt.providerResponseId,
             modelActual: receipt.modelActual,
