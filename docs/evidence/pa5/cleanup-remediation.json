@@ -108,38 +108,73 @@
     ]
   },
   "realSyntheticSmoke": {
-    "passed": true,
-    "model": "openai/gpt-oss-20b",
-    "scenario": "fixed storage with separate allocation requirement",
-    "httpStatus": 200,
-    "cost": {
-      "amount": 0,
-      "currency": "USD"
-    },
-    "latencyMs": 825,
-    "verdicts": [
+    "fixtures": [
       {
-        "constraint": "cleanup",
-        "verdict": "pass",
-        "source": "model",
-        "lines": []
+        "passed": true,
+        "model": "openai/gpt-oss-20b",
+        "scenario": "fixed storage with separate allocation requirement",
+        "httpStatus": 200,
+        "cost": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "latencyMs": 825,
+        "verdicts": [
+          {
+            "constraint": "cleanup",
+            "verdict": "pass",
+            "source": "model",
+            "lines": []
+          },
+          {
+            "constraint": "allocation",
+            "verdict": "violation",
+            "source": "model",
+            "lines": [2]
+          }
+        ],
+        "pricing": "verified_free",
+        "usage": {
+          "inputTokens": 744,
+          "outputTokens": 61,
+          "reasoningTokens": 107
+        },
+        "timestamp": "2026-12-18T18:58:10.742Z",
+        "lastReportedDailyRequests": 1,
+        "actualCalls": 1
       },
       {
-        "constraint": "allocation",
-        "verdict": "violation",
-        "source": "model",
-        "lines": [2]
+        "verdicts": [
+          {
+            "constraint": "cleanup",
+            "verdict": "violation",
+            "source": "model",
+            "lines": [2, 5, 6]
+          }
+        ],
+        "model": "openai/gpt-oss-20b",
+        "scenario": "growth loses prior allocation",
+        "usage": {
+          "inputTokens": 740,
+          "outputTokens": 76,
+          "reasoningTokens": 75
+        },
+        "timestamp": "2026-12-18T19:01:50.557Z",
+        "latencyMs": 843,
+        "cost": {
+          "amount": 0,
+          "currency": "USD"
+        },
+        "pricing": "verified_free",
+        "httpStatus": 200,
+        "passed": true
       }
     ],
-    "pricing": "verified_free",
-    "usage": {
-      "inputTokens": 744,
-      "outputTokens": 61,
-      "reasoningTokens": 107
-    },
-    "timestamp": "2026-12-18T18:58:10.742Z",
-    "lastReportedDailyRequests": 1,
-    "actualCalls": 1
+    "lastReportedDailyRequests": 0,
+    "reportedTotalTokens": 1803,
+    "passed": 2,
+    "settledUsd": 0,
+    "calls": 2
   },
   "regression": {
     "preFixFailed": 4,

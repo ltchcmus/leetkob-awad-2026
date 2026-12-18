@@ -283,10 +283,11 @@ still depend on the supplied evidence and review.
 
 The offline replay changed exactly one of the 202 archived predictions. The
 original scorer then found zero wrongful deductions, 70/70 recall, 5/202 unsure
-and no missing predictions. The focused live GPT-OSS 20B request correctly
-returned cleanup `pass` and allocation `violation` on an independent synthetic
-array. It used 912 tokens, took 825 ms and settled USD 0. Groq reported one
-remaining daily request, so further focused live cases were stopped. Offline
-regression coverage includes lost allocations, incorrect deallocation, RAII,
-destructors, ownership transfer and conditional exits.
+and no missing predictions. Two focused live GPT-OSS 20B calls verified both
+directions. The fixed array returned cleanup `pass` and allocation `violation`
+in 825 ms. The growth case returned cleanup `violation` in 843 ms and cited
+the original allocation and pointer overwrite. The calls used 1,803 tokens
+and settled USD 0. The final provider response reported zero daily requests
+remaining. Offline regression coverage includes lost allocations, incorrect
+deallocation, RAII, destructors, ownership transfer and conditional exits.
 [Replay and focused request evidence](../evidence/pa5/cleanup-remediation.json)

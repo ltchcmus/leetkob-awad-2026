@@ -2800,7 +2800,7 @@ cleanup without dynamic allocation, mismatched release and early exits.
 Four independent assertions reproduced the guard gap before the fix. Rejected
 changing labels, replacing all cleanup violations with unsure, and changing
 scheduler settings. The offline replay preserved all 70 caught violations and
-changed one wrongful verdict to unsure. One focused real request separately
-validated the allocation and cleanup decisions. Groq reported one remaining
-daily request, which stopped the subsequent focused live checks.
+changed one wrongful verdict to unsure. Two real requests validated the fixed
+array's independent verdicts and a genuine overwrite leak. Groq reported zero
+daily requests after the second call. The requests used 1,803 tokens at USD 0.
 [Diagnosis and evidence](docs/verification/pa5-semantic-remediation.md#cleanup-evidence-follow-up)
