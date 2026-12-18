@@ -32,6 +32,11 @@ The version endpoints report the current PA5 deployment SHA. The PA5 report
 links the public walkthrough procedure, verified runtime evidence, and the load
 test results. Historical tag and deployment provenance is recorded in [PA4.md](PA4.md).
 
+PA5 production uses Groq GPT-OSS 20B with a USD 0 model spending cap. The
+public judge and guarded semantic checker report separate outcomes. TA review
+controls every confirmed deduction and the publication of marks.
+[PA5 production evidence](PA5.md#deployment-and-rollback)
+
 ## PA4 functionality
 
 - Docker-based C++ judging and isolated execution; hard rules run before model inference.

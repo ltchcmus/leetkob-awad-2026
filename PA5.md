@@ -55,7 +55,14 @@ docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
 
 The runner requires an approved HTTPS origin, a fresh synthetic lab, 80 distinct
 enrolled accounts, and read-only metrics access. It emits JSON without credentials.
-[Load setup and evidence status](load/RESULT.md) · [Real-model load follow-up](docs/verification/pa5-real-model-load.md)
+The GPT-OSS 20B candidate handled an 80-account burst in 23 ms of admissions
+and returned 80 AC in 252.695 s with no duplicates or HTTP 5xx. The SLO alert
+fired during the run. [Load report](load/RESULT.md#gpt-oss-20b-release-candidate) · [Real-model load follow-up](docs/verification/pa5-real-model-load.md)
+
+Two traces from the GPT-OSS 20B production burst show admission through final
+verdict, including settled model usage. One model request ran immediately and
+one resumed after the durable quota wait.
+[Production traces](docs/evidence/pa5/gpt-oss-20b-live-traces.json)
 
 ## Deployment and rollback
 
@@ -64,6 +71,11 @@ and the existing [Azure runbook](docs/deployment/azure.md). Keep environment fil
 under `/etc/leetkob`, outside Git, and the SQLite database under `/var/lib/leetkob`.
 Local and staging runs use separate storage and credentials. Production runs Node
 24.11.0, Caddy, a separate API and Worker, and an immutable Linux judge image.
+The 19 December cutover to GPT-OSS 20B verified five marking logins, read-only
+operations access, and the existing appeal decisions after a fresh browser login.
+The two-submission Euclid pilot reached AC twice and correctly identified both
+divisor scans as semantic violations, with exact citations and USD 0 settled.
+[Cutover, access and pilot evidence](docs/evidence/pa5/gpt-oss-20b-cutover-and-pilot.json)
 The cutover verified a SQLite backup, rehearsed the migration and previous-release
 startup against a copy, then verified schema and record counts after switching.
 The 17 December reliability release enabled WAL after the backup. Preserve accepted
