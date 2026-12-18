@@ -1,5 +1,50 @@
 # Load test evidence
 
+## GPT-OSS 20B release candidate
+
+Lab 38 ran on production `ec8623af28dc01124206747f678b0cd718d638ee` on
+19 December 2026 at 01:11 ICT. All 80 synthetic accounts submitted within
+23 ms, all 80 were accepted, and all 80 returned AC. The client observed no
+duplicate admission or HTTP 5xx. The p50 and p95 receipt-to-judge times were
+134.730 s and 242.938 s. The last result arrived 252.695 s after dispatch.
+The runner checked the live SHA before and after the test. The metrics screenshot
+is from the active burst, with 74 pending jobs and active model calls.
+[Runner output](../docs/evidence/pa5/gpt-oss-20b-runner.json) · [Live dashboard](../docs/evidence/pa5/gpt-oss-20b-live-dashboard.png)
+
+The burst missed the 60-second operational SLO even though it met the
+15-minute load criterion. The service-wide alert fired at 01:12:37.239 ICT
+with 20 of 82 eligible submissions within 60 seconds. It includes the two
+pilot submissions. The model limiter first deferred work on the minute token
+window. The durable retry policy released the worker lane for ready judge work
+and resumed semantic work using the stored judge result.
+[Queue-order fix](https://github.com/ltchcmus/leetkob-awad-2026/pull/48) · [Immediate and resumed traces](../docs/evidence/pa5/gpt-oss-20b-live-traces.json)
+
+All 80 checker sets were persisted in 566.819 s (semantic p50 320.669 s,
+p95 564.207 s). GPT-OSS 20B was requested 80 times. Groq returned 75 HTTP 200
+responses with validated `pass` verdicts and five HTTP 429 responses. Four
+`unsure` verdicts reached the lab's 80-call budget and one exhausted its bounded
+quota wait. The worker logged 320 waits and resumes across 58 submissions. Of
+those, 53 reached a validated model pass. The 160 TA reviews remained pending.
+
+Groq reported 48,225 tokens, with 41,100 input (19,456 cached), 4,275 output and
+2,850 reasoning tokens. For admission accounting the ledger charged 61,390
+tokens, including conservative reservations for the five rate-limited calls
+without reported usage. The verified Free profile settled USD 0 with no unknown
+cost rows and no unresolved reservations. No sandbox containers remained. The
+first local quota wait saw 8 requests and 5,474 tokens in the rolling minute.
+The minute token limit accounted for 273 of the 320 deferrals.
+
+The judge ran in a single worker lane. Across 114 host samples, CPU peaked at
+55.56%, I/O wait at 49.29%, minimum available memory was 2,976.2 MiB, and swap
+was unused. Neither application service restarted. The single judge lane and
+disk wait constrained judge throughput. The minute token window constrained
+semantic throughput. The load client was observed on bridge networking with
+no mounts and no privilege. The separate judge kept its pinned image and
+isolation policy.
+[Final ledger, host and SLO measurements](../docs/evidence/pa5/gpt-oss-20b-load-audit.json)
+
+## Earlier runs
+
 The 17 December 2026 production retest passed at 02:18 ICT on
 `e48ba53d517f1fc5baf877be9f001ef1b5acc09d`. The target was
 [lethanhcong.click](https://lethanhcong.click/ui/) and the workload was one C++

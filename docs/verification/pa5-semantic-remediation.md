@@ -221,3 +221,32 @@ and sandbox resource policy. Its controlled-clock 80-account result was
 19:08 synthetic hosted scheduler benchmark used a heavier 111,780-token
 workload and is not a production timing. The real 80-account run must
 confirm judge and semantic completion separately on the deployed SHA.
+
+## Successful hosted Eval and Euclid follow-up
+
+The protected Eval at `cc97d5b15976237b09cc5e14ce261378869938a4` returned
+202 scored pairs and zero wrongful deductions. The scheduler took 12:02.341,
+made 49 POSTs and reported 72,909 total tokens and USD 0 on the verified Free
+profile. All 49 requests returned HTTP 200. The response guards accepted 45,
+rejected two on schema and two on evidence. [Hosted run and original artifact](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50350631013)
+
+| Dataset      | Pairs | Violations found | Unsure | Wrongful deductions |
+| ------------ | ----: | ---------------: | -----: | ------------------: |
+| Official Dev |   102 |            36/37 |      4 |                   0 |
+| Own Cases    |    10 |              3/3 |      0 |                   0 |
+| PA4 Extra    |    10 |              6/6 |      0 |                   0 |
+| PA4 Baseline |    80 |            24/24 |      0 |                   0 |
+
+The one missed violation cited lines 5–7 in `gcd-euclid/s06` C2, where the
+program counts candidate divisors downward and tests each against unchanged
+operands. The cited source exists. The verdict interpreted divisor enumeration
+as the Euclidean algorithm. The scoped prompt now tells the model to trace the
+operands through loops or recursion. Offline regressions cover remainder,
+repeated subtraction, and divisor enumeration in both loops and recursion.
+
+The follow-up was merged at `ec8623af28dc01124206747f678b0cd718d638ee`.
+Two submissions of a synthetic divisor-scan fixture in production lab 37 reached
+AC and both returned `violation` with matching original-line citations from GPT-OSS 20B.
+Both requests returned HTTP 200 and settled 1,616 tokens at USD 0 total.
+The exact final revision still requires its own protected full Eval.
+[Pilot and original-line verification](../evidence/pa5/gpt-oss-20b-cutover-and-pilot.json)

@@ -1,0 +1,387 @@
+{
+  "sha": "ec8623af28dc01124206747f678b0cd718d638ee",
+  "labId": 38,
+  "host": {
+    "labId": 38,
+    "observedFrom": "2026-12-19T01:11:30.054926+07:00",
+    "observedTo": "2026-12-19T01:21:00.05211+07:00",
+    "sampleCount": 114,
+    "successfulSampleCount": 114,
+    "sampleErrors": {},
+    "processorUtilizationPct": {
+      "peak": 55.56,
+      "median": 2.68
+    },
+    "ioWaitPct": {
+      "peak": 49.29,
+      "median": 9.56
+    },
+    "memoryMinAvailableMiB": 2976.2,
+    "swapMaxUsedMiB": 0.0,
+    "loadAverageOneMinutePeak": 3.29,
+    "peakPendingQueue": 80,
+    "finalQueue": {
+      "completed": 80
+    },
+    "workerCpuPctOfOneCore": {
+      "peak": 3.37,
+      "median": 1.53
+    },
+    "workerMemoryPeakMiB": 119.44140625,
+    "workerLeaseBusySampleShare": 0.4386,
+    "containerPolicyObserved": ["[] false bridge"],
+    "model": {
+      "calls": 80,
+      "submissions": 76,
+      "meanLatencyMs": 523.65,
+      "timeouts": 0,
+      "errors": 5,
+      "outcomesUnavailable": 0
+    },
+    "spend": [
+      {
+        "labId": 38,
+        "provider": "gemini",
+        "capMicrousd": 0,
+        "settledMicrousd": null,
+        "unsettledOrUnknown": 0
+      },
+      {
+        "labId": 38,
+        "provider": "groq",
+        "capMicrousd": 0,
+        "settledMicrousd": 0,
+        "unsettledOrUnknown": 0
+      },
+      {
+        "labId": 38,
+        "provider": "nvidia",
+        "capMicrousd": 0,
+        "settledMicrousd": null,
+        "unsettledOrUnknown": 0
+      }
+    ],
+    "slo": {
+      "minimumShare": 0.95,
+      "targetMs": 60000,
+      "transitions": [
+        {
+          "at": 1797617557239,
+          "state": "firing",
+          "eligible": 82,
+          "withinTarget": 20
+        },
+        {
+          "at": 1797491534445,
+          "state": "recovered",
+          "eligible": 3,
+          "withinTarget": 3
+        },
+        {
+          "at": 1797465256432,
+          "state": "firing",
+          "eligible": 83,
+          "withinTarget": 27
+        },
+        {
+          "at": 1797449624339,
+          "state": "recovered",
+          "eligible": 1,
+          "withinTarget": 1
+        },
+        {
+          "at": 1797448792624,
+          "state": "firing",
+          "eligible": 82,
+          "withinTarget": 28
+        },
+        {
+          "at": 1797448702582,
+          "state": "recovered",
+          "eligible": 2,
+          "withinTarget": 2
+        },
+        {
+          "at": 1797447425201,
+          "state": "firing",
+          "eligible": 2,
+          "withinTarget": 1
+        }
+      ]
+    },
+    "runId": "41102e6c-e458-4114-a0d7-4f7ee9901708",
+    "origin": "https://lethanhcong.click",
+    "sha": "ec8623af28dc01124206747f678b0cd718d638ee",
+    "finalSha": "ec8623af28dc01124206747f678b0cd718d638ee",
+    "firstSentAt": "2026-12-18T18:11:31.099Z",
+    "lastSentAt": "2026-12-18T18:11:31.122Z",
+    "dispatchWindowMs": 23,
+    "attempted": 80,
+    "accepted": 80,
+    "final": 80,
+    "failed": 0,
+    "duplicateCount": 0,
+    "rosterVerified": true,
+    "httpStatuses": {
+      "200": 5383,
+      "202": 80
+    },
+    "serverErrors": 0,
+    "receiptToObservedJudgeMs": {
+      "p50": 134730,
+      "p95": 242938
+    },
+    "queueDrainMs": 252695.443374,
+    "modelSubmissions": 32,
+    "modelCalls": 32,
+    "pass": true,
+    "spendObservedAfterChecker": [
+      {
+        "labId": 38,
+        "provider": "gemini",
+        "capMicrousd": 0,
+        "settledMicrousd": null,
+        "unsettledOrUnknown": 0
+      },
+      {
+        "labId": 38,
+        "provider": "groq",
+        "capMicrousd": 0,
+        "settledMicrousd": 0,
+        "unsettledOrUnknown": 0
+      },
+      {
+        "labId": 38,
+        "provider": "nvidia",
+        "capMicrousd": 0,
+        "settledMicrousd": null,
+        "unsettledOrUnknown": 0
+      }
+    ],
+    "judgeCounts": {
+      "AC": 80
+    },
+    "failureCounts": {}
+  },
+  "ledger": {
+    "labId": 38,
+    "reviewStates": [
+      {
+        "constraint_id": "C1",
+        "origin": "hard-rule",
+        "verdict": "pass",
+        "reason": null,
+        "count": 80
+      },
+      {
+        "constraint_id": "C2",
+        "origin": "guardrail",
+        "verdict": "unsure",
+        "reason": "lab_budget",
+        "count": 4
+      },
+      {
+        "constraint_id": "C2",
+        "origin": "guardrail",
+        "verdict": "unsure",
+        "reason": "quota_wait_exhausted",
+        "count": 1
+      },
+      {
+        "constraint_id": "C2",
+        "origin": "model",
+        "verdict": "pass",
+        "reason": null,
+        "count": 75
+      }
+    ],
+    "semanticVerdicts": {
+      "pass": 75,
+      "violation": 0,
+      "unsure": 5
+    },
+    "unsureReasons": {
+      "lab_budget": 4,
+      "quota_wait_exhausted": 1
+    },
+    "roster": {
+      "submissions": 80,
+      "distinctStudents": 80
+    },
+    "semanticQueueDrainMs": 566819,
+    "actualModels": {
+      "openai/gpt-oss-20b": 75,
+      "unavailable": 5
+    },
+    "requestedModels": {
+      "openai/gpt-oss-20b": 80
+    },
+    "submissionsDispatched": 76,
+    "httpResponses": 80,
+    "successfulProviderResponses": 75,
+    "terminalQueue": {
+      "completed": 80
+    },
+    "judgeStatuses": {
+      "AC": 80
+    },
+    "judgeMs": {
+      "count": 80,
+      "sum": 10451121,
+      "p50": 132389,
+      "p95": 238495
+    },
+    "withinJudgeSlo": 18,
+    "semanticMs": {
+      "count": 80,
+      "sum": 23558755,
+      "p50": 320669,
+      "p95": 564207
+    },
+    "deferredAttempts": 320,
+    "resumedModelPasses": 53,
+    "deferredSubmissions": 58,
+    "resumeWaitMs": {
+      "count": 320,
+      "sum": 13043264,
+      "p50": 46752,
+      "p95": 72799
+    },
+    "deferralReasons": {
+      "minute_tokens": 273,
+      "provider_cooldown": 43,
+      "rate_limit": 4
+    },
+    "preDispatchDecisions": {
+      "minute_tokens": 273,
+      "provider_cooldown": 43,
+      "lab_budget": 4
+    },
+    "transportCalls": 80,
+    "transportOutcomes": {
+      "success": 75,
+      "rate_limit": 5
+    },
+    "httpStatus": {
+      "200": 75,
+      "429": 5
+    },
+    "validatedOutcomes": {
+      "success": 75,
+      "rate_limit": 5
+    },
+    "receiptIds": 80,
+    "responseIds": 75,
+    "latencyMs": {
+      "count": 80,
+      "sum": 41892,
+      "p50": 544,
+      "p95": 812
+    },
+    "tokens": {
+      "input_tokens": {
+        "count": 75,
+        "sum": 41100,
+        "p50": 548,
+        "p95": 548
+      },
+      "cached_input_tokens": {
+        "count": 41,
+        "sum": 19456,
+        "p50": 512,
+        "p95": 512
+      },
+      "output_tokens": {
+        "count": 75,
+        "sum": 4275,
+        "p50": 57,
+        "p95": 57
+      },
+      "reasoning_tokens": {
+        "count": 75,
+        "sum": 2850,
+        "p50": 38,
+        "p95": 38
+      },
+      "usage_tokens": {
+        "count": 75,
+        "sum": 48225,
+        "p50": 643,
+        "p95": 643
+      }
+    },
+    "chargedTokens": 61390,
+    "settledMicrousd": 0,
+    "unknownCostRows": 0,
+    "staleReservationsAcrossLabs": [],
+    "sandboxLabeledContainers": 0,
+    "serviceRestarts": {
+      "leetkob-api.service": 0,
+      "leetkob-worker.service": 0
+    },
+    "sqlite": {
+      "journalMode": "wal",
+      "allocatedPages": 3544,
+      "unusedPages": 0,
+      "pageSizeBytes": 4096,
+      "walBytesAtAudit": 4420792
+    },
+    "checks": {
+      "roster": true,
+      "judgeFinal": true,
+      "terminalChecker": true,
+      "selectedModelObserved": true,
+      "selectedModelConsistent": true,
+      "settlement": true
+    }
+  },
+  "traceAndQuota": {
+    "labId": 38,
+    "groqPolicy": {
+      "rpm": 10,
+      "rpd": 100,
+      "tpm": 8000,
+      "tpd": 200000,
+      "max_calls": 80,
+      "max_tokens": 100000,
+      "max_cost": 0,
+      "verified_free": 1
+    },
+    "firstWaitRollingMinute": {
+      "observedAtMs": 1797617515013,
+      "scheduledDelayMs": 14466,
+      "charged_calls": 8,
+      "charged_tokens": 5474
+    },
+    "traceStageCounts": [
+      {
+        "stage": "judge.stored",
+        "count": 80
+      },
+      {
+        "stage": "model.quota.resume",
+        "count": 320
+      },
+      {
+        "stage": "model.quota.wait",
+        "count": 320
+      },
+      {
+        "stage": "sandbox.compile",
+        "count": 75
+      },
+      {
+        "stage": "sandbox.run",
+        "count": 80
+      },
+      {
+        "stage": "verdict.stored",
+        "count": 80
+      }
+    ],
+    "requiredReviews": {
+      "total": 160,
+      "pending": 160
+    }
+  }
+}

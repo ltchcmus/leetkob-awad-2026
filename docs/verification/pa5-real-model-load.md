@@ -1,5 +1,9 @@
 # PA5 real-model load follow-up
 
+The GPT-OSS 20B production pilot verified two AC results, two correct Euclid
+violation verdicts and two matching source citations. See the release load report
+for the accompanying 80-account run. [Pilot](../evidence/pa5/gpt-oss-20b-cutover-and-pilot.json) · [Load report](../../load/RESULT.md)
+
 ## Production diagnosis
 
 The API and UI ran `b5f2b8f75e47abe3243a1aa5cbf3c99adf08d285` when the production

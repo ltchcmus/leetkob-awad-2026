@@ -2763,3 +2763,29 @@ examples of remainder, subtraction, and divisor enumeration. Rejected changing
 official fixtures or adding rules keyed to a submission. Also replaced the
 quota benchmark's artifact-path input with bounded JSON on standard input.
 The earlier Eval applies to its recorded SHA. [Hosted Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50350631013)
+
+### PA5 production candidate verification
+
+Codex checked the merged tree against hosted Quality and Sandbox, rehearsed
+the candidate and previous release against a SQLite backup, deployed GPT-OSS
+20B, and verified the public API and UI version, all five marking accounts,
+and the approved appeal after browser reload. The assistant's prior replay
+tool accepted a local artifact pathname. SonarCloud caught that filesystem
+boundary issue. Changed the tool to consume bounded JSON and the new analysis
+passed. The owner authorized the Euclid change and retained approval of the
+final full Eval. [PR #49](https://github.com/ltchcmus/leetkob-awad-2026/pull/49) ·
+[Cutover and live pilot](docs/evidence/pa5/gpt-oss-20b-cutover-and-pilot.json)
+
+Two real pilot calls returned the expected `violation` with matching source
+lines. The 1,616 charged tokens settled at USD 0. The 80-account burst returned
+80 AC in 252.695 seconds, with no duplicate admissions or HTTP 5xx. Changed the
+report to distinguish that load result from the missed 60-second operational
+SLO. Rejected counting the older archived Eval as verification of the release
+candidate. [Load results](load/RESULT.md#gpt-oss-20b-release-candidate)
+
+The final join checked the durable ledger and all 80 terminal checker sets.
+Groq returned 75 valid passes and five HTTP 429s. Four budget outcomes and one
+quota-wait exhaustion stayed `unsure` for TA review. Provider-reported usage was
+48,225 tokens. The ledger charged 61,390 with conservative accounting, settled
+USD 0 and left no unresolved reservations. Rejected using the runner's earlier
+model snapshot as the final count. [Reconciled audit](docs/evidence/pa5/gpt-oss-20b-load-audit.json)
