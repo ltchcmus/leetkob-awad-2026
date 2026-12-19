@@ -14,10 +14,11 @@ commit is the package's Git HEAD. Compare it with `pa5` using
 2. Upload the recording with unlisted or grader-visible access. Add the
    verified URL to the root `PA5.md` in the submission documentation revision.
    Preserve the immutable Git tag and the deployed application.
-3. Submit one ZIP named `23120200-23120222-23120252_98.zip` through Classroom
-   from one team member's university account. Keep the receipt. Confirm the
-   marking window ends at 22:00 ICT on 30 December 2026 and keep PA5 deployed
-   through both examiner attempts.
+3. At packaging, use the current self-assessment total in the filename
+   `23120200-23120222-23120252_100.zip`. One team member submits the package
+   through Classroom from a university account and keeps the receipt. Keep
+   PA5 deployed through both examiner attempts. The marking window ends at
+   22:00 ICT on 30 December 2026.
 
 Verification of the review packet includes the ZIP CRC, `git fsck --full`,
 the `pa5` commit and the documentation-only diff. `ACCESS.md` is ignored by

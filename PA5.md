@@ -88,18 +88,22 @@ admitted work through transient failures.
 
 ## Verified CI and semantic evaluation
 
-| Tag workflow                                                                                              | Result                                                                                                                      |
-| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| [Quality](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251764)                         | Lint, format, typecheck, 643 backend tests and frontend checks passed.                                                      |
-| [Sandbox](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251672)                         | 104 tests passed, including M1–M9. Cleanup found zero sandbox containers.                                                   |
-| [Azure release bundle](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251807)            | The archive checksum and all 794 files matched the tag.                                                                     |
-| [Full Eval, attempt 2](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251687/attempts/2) | All four sets passed. The scorer verified 202 complete predictions, 69/70 recall, five unsure and zero wrongful deductions. |
+| Tag workflow                                                                                              | Result                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| [Quality](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251764)                         | Lint, format, typecheck, 643 backend tests and frontend checks passed.                                                    |
+| [Sandbox](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251672)                         | 104 tests passed, including M1–M9. Cleanup found zero sandbox containers.                                                 |
+| [Azure release bundle](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251807)            | The archive checksum and all 794 files matched the tag.                                                                   |
+| [Full Eval, attempt 2](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251687/attempts/2) | All four sets passed with 202/202 predictions, 69/70 recall (98.57%), 5/202 unsure (2.48%), and zero wrongful deductions. |
 
-GPT-OSS 20B reported **72,792 tokens across 49 HTTP 200 requests**, USD 0 and
-zero retries. The evaluator completed in **11:00.924**. The shared quota queue
+Official dataset integrity verified 128 files. GPT-OSS 20B reported **72,792
+tokens across 49 HTTP 200 requests**, USD 0 and zero retries. The evaluator
+completed in **11:00.924**. The shared quota queue
 supported two concurrent requests with token reservations and receipt-based
 settlement. The checker validates original-line citations and keeps cleanup,
 allocation and capacity-growth obligations independent. Final deductions and
 Publish remain under TA authority. The `real-model` check is required on
 `main`. [Exact-tag metrics and checksums](docs/evidence/pa5/tag-release-verification.json) ·
 [Historical comparison](docs/verification/pa5-semantic-remediation.md)
+
+The [self-assessment](SELF_ASSESSMENT_REPORT.md) maps the verified release,
+production measurements and engineering evidence to all six PA5 criteria.

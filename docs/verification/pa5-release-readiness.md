@@ -31,13 +31,13 @@ and configuration paths.
 
 ## Exact-tag gate
 
-| Dataset      |   Pairs | Violations caught |        Unsure | Wrongful | Missing |
-| ------------ | ------: | ----------------: | ------------: | -------: | ------: |
-| Official Dev |     102 |    36/37 (97.30%) |     5 (4.90%) |        0 |       0 |
-| Own Cases    |      10 |        3/3 (100%) |             0 |        0 |       0 |
-| PA4 Extra    |      10 |        6/6 (100%) |             0 |        0 |       0 |
-| PA4 Baseline |      80 |      24/24 (100%) |             0 |        0 |       0 |
-| **Total**    | **202** |         **69/70** | **5 (2.48%)** |    **0** |   **0** |
+| Dataset      |   Pairs |  Violations caught |        Unsure | Wrongful | Missing |
+| ------------ | ------: | -----------------: | ------------: | -------: | ------: |
+| Official Dev |     102 |     36/37 (97.30%) |     5 (4.90%) |        0 |       0 |
+| Own Cases    |      10 |         3/3 (100%) |             0 |        0 |       0 |
+| PA4 Extra    |      10 |         6/6 (100%) |             0 |        0 |       0 |
+| PA4 Baseline |      80 |       24/24 (100%) |             0 |        0 |       0 |
+| **Total**    | **202** | **69/70 (98.57%)** | **5 (2.48%)** |    **0** |   **0** |
 
 The original scorer reproduced all four hosted outcomes. Official integrity
 verified 128 files. GPT-OSS 20B handled 49 HTTP 200 requests, 72,792 reported

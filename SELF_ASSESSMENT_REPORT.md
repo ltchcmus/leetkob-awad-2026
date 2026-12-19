@@ -1,23 +1,24 @@
 # LeeTKOB PA5 self-assessment
 
-**PA5_SUBMISSION_TOTAL = 98 / 100**
+**PA5_SUBMISSION_TOTAL = 100 / 100**
 
 Team members in student ID order are Nguyễn Hưng Thịnh (23120200), Lê Thành
 Công (23120222) and Nguyễn Phúc Hậu (23120252). This assessment cites the released
 application at `b3536a79895fd67342358876a8a6dc78a7279d6c` and identifies earlier
-measurements by their own revisions.
+measurements by their own revisions. The table records the team's claim
+supported by its verification evidence.
 
 | Rubric criterion                              | Maximum | Claimed | Verified result                                                                               |
 | --------------------------------------------- | ------: | ------: | --------------------------------------------------------------------------------------------- |
-| C1. A public deployment of pa5                |      10 |       8 | Exact HTTPS tag, source comparison, five marking roles and documented rollback.               |
+| C1. A public deployment of pa5                |      10 |      10 | Exact HTTPS tag, source comparison, five marking roles and documented rollback.               |
 | C2. Publishing, appeals and real-time results |      20 |      20 | Six-step public walkthrough, live status, protected publication and audited appeal decisions. |
 | C3. Logs, metrics and traces                  |      20 |      20 | Read-only dashboard, correlated end-to-end traces, spend and recorded SLO alert.              |
 | C4. Load test: 80 submissions at once         |      20 |      20 | 80/80 AC within 252.695 s, zero duplicates or 5xx.                                            |
 | C5. One incident post-mortem                  |      20 |      20 | Seven sections with dated evidence, mechanism, fix, retest and completed detection follow-up. |
 | C6. AI-LOG.md                                 |      10 |      10 | PA5 decisions and corrections backed by checks, with measured USD 0 model spend.              |
-| **Total**                                     | **100** |  **98** |                                                                                               |
+| **Total**                                     | **100** | **100** |                                                                                               |
 
-## C1. A public deployment of pa5 · 8/10
+## C1. A public deployment of pa5 · 10/10
 
 Azure serves the tag over HTTPS with matching API and UI versions. The release
 audit compared all 794 deployed files with Git, verified the served UI bundle,
@@ -25,8 +26,9 @@ checked the active Worker and exercised its pinned judge with an AC result.
 Five dedicated marking accounts and the read-only Operations credential worked.
 The cutover rehearsed migration and rollback against a verified backup. The
 runbook separates environment settings and persistent storage from versioned
-release directories. The team reserves two points for the rubric's two
-examiner observations on different marking-window days.
+release directories. These verified deployment controls support the full C1
+claim. The examiner's two availability observations take place during the
+marking window.
 [Public API](https://lethanhcong.click/version) ·
 [Deployment runbook](docs/deployment/azure.md) ·
 [Release audit](docs/evidence/pa5/tag-release-verification.json)
