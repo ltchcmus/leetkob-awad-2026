@@ -33,10 +33,10 @@ export function localTimeZoneLabel(date: Date = new Date()): string {
   return `${zone} (UTC${sign}${hh}:${mm})`;
 }
 
-export function formatLocal(iso: string): string {
+export function formatLocal(iso: string, locale = 'vi-VN'): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('vi-VN', { hour12: false });
+  return d.toLocaleString(locale, { hour12: false });
 }
 
 /** value for <input type="datetime-local"> (local wall-clock, minute precision). */

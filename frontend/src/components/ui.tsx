@@ -58,7 +58,7 @@ export function DecisionBadge({ decision }: { decision: TaDecision | null }) {
   if (decision === null)
     return (
       <Badge tone="gray" icon="…">
-        TA: chưa quyết định
+        TA: undecided
       </Badge>
     );
   if (decision === 'pass')
@@ -118,7 +118,15 @@ export function Spinner({ label }: { label?: string }) {
   );
 }
 
-export function CopyButton({ value, label = 'Sao chép' }: { value: string; label?: string }) {
+export function CopyButton({
+  value,
+  label,
+  english = false,
+}: {
+  value: string;
+  label?: string;
+  english?: boolean;
+}) {
   const toast = useToast();
   const [done, setDone] = useState(false);
   return (
@@ -131,11 +139,16 @@ export function CopyButton({ value, label = 'Sao chép' }: { value: string; labe
           .writeText(value)
           .then(() => {
             setDone(true);
-            toast('success', 'Đã sao chép vào clipboard.');
+            toast('success', english ? 'Copied to clipboard.' : 'Đã sao chép vào clipboard.');
             window.setTimeout(() => setDone(false), 1500);
           })
           .catch(() =>
-            toast('error', 'Trình duyệt chặn clipboard. Hãy chọn và sao chép thủ công.'),
+            toast(
+              'error',
+              english
+                ? 'Clipboard access was blocked. Select and copy the text manually.'
+                : 'Trình duyệt chặn clipboard. Hãy chọn và sao chép thủ công.',
+            ),
           );
       }}
     >
@@ -144,7 +157,7 @@ export function CopyButton({ value, label = 'Sao chép' }: { value: string; labe
       ) : (
         <Copy size={14} aria-hidden="true" />
       )}
-      {done ? 'Đã chép' : label}
+      {done ? (english ? 'Copied' : 'Đã chép') : (label ?? (english ? 'Copy' : 'Sao chép'))}
     </button>
   );
 }
@@ -153,17 +166,19 @@ export function ErrorBanner({
   error,
   title,
   children,
+  english = false,
 }: {
   error: unknown;
+  english?: boolean;
   title?: string;
   children?: ReactNode;
 }) {
   const api = error instanceof ApiError ? error : null;
   return (
     <div className="banner banner-error" role="alert">
-      <strong>{title ?? 'Yêu cầu thất bại'}</strong>
-      <p>{describeError(error)}</p>
-      {api && api.detail && api.kind !== 'timeout' ? (
+      <strong>{title ?? (english ? 'Request failed' : 'Yêu cầu thất bại')}</strong>
+      <p>{describeError(error, english)}</p>
+      {api && api.detail && api.kind !== 'timeout' && !api.network && api.status > 0 ? (
         <p className="muted small">Server: {api.detail}</p>
       ) : null}
       {api && api.retryAfterMs !== null ? (
@@ -173,7 +188,7 @@ export function ErrorBanner({
         <ul className="field-errors">
           {api.fieldErrors.map((f, i) => (
             <li key={i}>
-              <code>{f.pointer || '(chung)'}</code> — {f.detail}
+              <code>{f.pointer || (english ? '(general)' : '(chung)')}</code> — {f.detail}
             </li>
           ))}
         </ul>
@@ -206,7 +221,7 @@ export function PageHeader({
   subtitle,
   actions,
 }: {
-  crumb: string;
+  crumb?: string;
   title: string;
   subtitle?: string;
   actions?: ReactNode;
@@ -214,7 +229,7 @@ export function PageHeader({
   return (
     <div className="page-header">
       <div>
-        <p className="crumb">{crumb}</p>
+        {crumb === undefined ? null : <p className="crumb">{crumb}</p>}
         <h1>{title}</h1>
         {subtitle ? <p className="muted">{subtitle}</p> : null}
       </div>
