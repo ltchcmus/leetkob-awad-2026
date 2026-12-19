@@ -1,20 +1,21 @@
 import { useState } from 'react';
 import { PageHeader } from '../components/ui';
 import { normalizeUuid } from '../lib/validation';
-import { useSession } from '../state/session';
+import { useSession, useWorkspaceCopy } from '../state/session';
 
 const sections = {
-  requests: 'Lưu lượng và lỗi HTTP',
-  queue: 'Hàng đợi',
-  judge: 'Thời gian chấm',
-  model: 'Lượt gọi mô hình',
-  verdicts: 'Verdict và tỷ lệ unsure',
-  spend: 'Chi phí và hạn mức theo lab',
-  slo: 'Mục tiêu và lịch sử cảnh báo',
-};
+  requests: ['Lưu lượng và lỗi HTTP', 'HTTP traffic and errors'],
+  queue: ['Hàng đợi', 'Queue'],
+  judge: ['Thời gian chấm', 'Judging time'],
+  model: ['Lượt gọi mô hình', 'Model requests'],
+  verdicts: ['Verdict và tỷ lệ unsure', 'Verdicts and unsure rate'],
+  spend: ['Chi phí và hạn mức theo lab', 'Spending and limits by lab'],
+  slo: ['Mục tiêu và lịch sử cảnh báo', 'Service objectives and alert history'],
+} as const;
 
 export function OperationsPage() {
   const { identity } = useSession();
+  const copy = useWorkspaceCopy();
   const useAdminSession = identity?.role === 'admin' && !identity.demo;
   const [token, setToken] = useState('');
   const [lookup, setLookup] = useState('');
@@ -30,7 +31,7 @@ export function OperationsPage() {
     setTrace(null);
     const id = lookup.trim() ? normalizeUuid(lookup) : null;
     if (lookup.trim() && !id) {
-      setError('UUID bài nộp không hợp lệ.');
+      setError(copy('UUID bài nộp không hợp lệ.', 'Invalid submission UUID.'));
       return;
     }
     setBusy(true);
@@ -39,7 +40,12 @@ export function OperationsPage() {
     try {
       const result = await fetch('/v1/ops/metrics', { headers, signal, redirect: 'error' });
       if (!result.ok) {
-        setError(`Không đọc được số liệu (HTTP ${result.status}).`);
+        setError(
+          copy(
+            `Không đọc được số liệu (HTTP ${result.status}).`,
+            `Could not load metrics (HTTP ${result.status}).`,
+          ),
+        );
         return;
       }
       setMetrics((await result.json()) as Record<string, unknown>);
@@ -51,13 +57,20 @@ export function OperationsPage() {
       if (id) {
         const result = await fetch(`/v1/ops/traces/${id}`, { headers, signal, redirect: 'error' });
         if (!result.ok) {
-          setError(`Không đọc được trace (HTTP ${result.status}).`);
+          setError(
+            copy(
+              `Không đọc được trace (HTTP ${result.status}).`,
+              `Could not load the trace (HTTP ${result.status}).`,
+            ),
+          );
           return;
         }
         setTrace((await result.json()) as unknown);
       }
     } catch {
-      setError('Không kết nối được dịch vụ quan sát.');
+      setError(
+        copy('Không kết nối được dịch vụ quan sát.', 'Could not reach the monitoring service.'),
+      );
     } finally {
       setBusy(false);
     }
@@ -65,15 +78,7 @@ export function OperationsPage() {
 
   return (
     <>
-      <PageHeader
-        crumb="Vận hành"
-        title="Quan sát hệ thống"
-        subtitle={
-          useAdminSession
-            ? 'Chỉ đọc. Bạn đang dùng quyền Admin.'
-            : 'Chỉ đọc. Dùng mã truy cập riêng dành cho quan sát.'
-        }
-      />
+      <PageHeader title={copy('Quan sát hệ thống', 'System monitoring')} />
       <form
         className="card"
         onSubmit={(e) => {
@@ -82,12 +87,16 @@ export function OperationsPage() {
         }}
       >
         <label className="field">
-          <span>Mã truy cập</span>
+          <span className="label">{copy('Mã truy cập quan sát', 'Monitoring access token')}</span>
           <input
             type="password"
             autoComplete="off"
             required={!useAdminSession}
-            placeholder={useAdminSession ? 'Để trống để dùng phiên Admin' : undefined}
+            placeholder={
+              useAdminSession
+                ? copy('Để trống để dùng phiên Admin', 'Leave blank to use your admin session')
+                : undefined
+            }
             value={token}
             onChange={(e) => {
               setToken(e.target.value);
@@ -97,23 +106,33 @@ export function OperationsPage() {
           />
         </label>
         <label className="field">
-          <span>Trace theo UUID bài nộp</span>
-          <input value={lookup} onChange={(e) => setLookup(e.target.value)} />
+          <span className="label">
+            {copy('UUID bài nộp (tùy chọn)', 'Submission UUID (optional)')}
+          </span>
+          <input
+            type="text"
+            value={lookup}
+            onChange={(e) => setLookup(e.target.value)}
+            placeholder={copy('Nhập UUID để xem trace', 'Enter a UUID to view the trace')}
+            autoComplete="off"
+            spellCheck={false}
+          />
         </label>
         <button className="btn btn-primary" disabled={busy} type="submit">
-          {busy ? 'Đang tải…' : 'Tải số liệu'}
+          {busy ? copy('Đang tải…', 'Loading…') : copy('Tải số liệu', 'Load metrics')}
         </button>
         {error && <p role="alert">{error}</p>}
       </form>
       {metrics && (
         <>
           <p>
-            Thời điểm: {String(metrics.at)} · Commit: {version ?? 'chưa xác minh'}
+            {copy('Thời điểm', 'Timestamp')}: {String(metrics.at)} · Commit:{' '}
+            {version ?? copy('chưa xác minh', 'unverified')}
           </p>
           <div className="grid-2">
-            {Object.entries(sections).map(([key, title]) => (
+            {Object.entries(sections).map(([key, [vi, en]]) => (
               <section className="card" key={key}>
-                <h2>{title}</h2>
+                <h2>{copy(vi, en)}</h2>
                 <pre>{JSON.stringify(metrics[key], null, 2)}</pre>
               </section>
             ))}
@@ -122,7 +141,7 @@ export function OperationsPage() {
       )}
       {trace != null && (
         <section className="card top-gap">
-          <h2>Trace bài nộp</h2>
+          <h2>{copy('Trace bài nộp', 'Submission trace')}</h2>
           <pre>{JSON.stringify(trace, null, 2)}</pre>
         </section>
       )}
