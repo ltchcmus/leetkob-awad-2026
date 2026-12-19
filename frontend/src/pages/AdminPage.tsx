@@ -1,3 +1,4 @@
+import { Select } from '../components/ui/controls';
 import { useCallback, useEffect, useState } from 'react';
 import { isAbort } from '../api/client';
 import type { AccountSummary, ClassMember, ClassSummary } from '../api/types';
@@ -131,7 +132,7 @@ export function AdminPage() {
                       <div className="mono small">{account.username}</div>
                     </td>
                     <td>
-                      <select
+                      <Select
                         value={account.role}
                         disabled={account.role === 'admin'}
                         onChange={(event) =>
@@ -143,7 +144,7 @@ export function AdminPage() {
                         <option value="student">Student</option>
                         <option value="ta">TA</option>
                         <option value="admin">Admin</option>
-                      </select>
+                      </Select>
                     </td>
                     <td>
                       {account.disabled ? 'Đã khoá' : 'Hoạt động'}
@@ -175,7 +176,7 @@ export function AdminPage() {
           <h2>Lớp và thành viên</h2>
         </div>
         <div className="row">
-          <select
+          <Select
             value={classId ?? ''}
             onChange={(event) => {
               const id = Number(event.target.value);
@@ -188,7 +189,7 @@ export function AdminPage() {
                 {item.name} (#{item.id})
               </option>
             ))}
-          </select>
+          </Select>
           <input
             value={className}
             onChange={(event) => setClassName(event.target.value)}

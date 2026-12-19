@@ -1,5 +1,5 @@
 .connect-wrap {
-  max-width: 520px;
+  max-width: 440px;
   margin: 12px auto 0;
 }
 .connect-card {
@@ -32,7 +32,7 @@
 }
 .ws-option.selected {
   border-color: var(--primary);
-  background: #f1f6ff;
+  background: var(--primary-soft);
 }
 .ws-option small {
   display: block;

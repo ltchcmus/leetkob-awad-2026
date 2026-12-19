@@ -11,6 +11,9 @@ body {
   background: var(--bg);
   color: var(--text);
   font: 14px/1.55 var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-variant-numeric: tabular-nums;
 }
 h1,
 h2,
@@ -49,7 +52,7 @@ textarea {
   color: inherit;
 }
 :focus-visible {
-  outline: none;
+  outline: 1px solid var(--primary);
   box-shadow: var(--focus);
   border-radius: 6px;
 }
