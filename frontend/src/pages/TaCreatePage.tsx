@@ -1,3 +1,4 @@
+import { Select } from '../components/ui/controls';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, describeError, isAbort } from '../api/client';
 import type { ClassSummary } from '../api/types';
@@ -231,7 +232,7 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
             </div>
             <label className="field">
               <span className="label">Lớp được phân công</span>
-              <select
+              <Select
                 value={draft.classId}
                 className={errFor('/classId').length ? 'invalid' : ''}
                 onChange={(e) => update((d) => ({ ...d, classId: e.target.value }))}
@@ -243,7 +244,7 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
                     {item.name} (#{item.id})
                   </option>
                 ))}
-              </select>
+              </Select>
               <FieldError messages={errFor('/classId')} />
               <span id="classid-help" className="hint">
                 Chỉ các lớp server trả về cho TA này mới xuất hiện. Server vẫn kiểm tra khi tạo.

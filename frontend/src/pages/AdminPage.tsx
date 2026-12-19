@@ -1,9 +1,34 @@
 import { useCallback, useEffect, useState } from 'react';
+import {
+  Award,
+  BookOpen,
+  Bookmark,
+  FolderPlus,
+  GraduationCap,
+  Hash,
+  Info,
+  Lock,
+  LockOpen,
+  Plus,
+  RefreshCw,
+  ShieldCheck,
+  User,
+  UserCheck,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { isAbort } from '../api/client';
-import type { AccountSummary, ClassMember, ClassSummary } from '../api/types';
-import { Banner, EmptyState, ErrorBanner, PageHeader, Spinner } from '../components/ui';
+import type { AccountSummary, AccountUpdate, ClassMember, ClassSummary } from '../api/types';
+import { Banner, EmptyState, ErrorBanner } from '../components/ui';
+import { Button, Input, Select } from '../components/ui/controls';
 import { useClient } from '../state/session';
+import '../styles/admin.css';
 
+const roles = [
+  { value: 'admin', label: 'Admin', Icon: ShieldCheck },
+  { value: 'ta', label: 'TA', Icon: Award },
+  { value: 'student', label: 'Student', Icon: GraduationCap },
+] as const;
 export function AdminPage() {
   const client = useClient();
   const [accounts, setAccounts] = useState<AccountSummary[]>([]);
@@ -12,9 +37,11 @@ export function AdminPage() {
   const [classId, setClassId] = useState<number | null>(null);
   const [memberId, setMemberId] = useState('');
   const [className, setClassName] = useState('');
+  const [renameName, setRenameName] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
+  const accountsById = new Map(accounts.map((account) => [account.id, account]));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -47,7 +74,7 @@ export function AdminPage() {
     },
     [client],
   );
-  const update = async (account: AccountSummary, patch: Partial<AccountSummary>) => {
+  const update = async (account: AccountSummary, patch: AccountUpdate) => {
     try {
       await client.updateAccount(account.id, patch);
       setNotice('Đã cập nhật tài khoản.');
@@ -69,69 +96,141 @@ export function AdminPage() {
       setError(nextError);
     }
   };
-  const saveClass = async () => {
+
+  const createClass = async () => {
     const name = className.trim();
     if (!name) return;
     try {
-      if (classId === null) {
-        const response = await client.createClass(name);
-        setClassId(response.data.classId);
-        setNotice('Đã tạo lớp.');
-      } else {
-        await client.renameClass(classId, name);
-        setNotice('Đã đổi tên lớp.');
-      }
+      const { data } = await client.createClass(name);
       setClassName('');
+      await loadMembers(data.classId);
+      setNotice('Đã tạo lớp.');
       await load();
     } catch (nextError) {
       setError(nextError);
     }
   };
+
+  const renameClass = async () => {
+    const name = renameName.trim();
+    if (!name || classId === null) return;
+    try {
+      await client.renameClass(classId, name);
+      setRenameName('');
+      setNotice('Đã đổi tên lớp.');
+      await load();
+    } catch (nextError) {
+      setError(nextError);
+    }
+  };
+
   return (
-    <>
-      <PageHeader
-        crumb="Quản trị"
-        title="Tài khoản và lớp"
-        subtitle="Dữ liệu và quyền được server kiểm tra cho từng thao tác."
-        actions={
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => void load()}
-            disabled={loading}
-          >
-            {loading ? <Spinner label="Đang tải…" /> : 'Tải lại'}
-          </button>
-        }
-      />
+    <div className="admin-workspace">
+      <header className="admin-page-header">
+        <div className="admin-heading">
+          <span className="admin-icon admin-page-icon">
+            <ShieldCheck size={22} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <div>
+            <p className="admin-eyebrow">Quản trị</p>
+            <h1>Tài khoản và lớp</h1>
+            <p className="muted">Dữ liệu và quyền được server kiểm tra cho từng thao tác.</p>
+          </div>
+        </div>
+        <Button
+          className="admin-reload"
+          data-loading={loading}
+          disabled={loading}
+          aria-busy={loading}
+          onClick={() => void load()}
+        >
+          <RefreshCw size={15} strokeWidth={1.75} aria-hidden="true" />{' '}
+          {loading ? 'Đang tải…' : 'Tải lại'}
+        </Button>
+      </header>
       {error ? <ErrorBanner error={error} title="Thao tác quản trị không thành công" /> : null}
       {notice ? <Banner tone="success">{notice}</Banner> : null}
-      <section className="card">
-        <div className="card-head">
-          <h2>Tài khoản ({accounts.length})</h2>
+
+      <section className="card admin-card" aria-labelledby="admin-accounts">
+        <div className="card-head admin-card-head">
+          <div className="admin-heading">
+            <span className="admin-icon">
+              <Users size={17} strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            <h2 id="admin-accounts">
+              Tài khoản <span className="admin-account-count">{accounts.length}</span>
+            </h2>
+          </div>
+          <div className="admin-role-summary" aria-label="Tổng theo vai trò">
+            {roles.map(({ value, label, Icon }) => {
+              const count = accounts.filter((account) => account.role === value).length;
+              return (
+                <span className="admin-role-pill" data-role={value} key={value}>
+                  <Icon size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <span className="admin-role-count" key={count}>
+                    {count} {label}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
         </div>
-        {accounts.length === 0 && !loading ? (
-          <EmptyState title="Không có tài khoản" />
-        ) : (
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
+        <div
+          className="table-wrap"
+          tabIndex={0}
+          role="region"
+          aria-label="Bảng tài khoản có thể cuộn ngang"
+        >
+          <table className="table admin-table" aria-busy={loading}>
+            <thead>
+              <tr>
+                <th scope="col">Tài khoản</th>
+                <th scope="col">Vai trò</th>
+                <th scope="col">Trạng thái</th>
+                <th scope="col">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {accounts.length === 0 && (
                 <tr>
-                  <th>Tên</th>
-                  <th>Vai trò</th>
-                  <th>Trạng thái</th>
-                  <th />
+                  <td colSpan={4}>
+                    {loading ? (
+                      <div className="skeleton" role="status" aria-label="Đang tải tài khoản" />
+                    ) : (
+                      <EmptyState title="Không có tài khoản" />
+                    )}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {accounts.map((account) => (
-                  <tr key={account.id}>
+              )}
+              {accounts.map((account) => {
+                const role = roles.find((item) => item.value === account.role);
+                const RoleIcon = role?.Icon ?? User;
+                const displayName = account.displayName?.trim();
+                const username = account.username?.trim();
+                const name = displayName || username || account.id;
+                const locked = account.status === 'disabled';
+                const credentialMissing = account.status === null;
+                const ActionIcon = locked ? LockOpen : Lock;
+                return (
+                  <tr key={account.id} data-role={role?.value}>
                     <td>
-                      <strong>{account.displayName}</strong>
-                      <div className="mono small">{account.username}</div>
+                      <div className="admin-account">
+                        <span className="admin-avatar">
+                          <RoleIcon size={18} strokeWidth={1.75} aria-hidden="true" />
+                        </span>
+                        <div>
+                          <strong>{name}</strong>
+                          <div className={displayName ? 'mono small muted' : 'small muted'}>
+                            {displayName ? username || account.id : 'Chưa cập nhật tên'}
+                          </div>
+                        </div>
+                      </div>
                     </td>
                     <td>
-                      <select
+                      <Select
+                        className="admin-role-select"
+                        aria-label={`Vai trò của ${name}`}
+                        leftIcon={<RoleIcon size={14} strokeWidth={1.75} />}
                         value={account.role}
                         disabled={account.role === 'admin'}
                         onChange={(event) =>
@@ -140,109 +239,188 @@ export function AdminPage() {
                           })
                         }
                       >
+                        {!role && <option value={account.role}>{account.role}</option>}
                         <option value="student">Student</option>
                         <option value="ta">TA</option>
                         <option value="admin">Admin</option>
-                      </select>
+                      </Select>
                     </td>
                     <td>
-                      {account.disabled ? 'Đã khoá' : 'Hoạt động'}
-                      {account.demo ? ' · demo' : ''}
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        disabled={account.demo}
-                        onClick={() => void update(account, { disabled: !account.disabled })}
+                      <span
+                        className="admin-account-status"
+                        data-status={account.status ?? 'unprovisioned'}
                       >
-                        {account.disabled ? 'Mở khoá' : 'Khoá'}
-                      </button>
+                        {locked
+                          ? 'Đã khoá'
+                          : credentialMissing
+                            ? 'Chưa có credential'
+                            : 'Hoạt động'}
+                      </span>
+                      {account.demo ? <span className="admin-demo-label">demo</span> : null}
+                    </td>
+                    <td>
+                      <Button
+                        size="sm"
+                        className="admin-lock"
+                        data-unlock={locked}
+                        disabled={account.demo || credentialMissing}
+                        title={
+                          credentialMissing
+                            ? 'Tài khoản này chưa có credential để khoá.'
+                            : undefined
+                        }
+                        onClick={() => void update(account, { disabled: !locked })}
+                      >
+                        <ActionIcon size={14} strokeWidth={1.75} aria-hidden="true" />
+                        {locked ? 'Mở khoá' : 'Khoá'}
+                      </Button>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <p className="hint">
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="admin-note">
+          <Info size={15} strokeWidth={1.75} aria-hidden="true" />
           Không có API cấp credential trực tiếp; provisioning thuộc operator/controlled
           registration.
         </p>
       </section>
-      <section className="card top-gap">
-        <div className="card-head">
-          <h2>Lớp và thành viên</h2>
+
+      <section className="card admin-card" aria-labelledby="admin-classes">
+        <div className="card-head admin-card-head admin-heading">
+          <span className="admin-icon admin-class-icon">
+            <BookOpen size={17} strokeWidth={1.75} aria-hidden="true" />
+          </span>
+          <div>
+            <h2 id="admin-classes">Lớp và thành viên</h2>
+            <p className="muted small">Tạo lớp học mới hoặc phân công trợ giảng và sinh viên.</p>
+          </div>
         </div>
-        <div className="row">
-          <select
-            value={classId ?? ''}
-            onChange={(event) => {
-              const id = Number(event.target.value);
-              if (id) void loadMembers(id);
+        <div className="admin-class-grid">
+          <form
+            className="admin-subpanel"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void createClass();
             }}
           >
-            <option value="">Chọn lớp…</option>
-            {classes.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name} (#{item.id})
-              </option>
-            ))}
-          </select>
-          <input
-            value={className}
-            onChange={(event) => setClassName(event.target.value)}
-            placeholder={classId === null ? 'Tên lớp mới' : 'Tên mới'}
-          />
-          <button type="button" className="btn btn-secondary" onClick={() => void saveClass()}>
-            {classId === null ? 'Tạo lớp' : 'Đổi tên'}
-          </button>
+            <h3>
+              <FolderPlus size={16} strokeWidth={1.75} aria-hidden="true" /> Tạo lớp mới
+            </h3>
+            <label htmlFor="admin-create-name">Tên lớp học</label>
+            <div className="admin-input-row">
+              <Input
+                id="admin-create-name"
+                leftIcon={<Bookmark size={15} strokeWidth={1.75} />}
+                value={className}
+                onChange={(event) => setClassName(event.target.value)}
+                placeholder="Tên lớp mới"
+              />
+              <Button type="submit" variant="primary" className="admin-create">
+                <Plus size={15} strokeWidth={1.75} aria-hidden="true" /> Tạo lớp
+              </Button>
+            </div>
+          </form>
+          <div className="admin-subpanel">
+            <h3>
+              <UserPlus size={16} strokeWidth={1.75} aria-hidden="true" /> Phân công &amp; ghi danh
+            </h3>
+            <div className="admin-membership-fields">
+              <label>
+                Chọn lớp
+                <Select
+                  leftIcon={<BookOpen size={15} strokeWidth={1.75} />}
+                  value={classId ?? ''}
+                  onChange={(event) => {
+                    const id = Number(event.target.value);
+                    setRenameName('');
+                    if (id) void loadMembers(id);
+                    else {
+                      setClassId(null);
+                      setMembers([]);
+                    }
+                  }}
+                >
+                  <option value="">Chọn lớp…</option>
+                  {classes.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name} (#{item.id})
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              <label>
+                Account ID
+                <Input
+                  leftIcon={<Hash size={15} strokeWidth={1.75} />}
+                  value={memberId}
+                  onChange={(event) => setMemberId(event.target.value)}
+                  placeholder="Account ID"
+                />
+              </label>
+            </div>
+            <div className="admin-membership-actions">
+              <Button className="admin-assign" onClick={() => void membership('ta')}>
+                <UserCheck size={15} strokeWidth={1.75} aria-hidden="true" /> Gán TA
+              </Button>
+              <Button className="admin-enroll" onClick={() => void membership('student')}>
+                <GraduationCap size={15} strokeWidth={1.75} aria-hidden="true" /> Ghi danh SV
+              </Button>
+            </div>
+          </div>
         </div>
-        <div className="row top-gap-sm">
-          <input
-            value={memberId}
-            onChange={(event) => setMemberId(event.target.value)}
-            placeholder="Account ID"
-          />
-          <button type="button" className="btn btn-secondary" onClick={() => void membership('ta')}>
-            Gán TA
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => void membership('student')}
-          >
-            Ghi danh SV
-          </button>
-        </div>
-        {classId !== null ? (
-          <>
-            <div className="divider" />
-            <ul className="help-list">
-              {members.map((member) => (
-                <li key={member.id}>
-                  {member.displayName} · {member.role}
-                  {member.role === 'student' ? (
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => {
-                        setMemberId(member.id);
-                        void client
-                          .removeStudent(classId, member.id)
-                          .then(() => loadMembers(classId))
-                          .catch(setError);
-                      }}
-                    >
-                      Xoá
-                    </button>
-                  ) : null}
-                </li>
-              ))}
+        {classId !== null && (
+          <div className="admin-class-detail">
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void renameClass();
+              }}
+            >
+              <label htmlFor="admin-rename">Tên mới cho lớp #{classId}</label>
+              <div className="admin-input-row">
+                <Input
+                  id="admin-rename"
+                  value={renameName}
+                  onChange={(event) => setRenameName(event.target.value)}
+                  placeholder="Tên mới"
+                />
+                <Button type="submit">Đổi tên</Button>
+              </div>
+            </form>
+            <ul className="admin-member-list">
+              {members.map((member) => {
+                const account = accountsById.get(member.id);
+                return (
+                  <li key={`${member.membership}:${member.id}`}>
+                    <span>
+                      {account?.displayName?.trim() || account?.username?.trim() || member.id} ·{' '}
+                      {member.membership}
+                    </span>
+                    {member.membership === 'student' && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setMemberId(member.id);
+                          void client
+                            .removeStudent(classId, member.id)
+                            .then(() => loadMembers(classId))
+                            .catch(setError);
+                        }}
+                      >
+                        Xoá
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
-          </>
-        ) : null}
+          </div>
+        )}
       </section>
-    </>
+    </div>
   );
 }

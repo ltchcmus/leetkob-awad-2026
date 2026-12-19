@@ -18,7 +18,22 @@ function pollDelay(attempt: number, retryAfterMs = 0): number {
   return Math.max(visibleDelay, retryAfterMs, document.hidden ? HIDDEN_POLL_MS : 0);
 }
 
-export function SubmissionStatusPanel({ submissionId }: { submissionId: string }) {
+const verdictLabels = {
+  AC: 'ACCEPTED',
+  WA: 'WRONG ANSWER',
+  RE: 'RUNTIME ERROR',
+  TLE: 'TIME LIMIT EXCEEDED',
+  MLE: 'MEMORY LIMIT EXCEEDED',
+  CE: 'COMPILE ERROR',
+};
+
+export function SubmissionStatusPanel({
+  submissionId,
+  compact = false,
+}: {
+  submissionId: string;
+  compact?: boolean;
+}) {
   const client = useClient();
   const [data, setData] = useState<StudentStatus | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -96,112 +111,177 @@ export function SubmissionStatusPanel({ submissionId }: { submissionId: string }
     },
   ];
 
+  const verdict = data?.judgeVerdict;
+  const totalTests = data?.testVerdicts.length ?? 0;
+  const passedTests = data?.testVerdicts.filter((testVerdict) => testVerdict === 'AC').length ?? 0;
+  const statusLabel = status === 'failed' || phase === 'error' ? 'LỖI' : 'ĐANG CHẤM';
+  const pending = phase === 'polling';
+  const verdictState = verdict ?? (statusLabel === 'LỖI' ? 'RE' : 'pending');
+
   return (
-    <section className="card" aria-labelledby={`st-${submissionId}`}>
-      <div className="card-head">
-        <h2 id={`st-${submissionId}`}>Kết quả judge</h2>
-        <div className="row">
-          {phase === 'polling' ? <Spinner label="Đang theo dõi…" /> : null}
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => setTick((t) => t + 1)}
-            disabled={phase === 'polling'}
-          >
-            ↻ Làm mới
-          </button>
-        </div>
-      </div>
-      <div className="row small muted">
-        <span>Bài nộp</span>
-        <code className="mono">{submissionId}</code>
-        <CopyButton value={submissionId} label="Chép UUID" />
-      </div>
-
-      <div className="timeline" aria-label="Tiến trình xử lý thật từ server" role="list">
-        {steps.map((s) => (
-          <div
-            role="listitem"
-            key={s.key}
-            className={`tl-step ${s.state === 'todo' ? '' : s.state}`}
-            aria-current={s.state === 'current' ? 'step' : undefined}
-          >
-            <span aria-hidden="true">
-              {s.state === 'done'
-                ? '✓'
-                : s.state === 'fail'
-                  ? '✕'
-                  : s.state === 'current'
-                    ? '●'
-                    : '○'}
+    <section
+      className="card"
+      aria-labelledby={`st-${submissionId}`}
+      data-judging={compact && pending ? true : undefined}
+    >
+      {compact && (
+        <>
+          <div className="sw-judge-header">
+            <h2 id={`st-${submissionId}`}>Kết quả chấm bài</h2>
+            {data && <time dateTime={data.createdAt}>{formatLocal(data.createdAt)}</time>}
+          </div>
+          <div className="sw-judge-summary" aria-live="polite">
+            <span key={verdictState} className="sw-verdict" data-verdict={verdictState}>
+              {pending && !verdict && <span className="spinner" aria-hidden="true" />}
+              {verdict === 'AC' && (
+                <span className="verdict-check" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 16 16">
+                    <path d="m3 8 3 3 7-7" pathLength="1" />
+                  </svg>
+                </span>
+              )}
+              {verdict ? verdictLabels[verdict] : statusLabel}
             </span>
-            {s.label}
+            {totalTests > 0 && (
+              <strong>
+                {passedTests}/{totalTests} test đã thông qua
+              </strong>
+            )}
           </div>
-        ))}
-      </div>
-
-      <div aria-live="polite">
-        {error ? <ErrorBanner error={error} title="Không đọc được trạng thái" /> : null}
-        {!data && !error ? (
-          <div>
-            <div className="skeleton" />
-            <div className="skeleton" />
+          <div className="sw-judge-meta" key={verdictState}>
+            <span>
+              Ngôn ngữ: <strong>C++17</strong>
+            </span>
+            {status && (
+              <span>
+                Trạng thái: <strong>{status}</strong>
+              </span>
+            )}
           </div>
-        ) : null}
-        {data ? (
-          <>
-            <dl className="kv">
-              <dt>Job</dt>
-              <dd>
-                <JobBadge status={data.status} />
-              </dd>
-              <dt>Judge verdict</dt>
-              <dd>
-                {data.judgeVerdict ? (
-                  <JudgeBadge verdict={data.judgeVerdict} />
-                ) : (
-                  <span className="muted">Chưa có</span>
-                )}
-              </dd>
-              <dt>Tạo lúc</dt>
-              <dd>{formatLocal(data.createdAt)}</dd>
-              {fetchedAt ? (
-                <>
-                  <dt>Cập nhật</dt>
-                  <dd>{new Date(fetchedAt).toLocaleTimeString('vi-VN')}</dd>
-                </>
-              ) : null}
-            </dl>
-            {data.testVerdicts.length > 0 ? (
-              <>
-                <h3 className="top-gap-sm">Kết quả từng test</h3>
-                <div className="test-chips" role="list">
-                  {data.testVerdicts.map((v, i) => (
-                    <span
-                      role="listitem"
-                      key={i}
-                      className={`chip-test ${v === 'AC' ? 'chip-ok' : v === 'TLE' || v === 'MLE' ? 'chip-warn' : 'chip-bad'}`}
-                    >
-                      <span aria-hidden="true">{v === 'AC' ? '✓' : '✕'}</span>
-                      {String(i + 1).padStart(2, '0')} {v}
-                    </span>
-                  ))}
-                </div>
-              </>
-            ) : null}
-            {data.judgeVerdict && data.status !== 'completed' && data.status !== 'failed' ? (
-              <Banner tone="info" title="Verdict đã có nhưng job chưa hoàn tất">
-                Judge có thể báo {data.judgeVerdict} trước khi toàn bộ pipeline (kể cả checker)
-                xong. “AC” không đồng nghĩa “completed”.
-              </Banner>
-            ) : null}
-          </>
-        ) : null}
-      </div>
-
-      <p className="hint top-gap-sm">
-        Kết quả chấm test được cập nhật tự động. Xem điểm ở mục kết quả đã công bố.
-      </p>
+        </>
+      )}
+      {compact && error ? <ErrorBanner error={error} title="Không đọc được trạng thái" /> : null}
+      {compact ? (
+        <details className="sw-judge-detail" open={phase === 'error' || undefined}>
+          <summary>Chi tiết tiến trình và từng test</summary>
+          {renderDetails()}
+        </details>
+      ) : (
+        renderDetails()
+      )}
     </section>
   );
+
+  function renderDetails() {
+    return (
+      <>
+        <div className="card-head">
+          {!compact && <h2 id={`st-${submissionId}`}>Kết quả judge</h2>}
+          <div className="row">
+            {phase === 'polling' ? <Spinner label="Đang theo dõi…" /> : null}
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setTick((t) => t + 1)}
+              disabled={phase === 'polling'}
+            >
+              ↻ Làm mới
+            </button>
+          </div>
+        </div>
+        <div className="row small muted">
+          <span>Bài nộp</span>
+          <code className="mono">{submissionId}</code>
+          <CopyButton value={submissionId} label="Chép UUID" />
+        </div>
+
+        <div className="timeline" aria-label="Tiến trình xử lý thật từ server" role="list">
+          {steps.map((s) => (
+            <div
+              role="listitem"
+              key={s.key}
+              className={`tl-step ${s.state === 'todo' ? '' : s.state}`}
+              aria-current={s.state === 'current' ? 'step' : undefined}
+            >
+              <span aria-hidden="true">
+                {s.state === 'done'
+                  ? '✓'
+                  : s.state === 'fail'
+                    ? '✕'
+                    : s.state === 'current'
+                      ? '●'
+                      : '○'}
+              </span>
+              {s.label}
+            </div>
+          ))}
+        </div>
+
+        <div aria-live="polite">
+          {error && !compact ? (
+            <ErrorBanner error={error} title="Không đọc được trạng thái" />
+          ) : null}
+          {!data && !error ? (
+            <div>
+              <div className="skeleton" />
+              <div className="skeleton" />
+            </div>
+          ) : null}
+          {data ? (
+            <>
+              <dl className="kv">
+                <dt>Job</dt>
+                <dd>
+                  <JobBadge status={data.status} />
+                </dd>
+                <dt>Judge verdict</dt>
+                <dd>
+                  {data.judgeVerdict ? (
+                    <JudgeBadge verdict={data.judgeVerdict} />
+                  ) : (
+                    <span className="muted">Chưa có</span>
+                  )}
+                </dd>
+                <dt>Tạo lúc</dt>
+                <dd>{formatLocal(data.createdAt)}</dd>
+                {fetchedAt ? (
+                  <>
+                    <dt>Cập nhật</dt>
+                    <dd>{new Date(fetchedAt).toLocaleTimeString('vi-VN')}</dd>
+                  </>
+                ) : null}
+              </dl>
+              {data.testVerdicts.length > 0 ? (
+                <>
+                  <h3 className="top-gap-sm">Kết quả từng test</h3>
+                  <div className="test-chips" role="list">
+                    {data.testVerdicts.map((v, i) => (
+                      <span
+                        role="listitem"
+                        key={i}
+                        className={`chip-test ${v === 'AC' ? 'chip-ok' : v === 'TLE' || v === 'MLE' ? 'chip-warn' : 'chip-bad'}`}
+                      >
+                        <span aria-hidden="true">{v === 'AC' ? '✓' : '✕'}</span>
+                        {String(i + 1).padStart(2, '0')} {v}
+                      </span>
+                    ))}
+                  </div>
+                </>
+              ) : null}
+              {data.judgeVerdict && data.status !== 'completed' && data.status !== 'failed' ? (
+                <Banner tone="info" title="Verdict đã có nhưng job chưa hoàn tất">
+                  Judge có thể báo {data.judgeVerdict} trước khi toàn bộ pipeline (kể cả checker)
+                  xong. “AC” không đồng nghĩa “completed”.
+                </Banner>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+
+        <p className="hint top-gap-sm">
+          Kết quả chấm test được cập nhật tự động. Xem điểm ở mục kết quả đã công bố.
+        </p>
+      </>
+    );
+  }
 }

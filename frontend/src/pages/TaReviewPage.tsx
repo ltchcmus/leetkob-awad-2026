@@ -1,3 +1,4 @@
+import { Select } from '../components/ui/controls';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, isAbort } from '../api/client';
 import type { EvidenceLine, ReviewItem, SubmissionListItem } from '../api/types';
@@ -630,7 +631,7 @@ function SourcePanel({
         </label>
         <label className="grow">
           <span className="sr-only">Chọn mẫu public</span>
-          <select
+          <Select
             value={sample}
             onChange={(e) => {
               const id = e.target.value;
@@ -646,7 +647,7 @@ function SourcePanel({
                 {s.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       <FieldError messages={msg ? [msg] : []} />

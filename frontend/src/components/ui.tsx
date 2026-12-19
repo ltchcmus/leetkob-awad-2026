@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Check, Copy } from 'lucide-react';
 import { ApiError, describeError } from '../api/client';
 import type { CheckerVerdict, JobStatus, TaDecision, Verdict } from '../api/types';
 import { useToast } from '../state/toast';
@@ -123,7 +124,8 @@ export function CopyButton({ value, label = 'Sao chép' }: { value: string; labe
   return (
     <button
       type="button"
-      className="btn btn-ghost btn-sm"
+      className="btn btn-ghost btn-sm copy-button"
+      data-copied={done}
       onClick={() => {
         navigator.clipboard
           .writeText(value)
@@ -137,7 +139,12 @@ export function CopyButton({ value, label = 'Sao chép' }: { value: string; labe
           );
       }}
     >
-      {done ? '✓ Đã chép' : `⧉ ${label}`}
+      {done ? (
+        <Check size={14} aria-hidden="true" className="copy-check" />
+      ) : (
+        <Copy size={14} aria-hidden="true" />
+      )}
+      {done ? 'Đã chép' : label}
     </button>
   );
 }

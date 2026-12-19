@@ -1,3 +1,17 @@
+import {
+  LogIn,
+  Settings,
+  LayoutDashboard,
+  Plus,
+  ClipboardCheck,
+  Send,
+  CodeXml,
+  History,
+  Users,
+  Activity,
+  CircleHelp,
+  type LucideIcon,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { Workspace } from './session';
 
@@ -5,21 +19,21 @@ export interface RouteDef {
   path: string;
   label: string;
   workspace: Workspace | 'any';
-  icon: string;
+  icon: LucideIcon;
 }
 
 export const ROUTES: RouteDef[] = [
-  { path: '/connect', label: 'Kết nối tài khoản', workspace: 'any', icon: '◉' },
-  { path: '/settings', label: 'Cài đặt tài khoản', workspace: 'any', icon: '⚙' },
-  { path: '/ta/overview', label: 'Tổng quan phiên', workspace: 'ta', icon: '▦' },
-  { path: '/ta/create', label: 'Tạo lab', workspace: 'ta', icon: '＋' },
-  { path: '/ta/reviews', label: 'Lab & kiểm duyệt', workspace: 'ta', icon: '☷' },
-  { path: '/ta/publish', label: 'Công bố', workspace: 'ta', icon: '✓' },
-  { path: '/student/work', label: 'Không gian làm bài', workspace: 'student', icon: '▣' },
-  { path: '/student/submissions', label: 'Bài nộp của tôi', workspace: 'student', icon: '☰' },
-  { path: '/admin/info', label: 'Thông tin hệ thống', workspace: 'admin', icon: 'ⓘ' },
-  { path: '/operations', label: 'Quan sát hệ thống', workspace: 'any', icon: '▦' },
-  { path: '/help', label: 'Trợ giúp', workspace: 'any', icon: '?' },
+  { path: '/connect', label: 'Kết nối tài khoản', workspace: 'any', icon: LogIn },
+  { path: '/settings', label: 'Cài đặt tài khoản', workspace: 'any', icon: Settings },
+  { path: '/ta/overview', label: 'Tổng quan phiên', workspace: 'ta', icon: LayoutDashboard },
+  { path: '/ta/create', label: 'Tạo lab', workspace: 'ta', icon: Plus },
+  { path: '/ta/reviews', label: 'Lab & kiểm duyệt', workspace: 'ta', icon: ClipboardCheck },
+  { path: '/ta/publish', label: 'Công bố', workspace: 'ta', icon: Send },
+  { path: '/student/work', label: 'Không gian làm bài', workspace: 'student', icon: CodeXml },
+  { path: '/student/submissions', label: 'Bài nộp của tôi', workspace: 'student', icon: History },
+  { path: '/admin/info', label: 'Thông tin hệ thống', workspace: 'admin', icon: Users },
+  { path: '/operations', label: 'Quan sát hệ thống', workspace: 'any', icon: Activity },
+  { path: '/help', label: 'Trợ giúp', workspace: 'any', icon: CircleHelp },
 ];
 
 export function defaultRoute(workspace: Workspace | null): string {

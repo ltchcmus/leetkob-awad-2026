@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { ThemeProvider } from './state/theme';
 import { Shell } from './components/Shell';
 import { Inspector } from './components/Inspector';
 import { ConnectPage } from './pages/ConnectPage';
@@ -83,7 +84,7 @@ function Routes() {
   return (
     <Shell route={target} navigate={navigate}>
       {page}
-      <Inspector />
+      <Inspector admin={target === '/admin/info'} />
     </Shell>
   );
 }
@@ -101,8 +102,10 @@ function Keyed() {
 
 export function App() {
   return (
-    <SessionProvider>
-      <Keyed />
-    </SessionProvider>
+    <ThemeProvider>
+      <SessionProvider>
+        <Keyed />
+      </SessionProvider>
+    </ThemeProvider>
   );
 }

@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button, Select } from '../components/ui/controls';
+import { ArrowLeft, ArrowRight, CircleCheck, Clock, History, Upload } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, isAbort } from '../api/client';
 import type { ListedLab } from '../api/types';
-import { CodeEditor } from '../components/CodeEditor';
 import { SubmissionStatusPanel } from '../components/SubmissionStatus';
-import { Banner, CopyButton, ErrorBanner, FieldError, PageHeader, Spinner } from '../components/ui';
+import { Banner, CopyButton, ErrorBanner, FieldError } from '../components/ui';
 import { PUBLIC_SAMPLES } from '../lib/fixtures';
 import { byteLength, formatBytes, formatLocal, tenthsToPoints } from '../lib/format';
 import { SafeMarkdown } from '../lib/markdown';
@@ -11,6 +12,27 @@ import { LIMITS, newIdempotencyKey, parsePositiveInt, validateSource } from '../
 import { useData } from '../state/data';
 import { useClient, useDirtyFlag, useSession } from '../state/session';
 import { useToast } from '../state/toast';
+import './StudentWorkPage.css';
+
+const CodeEditor = lazy(async () => {
+  const editor = await import('../components/CodeEditor');
+  return { default: editor.CodeEditor };
+});
+
+function splitExamples(statement: string) {
+  const blocks = [...statement.matchAll(/^(#{1,3})[ \t]+Ví dụ(?:[ \t]+\d+)?[ \t]*:?[ \t]*\r?$/gim)];
+  const first = blocks[0];
+  if (!first) return { prose: statement, examples: [] };
+
+  const examples = [];
+  for (const [index, block] of blocks.entries()) {
+    const body = statement.slice(block.index + block[0].length, blocks[index + 1]?.index).trim();
+    const pair = /^Input:[ \t]*`([^`\r\n]+)`\s*\r?\n+Output:[ \t]*`([^`\r\n]+)`$/i.exec(body);
+    if (!pair) return { prose: statement, examples: [] };
+    examples.push({ input: pair[1], output: pair[2], key: block.index });
+  }
+  return { prose: statement.slice(0, first.index), examples };
+}
 
 export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }) {
   const client = useClient();
@@ -34,7 +56,15 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
   const labId = parsePositiveInt(student.labIdText);
   const sourceProblem = validateSource(student.source);
   const bytes = byteLength(student.source);
-  const lastReceipt = student.receipts.find((r) => r.submissionId === student.selectedId);
+  const lastReceipt = student.receipts.find(
+    (receipt) => receipt.submissionId === student.selectedId && receipt.labId === labId,
+  );
+  const labIndex = labs.findIndex((lab) => lab.labId === labId);
+  const selectedLab = labs[labIndex];
+  const statement = student.publicStatement?.statement ?? '';
+  const titleLine = /^#[ \t]+([^\r\n]+)(?:\r?\n|$)/.exec(statement);
+  const labTitle = titleLine?.[1]?.trim();
+  const { prose, examples } = splitExamples(statement.slice(titleLine?.[0].length ?? 0));
 
   const setSource = (text: string, origin: string, dirty: boolean) =>
     setStudent((p) => ({ ...p, source: text, sourceOrigin: origin, sourceDirty: dirty }));
@@ -147,204 +177,323 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
     }
   };
 
+  const selectLab = (value: string) => {
+    if (value === student.labIdText) {
+      if (labId !== null) void loadStatement(labId);
+      return;
+    }
+    if (student.labIdText && !guardOverwrite()) return;
+    setStudent((previous) => ({
+      ...previous,
+      labIdText: value,
+      publicStatement: null,
+      ...(previous.labIdText && {
+        source: '',
+        sourceOrigin: 'Soạn tay',
+        sourceDirty: false,
+      }),
+    }));
+    const nextId = parsePositiveInt(value);
+    if (nextId !== null) void loadStatement(nextId);
+  };
+
   return (
-    <>
-      <PageHeader
-        crumb="Sinh viên / Không gian làm bài"
-        title="Không gian làm bài"
-        subtitle="Chọn lab đã được enroll, đọc đề từ server và nộp C++ an toàn."
-        actions={<span className="badge badge-gray">C++17 · UTF-8 · ≤ 64 KiB</span>}
-      />
-      <div className="grid-2">
-        <section className="card" aria-labelledby="sv-lab">
-          <div className="card-head">
-            <h2 id="sv-lab">Bài tập</h2>
-          </div>
-          <label className="field">
-            <span className="label">Lab được enroll</span>
-            <select
-              value={student.labIdText}
-              className={showErrors && labId === null ? 'invalid' : ''}
-              onChange={(e) => {
-                const nextId = Number(e.target.value);
-                setStudent((p) => ({ ...p, labIdText: e.target.value, publicStatement: null }));
-                if (Number.isSafeInteger(nextId) && nextId > 0) void loadStatement(nextId);
-              }}
-              disabled={loadingLabs || loadingStatement}
-            >
-              <option value="">{loadingLabs ? 'Đang tải lab…' : 'Chọn lab…'}</option>
-              {labs.map((item) => (
-                <option key={item.labId} value={item.labId}>
-                  Lab #{item.labId} · hạn {formatLocal(item.deadline)}
-                </option>
-              ))}
-            </select>
-            <FieldError
-              messages={showErrors && labId === null ? ['Lab ID phải là số nguyên dương.'] : []}
-            />
-          </label>
-          <Banner tone="info">
-            Danh sách và đề bài chỉ được trả về cho tài khoản đã enroll vào lớp.
-          </Banner>
-          <div className="divider" />
-          {student.publicStatement ? (
-            <>
-              <div className="row">
-                <span className="badge badge-amber">Đề bài đã xác nhận từ server</span>
-              </div>
-              <div className="statement-box top-gap-sm">
-                <SafeMarkdown source={student.publicStatement.statement} />
-                <h4>Constraints</h4>
-                <ul>
-                  {student.publicStatement.constraints.map((c) => (
-                    <li key={c.id}>
-                      <strong>{c.id}</strong> ({tenthsToPoints(c.deductionTenths)} điểm): {c.text}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </>
-          ) : (
-            <p className="muted">Chọn một lab để nạp đề và constraints.</p>
-          )}
-        </section>
-
-        <section className="card" aria-labelledby="sv-ed">
-          <div className="card-head">
-            <h2 id="sv-ed">C++ Editor</h2>
-            <span className={sourceProblem && showErrors ? 'badge badge-red' : 'badge badge-gray'}>
-              {formatBytes(bytes)} / {formatBytes(LIMITS.sourceBytes)}
-            </span>
-          </div>
-          <CodeEditor
-            id="source-editor"
-            label="Mã nguồn C++"
-            value={student.source}
-            onChange={(t) => setSource(t, 'Soạn tay', true)}
-          />
-          <p className="hint">Nguồn hiện tại: {student.sourceOrigin}</p>
-          <div className="row">
-            <label className="btn btn-secondary btn-sm">
-              Tải file .cpp
-              <input
-                type="file"
-                accept=".cpp,.cc,.cxx,text/plain"
-                className="sr-only"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  e.target.value = '';
-                  if (!f) return;
-                  if (f.size > LIMITS.sourceBytes) {
-                    setFileMsg('File vượt 64 KiB.');
-                    return;
-                  }
-                  if (!guardOverwrite()) return;
-                  f.arrayBuffer()
-                    .then((buf) => {
-                      const text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
-                      setSource(text, `File: ${f.name}`, false);
-                      setFileMsg(null);
-                    })
-                    .catch(() => setFileMsg('File không phải UTF-8 hợp lệ.'));
-                }}
-              />
-            </label>
-            <label className="grow">
-              <span className="sr-only">Chọn mẫu public để nạp vào editor</span>
-              <select
-                value={sample}
-                onChange={(e) => {
-                  const s = PUBLIC_SAMPLES.find((x) => x.id === e.target.value);
-                  setSample(e.target.value);
-                  if (!s || !guardOverwrite()) {
-                    setSample('');
-                    return;
-                  }
-                  void s.load().then((t) => setSource(t, `Mẫu public ${s.id}`, false));
-                }}
-              >
-                <option value="">Nạp mẫu public (tuỳ chọn)…</option>
-                {PUBLIC_SAMPLES.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          {student.sourceOrigin.includes('s09') ? (
-            <p className="hint">
-              s09 là fixture kiểm thử có comment cố tình đánh lừa checker tự động; nó chỉ được hiển
-              thị/nộp như văn bản.
-            </p>
-          ) : null}
-          <FieldError
-            messages={[
-              ...(fileMsg ? [fileMsg] : []),
-              ...(showErrors && sourceProblem ? [sourceProblem] : []),
-            ]}
-          />
-          <div className="divider" />
-          {error ? (
-            <ErrorBanner error={error} title="Chưa nộp được">
-              {retryNote ? (
-                <p>
-                  Kết quả chưa được xác nhận. Bấm “Nộp bài” lần nữa sẽ dùng{' '}
-                  <strong>cùng Idempotency-Key</strong> nên server không tạo bài trùng (miễn là bạn
-                  không sửa source).
-                </p>
-              ) : null}
-            </ErrorBanner>
-          ) : null}
-          <div className="row row-between">
-            <span className="muted small">
-              Chỉ nộp khi bạn bấm nút. Bài nộp mới nhất trước deadline sẽ được tính.
-            </span>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={submit}
-              disabled={submitting}
-            >
-              {submitting ? <Spinner label="Đang nộp…" /> : 'Nộp bài'}
-            </button>
-          </div>
-        </section>
-      </div>
-
-      {lastReceipt ? (
-        <div className="stack top-gap">
-          <Banner tone="success" title="Server đã nhận bài (HTTP 202)">
-            <dl className="kv">
-              <dt>Submission ID</dt>
-              <dd className="row">
-                <code className="mono">{lastReceipt.submissionId}</code>
-                <CopyButton value={lastReceipt.submissionId} label="Chép UUID" />
-              </dd>
-              <dt>Trạng thái ban đầu</dt>
-              <dd>{lastReceipt.initialStatus}</dd>
-              <dt>Tạo lúc</dt>
-              <dd>{formatLocal(lastReceipt.createdAt)}</dd>
-              <dt>Idempotency-Key</dt>
-              <dd className="mono small">{lastReceipt.idempotencyKey}</dd>
-              {lastReceipt.replayed ? (
-                <>
-                  <dt>Replay</dt>
-                  <dd>Server trả lại receipt đã lưu, không phải lần chạy mới.</dd>
-                </>
-              ) : null}
-            </dl>
+    <div className="student-work">
+      <header className="sw-toolbar">
+        <div className="student-work-bar app-container">
+          <h1>
+            <span className={selectedLab ? 'sw-breadcrumb-parent' : undefined}>
+              Không gian làm bài
+            </span>{' '}
+            {selectedLab && (
+              <>
+                <span className="sw-breadcrumb-divider" aria-hidden="true">
+                  /
+                </span>{' '}
+                <strong>{labTitle ?? `Lab #${selectedLab.labId}`}</strong>
+              </>
+            )}
+          </h1>
+          <div className="student-work-navigation">
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => navigate('/student/submissions')}
+              disabled={loadingStatement || submitting || labIndex < 1}
+              onClick={() => selectLab(String(labs[labIndex - 1]?.labId))}
             >
-              Mở “Bài nộp của tôi”
+              <ArrowLeft size={14} aria-hidden="true" /> Bài trước
             </button>
-          </Banner>
-          <SubmissionStatusPanel submissionId={lastReceipt.submissionId} />
+            <label className="field">
+              <span className="sr-only">Lab được enroll</span>
+              <Select
+                value={student.labIdText}
+                className={showErrors && labId === null ? 'invalid' : ''}
+                onChange={(event) => selectLab(event.target.value)}
+                disabled={loadingLabs || loadingStatement || submitting}
+              >
+                <option value="">{loadingLabs ? 'Đang tải lab…' : 'Chọn lab…'}</option>
+                {labs.map((item, index) => (
+                  <option key={item.labId} value={item.labId}>
+                    [{index + 1}/{labs.length}]{' '}
+                    {/^#[ \t]+([^\r\n]+)/.exec(item.statement)?.[1]?.trim() || `Lab #${item.labId}`}
+                  </option>
+                ))}
+              </Select>
+              <FieldError
+                messages={showErrors && labId === null ? ['Lab ID phải là số nguyên dương.'] : []}
+              />
+            </label>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              disabled={loadingStatement || submitting || !labs[labIndex + 1]}
+              onClick={() => {
+                const nextLab = labs[labIndex + 1];
+                if (nextLab) selectLab(String(nextLab.labId));
+              }}
+            >
+              Bài sau <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          </div>
+          {selectedLab && (
+            <time dateTime={selectedLab.deadline}>
+              <Clock size={14} aria-hidden="true" /> Hạn nộp: {formatLocal(selectedLab.deadline)}
+            </time>
+          )}
         </div>
-      ) : null}
-    </>
+      </header>
+      <div className="sw-canvas">
+        <div className="student-work-grid app-container">
+          <div className="sw-problem-column">
+            <section
+              className="student-work-problem"
+              aria-label="Đề bài"
+              aria-busy={loadingStatement}
+            >
+              {student.publicStatement ? (
+                <>
+                  <div className="student-work-statement" key={labId}>
+                    <div className="sw-problem-title">
+                      <h2>{labTitle ?? `Lab #${labId}`}</h2>
+                      <div className="row">
+                        <span className="sw-pill">C++</span>
+                        {lastReceipt && <span className="sw-pill">Đã nộp</span>}
+                      </div>
+                    </div>
+                    <SafeMarkdown source={prose} />
+                    <h2>Ràng buộc</h2>
+                    <ul>
+                      {student.publicStatement.constraints.map((c) => (
+                        <li key={c.id}>
+                          <strong>{c.id}</strong> ({tenthsToPoints(c.deductionTenths)} điểm):{' '}
+                          {c.text}
+                        </li>
+                      ))}
+                    </ul>
+                    {examples.length > 0 && (
+                      <div
+                        className={
+                          examples.length === 1 ? 'sw-examples sw-example-single' : 'sw-examples'
+                        }
+                      >
+                        {examples.map((example, index) => (
+                          <section key={example.key}>
+                            <h3>{examples.length === 1 ? 'Ví dụ' : `Ví dụ ${index + 1}`}</h3>
+                            <dl>
+                              <div>
+                                <dt>Input:</dt>
+                                <dd>
+                                  <pre>{example.input}</pre>
+                                </dd>
+                              </div>
+                              <div>
+                                <dt>Output:</dt>
+                                <dd>
+                                  <pre>{example.output}</pre>
+                                </dd>
+                              </div>
+                            </dl>
+                          </section>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <p className="muted">
+                  {loadingLabs || loadingStatement
+                    ? 'Đang tải bài tập…'
+                    : labs.length === 0
+                      ? 'Bạn chưa có bài tập được giao.'
+                      : 'Chọn một bài tập để xem đề.'}
+                </p>
+              )}
+            </section>
+
+            {lastReceipt ? (
+              <div className="stack student-work-result">
+                <SubmissionStatusPanel submissionId={lastReceipt.submissionId} compact />
+                <details className="sw-receipt">
+                  <summary>Biên nhận nộp bài</summary>
+                  <Banner tone="success" title="Server đã nhận bài (HTTP 202)">
+                    <dl className="kv">
+                      <dt>Submission ID</dt>
+                      <dd className="row">
+                        <code className="mono">{lastReceipt.submissionId}</code>
+                        <CopyButton value={lastReceipt.submissionId} label="Chép UUID" />
+                      </dd>
+                      <dt>Trạng thái ban đầu</dt>
+                      <dd>{lastReceipt.initialStatus}</dd>
+                      <dt>Tạo lúc</dt>
+                      <dd>{formatLocal(lastReceipt.createdAt)}</dd>
+                      <dt>Idempotency-Key</dt>
+                      <dd className="mono small">{lastReceipt.idempotencyKey}</dd>
+                      {lastReceipt.replayed ? (
+                        <>
+                          <dt>Replay</dt>
+                          <dd>Server trả lại receipt đã lưu, không phải lần chạy mới.</dd>
+                        </>
+                      ) : null}
+                    </dl>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => navigate('/student/submissions')}
+                    >
+                      Mở “Bài nộp của tôi”
+                    </button>
+                  </Banner>
+                </details>
+              </div>
+            ) : (
+              <section className="sw-result-empty">
+                <h2>Kết quả chấm bài</h2>
+                <p>Chưa có kết quả chấm trong phiên này. Nộp bài để bắt đầu chấm.</p>
+              </section>
+            )}
+          </div>
+          <section className="student-work-editor" aria-labelledby="sv-ed">
+            <div className="student-work-editor-bar">
+              <h2 id="sv-ed">main.cpp</h2>
+              <span className="badge badge-gray">C++17</span>
+              <span className="student-work-source" key={student.sourceOrigin}>
+                {student.sourceOrigin === 'Bản nháp đã lưu' && (
+                  <CircleCheck size={12} aria-hidden="true" />
+                )}
+                {student.sourceOrigin}
+              </span>
+              <span
+                className={
+                  sourceProblem && showErrors
+                    ? 'sw-source-size sw-source-invalid'
+                    : 'sw-source-size'
+                }
+              >
+                {formatBytes(bytes)} / {formatBytes(LIMITS.sourceBytes)}
+              </span>
+              <div className="row student-work-tools">
+                <label className="btn btn-secondary btn-sm">
+                  <Upload size={14} aria-hidden="true" /> Tải file .cpp
+                  <input
+                    type="file"
+                    accept=".cpp,.cc,.cxx,text/plain"
+                    className="sr-only"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!f) return;
+                      if (f.size > LIMITS.sourceBytes) {
+                        setFileMsg('File vượt 64 KiB.');
+                        return;
+                      }
+                      if (!guardOverwrite()) return;
+                      f.arrayBuffer()
+                        .then((buf) => {
+                          const text = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+                          setSource(text, `File: ${f.name}`, false);
+                          setFileMsg(null);
+                        })
+                        .catch(() => setFileMsg('File không phải UTF-8 hợp lệ.'));
+                    }}
+                  />
+                </label>
+                <label className="grow">
+                  <span className="sr-only">Chọn mẫu public để nạp vào editor</span>
+                  <Select
+                    value={sample}
+                    onChange={(e) => {
+                      const s = PUBLIC_SAMPLES.find((x) => x.id === e.target.value);
+                      setSample(e.target.value);
+                      if (!s || !guardOverwrite()) {
+                        setSample('');
+                        return;
+                      }
+                      void s.load().then((t) => setSource(t, `Mẫu public ${s.id}`, false));
+                    }}
+                  >
+                    <option value="">Nạp mẫu public…</option>
+                    {PUBLIC_SAMPLES.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              </div>
+            </div>
+            <Suspense
+              fallback={
+                <div className="editor" role="status">
+                  Đang tải trình soạn thảo…
+                </div>
+              }
+            >
+              <CodeEditor
+                id="source-editor"
+                label="Mã nguồn C++"
+                value={student.source}
+                onChange={(t) => setSource(t, 'Soạn tay', true)}
+              />
+            </Suspense>
+            {student.sourceOrigin.includes('s09') ? (
+              <p className="hint">
+                s09 là fixture kiểm thử có comment cố tình đánh lừa checker tự động; nó chỉ được
+                hiển thị/nộp như văn bản.
+              </p>
+            ) : null}
+            <FieldError
+              messages={[
+                ...(fileMsg ? [fileMsg] : []),
+                ...(showErrors && sourceProblem ? [sourceProblem] : []),
+              ]}
+            />
+            {error ? (
+              <ErrorBanner error={error} title="Chưa nộp được">
+                {retryNote ? (
+                  <p>
+                    Kết quả chưa được xác nhận. Bấm “Nộp bài” lần nữa sẽ dùng{' '}
+                    <strong>cùng Idempotency-Key</strong> nên server không tạo bài trùng (miễn là
+                    bạn không sửa source).
+                  </p>
+                ) : null}
+              </ErrorBanner>
+            ) : null}
+            <div className="row row-between student-work-actions">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => navigate('/student/submissions')}
+              >
+                <History size={15} aria-hidden="true" /> Lịch sử nộp bài
+              </button>
+              <Button variant="primary" onClick={submit} busy={submitting}>
+                {!submitting && <CircleCheck size={15} aria-hidden="true" />}
+                {submitting ? 'Đang nộp…' : 'Nộp bài'}
+              </Button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
   );
 }
