@@ -19,6 +19,7 @@ import type {
   HumanGateSummary,
   WorkspaceLab,
   AccountSummary,
+  AccountUpdate,
   ClassMember,
 } from './types';
 
@@ -302,10 +303,8 @@ export function createClient(hooks: ClientHooks) {
       request<void>({ method: 'PATCH', path: `/v1/classes/${classId}`, body: { name } }),
     getAccounts: (signal?: AbortSignal) =>
       request<{ items: AccountSummary[] }>({ method: 'GET', path: '/v1/accounts', signal }),
-    updateAccount: (
-      id: string,
-      body: Partial<Pick<AccountSummary, 'role' | 'displayName' | 'disabled'>>,
-    ) => request<void>({ method: 'PATCH', path: `/v1/accounts/${encodeURIComponent(id)}`, body }),
+    updateAccount: (id: string, body: AccountUpdate) =>
+      request<void>({ method: 'PATCH', path: `/v1/accounts/${encodeURIComponent(id)}`, body }),
     getMembers: (classId: number) =>
       request<{ items: ClassMember[] }>({ method: 'GET', path: `/v1/classes/${classId}/members` }),
     assignTa: (classId: number, taId: string) =>

@@ -83,7 +83,7 @@ function Routes() {
   return (
     <Shell route={target} navigate={navigate}>
       {page}
-      <Inspector />
+      <Inspector admin={target === '/admin/info'} />
     </Shell>
   );
 }

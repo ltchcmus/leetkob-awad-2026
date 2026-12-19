@@ -173,6 +173,30 @@
   color: var(--muted);
   pointer-events: none;
 }
+
+.ui-input,
+.ui-leading-control {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.ui-leading-icon {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  pointer-events: none;
+  color: var(--muted);
+}
+
+.ui-input.ui-leading-control > input,
+.ui-select.ui-leading-control > select {
+  padding-inline-start: 34px;
+}
 .field {
   display: block;
   margin-bottom: 14px;

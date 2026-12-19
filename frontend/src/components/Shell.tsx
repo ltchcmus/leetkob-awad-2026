@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, X } from 'lucide-react';
+import { ChevronDown, Info, LogOut, X } from 'lucide-react';
 import { ROUTES } from '../state/router';
 import { useSession, type Workspace } from '../state/session';
 import { Badge } from './ui';
@@ -45,6 +45,7 @@ export function Shell({
   const indicator = useRef<HTMLSpanElement>(null);
   const main = useRef<HTMLElement>(null);
   const studentWork = route === '/student/work';
+  const adminPage = route === '/admin/info';
   const connected = session.conn === 'accepted' && session.client !== null;
   const items = ROUTES.filter(
     (r) => r.workspace === 'any' || (connected && r.workspace === session.workspace),
@@ -245,7 +246,17 @@ export function Shell({
                 <MenuGlyph open={drawerOpen} />
               </Button>
               <BrandLogo />
-              {!studentWork && <span className="topbar-route-label">{current?.label}</span>}
+              {adminPage ? (
+                <a
+                  href="#/admin/info"
+                  className="topbar-route-label admin-system-link"
+                  aria-current="page"
+                >
+                  <Info size={14} strokeWidth={1.75} aria-hidden="true" /> Thông tin hệ thống
+                </a>
+              ) : (
+                !studentWork && <span className="topbar-route-label">{current?.label}</span>
+              )}
             </div>
             <div className="topbar-right">
               {connected && session.workspace ? (
@@ -269,6 +280,7 @@ export function Shell({
               {!connected && <ConnBadge />}
               {connected ? (
                 <Button size="sm" variant="ghost" onClick={logout}>
+                  {adminPage && <LogOut size={15} strokeWidth={1.75} aria-hidden="true" />}
                   Ngắt kết nối
                 </Button>
               ) : null}

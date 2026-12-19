@@ -16,18 +16,23 @@ export interface ClassSummary {
 
 export interface AccountSummary {
   id: string;
-  username: string;
-  displayName: string;
+  username: string | null;
+  displayName: string | null;
   role: 'admin' | 'ta' | 'student';
-  disabled: boolean;
+  status: 'active' | 'disabled' | null;
   demo: boolean;
+}
+
+export interface AccountUpdate {
+  role?: AccountSummary['role'];
+  displayName?: string;
+  disabled?: boolean;
 }
 
 export interface ClassMember {
   id: string;
-  username: string;
-  displayName: string;
-  role: 'ta' | 'student';
+  role: AccountSummary['role'];
+  membership: 'ta' | 'student';
 }
 
 export interface ListedLab {
