@@ -2843,3 +2843,21 @@ availability observations as part of grading. The update uses the successful
 tag Eval and retains the original production load measurement revision.
 [Rubric evidence](SELF_ASSESSMENT_REPORT.md) ·
 [Release verification](docs/verification/pa5-release-readiness.md)
+
+## Frontend refresh
+
+**Changed:** Consolidated the frontend palette, typography and form controls.
+Added bundled Inter and JetBrains Mono fonts, Lucide navigation icons, and C++
+syntax highlighting with a lazily loaded parser and the existing textarea.
+Refreshed the app shell and Student Work layout, including a keyboard-accessible
+navigation drawer and a compact judge result built from the existing API.
+
+**Kept:** Existing API contracts, session behavior, local drafts and submission
+polling. The design omits Run and unpublished marks because the existing
+workspace API does not supply those capabilities.
+
+**Evidence:** Frontend Vitest passed 44/44. Lint, formatting, typecheck,
+production build and diff checks passed. Chrome checks covered the Student
+workspace at 1440×900, 1920×1080 and 390×844, the drawer and keyboard focus,
+and the Connect and Student History pages. Chrome used a disposable backend;
+the completed judge response was simulated. QA screenshots remain outside Git.
