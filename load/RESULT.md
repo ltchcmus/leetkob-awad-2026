@@ -9,6 +9,8 @@ duplicate admission or HTTP 5xx. The p50 and p95 receipt-to-judge times were
 134.730 s and 242.938 s. The last result arrived 252.695 s after dispatch.
 The runner checked the live SHA before and after the test. The metrics screenshot
 is from the active burst, with 74 pending jobs and active model calls.
+The benchmark remains tied to that workload revision. The later frontend
+verification records the application and UI source SHAs separately.
 [Runner output](../docs/evidence/pa5/gpt-oss-20b-runner.json) · [Live dashboard](../docs/evidence/pa5/gpt-oss-20b-live-dashboard.png)
 
 The burst missed the 60-second operational SLO even though it met the

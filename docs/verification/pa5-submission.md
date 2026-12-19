@@ -1,11 +1,11 @@
 # PA5 submission handoff
 
-Application release: `pa5` at `b3536a79895fd67342358876a8a6dc78a7279d6c`.
-The ZIP contains the tagged application, real Git history and a documentation
-revision based on the tag. The report updates in this package
-document verification performed after tagging. The exact documentation
-commit is the package's Git HEAD. Compare it with `pa5` using
-`git diff --name-only pa5 HEAD`.
+Application tag `pa5` resolves to `b3536a79895fd67342358876a8a6dc78a7279d6c`.
+The [frontend verification](pa5-frontend-release.md) records the separate UI
+revision currently served. Reconcile the live API and UI with the official
+tag before recording. At packaging, include genuine Git history and record
+the application and documentation SHAs. Compare the package HEAD with `pa5`
+using `git diff --name-only pa5 HEAD`.
 
 1. Use the dedicated identities in the submission's private `ACCESS.md` on
    the [public application](https://lethanhcong.click/ui/). Follow the

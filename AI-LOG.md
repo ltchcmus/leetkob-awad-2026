@@ -2931,3 +2931,16 @@ response. Screenshots are outside Git.
 **Requested delivery:** Split the completed changes into commits for shared
 motion and navigation, Admin, branding, dark mode and the AI usage log. Push
 the commits to the existing UI branch.
+
+### Frontend rollout and evaluation evidence review
+
+**Changed:** Codex aligned the Connect text inputs with the password fields,
+removed the demo tip, and reconciled the PA5 reports with the Git and deployment
+evidence. The frontend passed 48 tests and a production build. The live API
+and Worker report the published tag, and the root UI reports its static rollout
+SHA. The public browser check verified the form appearance.
+
+**Decision:** The Git diff establishes that the semantic pipeline and its
+evaluation inputs stayed identical. The team used the existing Full Eval as
+evidence for that pipeline and used independent checks for the frontend changes.
+[SHA mapping and verification](docs/verification/pa5-frontend-release.md)
