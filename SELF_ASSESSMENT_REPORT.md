@@ -10,7 +10,7 @@ supported by its verification evidence.
 
 | Rubric criterion                              | Maximum | Claimed | Verified result                                                                               |
 | --------------------------------------------- | ------: | ------: | --------------------------------------------------------------------------------------------- |
-| C1. A public deployment of pa5                |      10 |      10 | Exact HTTPS tag, source comparison, five marking roles and documented rollback.               |
+| C1. A public deployment of pa5                |      10 |      10 | Verified exact-tag cutover, source comparison, five marking roles and documented rollback.    |
 | C2. Publishing, appeals and real-time results |      20 |      20 | Six-step public walkthrough, live status, protected publication and audited appeal decisions. |
 | C3. Logs, metrics and traces                  |      20 |      20 | Read-only dashboard, correlated end-to-end traces, spend and recorded SLO alert.              |
 | C4. Load test: 80 submissions at once         |      20 |      20 | 80/80 AC within 252.695 s, zero duplicates or 5xx.                                            |
@@ -20,18 +20,21 @@ supported by its verification evidence.
 
 ## C1. A public deployment of pa5 · 10/10
 
-Azure serves the tag over HTTPS with matching API and UI versions. The release
+The tagged Azure cutover served matching API and UI versions over HTTPS. The release
 audit compared all 794 deployed files with Git, verified the served UI bundle,
 checked the active Worker and exercised its pinned judge with an AC result.
 Five dedicated marking accounts and the read-only Operations credential worked.
 The cutover rehearsed migration and rollback against a verified backup. The
 runbook separates environment settings and persistent storage from versioned
 release directories. These verified deployment controls support the full C1
-claim. The examiner's two availability observations take place during the
-marking window.
+claim. The current HTTPS UI has a separately reported refresh SHA, while the
+API and Worker remain on `pa5`. Exact-tag conformance of the refreshed release
+depends on reconciling these versions. The examiner's two availability
+observations take place during the marking window.
 [Public API](https://lethanhcong.click/version) ·
 [Deployment runbook](docs/deployment/azure.md) ·
-[Release audit](docs/evidence/pa5/tag-release-verification.json)
+[Release audit](docs/evidence/pa5/tag-release-verification.json) ·
+[Frontend verification and provenance](docs/verification/pa5-frontend-release.md)
 
 ## C2. Publishing, appeals and real-time results · 20/20
 

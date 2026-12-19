@@ -41,10 +41,6 @@
 .ws-option input {
   margin-top: 4px;
 }
-.connect-foot {
-  text-align: center;
-  margin-top: 14px;
-}
 .row-card {
   border: 1px solid var(--border);
   border-radius: 10px;

@@ -199,3 +199,7 @@ assets matched the deployed frontend archive. The Worker ran the trusted
 addition example in its pinned judge, returned AC and left zero containers.
 [Checksummed bundle](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251807) ·
 [Deployment audit](../evidence/pa5/tag-release-verification.json)
+
+The [frontend verification](../verification/pa5-frontend-release.md) records
+the subsequent static UI rollout at `/`, the API console at `/api-console/`,
+and the source SHAs returned by both version endpoints.

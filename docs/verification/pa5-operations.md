@@ -2,7 +2,7 @@
 
 Give the observer a dedicated credential of at least 32 characters through
 `OPS_READ_TOKEN` in the API service environment. The Operations page at
-`/ui/#/operations` accepts the credential for that browser view. The API supports
+`/#/operations` accepts the credential for that browser view. The API supports
 `GET /v1/ops/metrics` and `GET /v1/ops/traces/{submissionId}`. Use an Authorization
 Bearer header. Ordinary account credentials do not grant operations access.
 

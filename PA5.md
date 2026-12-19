@@ -1,6 +1,6 @@
 # LeeTKOB PA5
 
-[Open the application](https://lethanhcong.click/ui/) · [API version](https://lethanhcong.click/version) · [UI version](https://lethanhcong.click/ui/version.json) · [Release source](https://github.com/ltchcmus/leetkob-awad-2026/tree/pa5)
+[Open the application](https://lethanhcong.click/) · [API version](https://lethanhcong.click/version) · [UI version](https://lethanhcong.click/ui/version.json) · [Release source](https://github.com/ltchcmus/leetkob-awad-2026/tree/pa5)
 
 ## Public release
 
@@ -8,11 +8,14 @@ The immutable `pa5` release is `b3536a79895fd67342358876a8a6dc78a7279d6c`.
 Azure serves the API and UI over HTTPS. A Node.js API and a separate Worker use
 SQLite in WAL mode. The Worker compiles and runs C++ in a digest-pinned Linux
 judge, then routes constraints through hard rules and the guarded model checker.
-The deployed source matched all 794 tagged files. The API and Worker used that
+At the tagged cutover, the deployed source matched all 794 tagged files. The API and Worker used that
 release directory, and the public HTML and all six UI assets matched the
 deployment bundle. Five marking accounts and read-only Operations access
-worked. A synthetic C++ judge run returned AC and left zero containers.
-[Release verification](docs/verification/pa5-release-readiness.md)
+worked. A synthetic C++ judge run returned AC and left zero containers. The
+current public site serves a separately versioned frontend refresh. The live
+API and Worker still use `pa5`. The live version endpoints identify both revisions.
+[Release verification](docs/verification/pa5-release-readiness.md) ·
+[Frontend verification and Eval evidence reuse](docs/verification/pa5-frontend-release.md)
 
 Deploy from the checksummed [Azure release bundle](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251807).
 The runbook covers service configuration under `/etc/leetkob`, persistent
@@ -101,8 +104,7 @@ completed in **11:00.924**. The shared quota queue
 supported two concurrent requests with token reservations and receipt-based
 settlement. The checker validates original-line citations and keeps cleanup,
 allocation and capacity-growth obligations independent. Final deductions and
-Publish remain under TA authority. The `real-model` check is required on
-`main`. [Exact-tag metrics and checksums](docs/evidence/pa5/tag-release-verification.json) ·
+Publish remain under TA authority. [Exact-tag metrics and checksums](docs/evidence/pa5/tag-release-verification.json) ·
 [Historical comparison](docs/verification/pa5-semantic-remediation.md)
 
 The [self-assessment](SELF_ASSESSMENT_REPORT.md) maps the verified release,

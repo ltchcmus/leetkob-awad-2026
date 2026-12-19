@@ -9,7 +9,7 @@ remain independently identifiable.
 
 ## Deployment and source provenance
 
-The live API and UI endpoints return the tagged commit. Both active service
+At the tagged cutover, the API and UI endpoints returned the tagged commit. Both service
 processes use its release directory. All 794 deployed tracked files matched
 the tag's Git blobs. The HTTPS index and six assets matched the deployed UI
 archive byte for byte. The synthetic judge example ran as the Worker service
@@ -19,6 +19,9 @@ containers. The five dedicated marking roles and observer access passed.
 [API version](https://lethanhcong.click/version) ·
 [UI version](https://lethanhcong.click/ui/version.json) ·
 [Machine-readable audit](../evidence/pa5/tag-release-verification.json)
+
+For the current root UI and its separate source SHA, see the
+[frontend and Eval verification](pa5-frontend-release.md).
 
 The Azure bundle identifies the tagged source SHA. Its artifact and packaged
 file checksums verified, and every archived file matched the corresponding
@@ -43,8 +46,9 @@ The original scorer reproduced all four hosted outcomes. Official integrity
 verified 128 files. GPT-OSS 20B handled 49 HTTP 200 requests, 72,792 reported
 tokens and USD 0. The elapsed evaluator time was 660.924 seconds, with peak
 concurrency two and zero retries. The tag's 643 tests, frontend checks, lint,
-format, typecheck and Linux sandbox suite passed. Main's active ruleset
-requires lint, format, typecheck, tests and real-model Eval.
+format, typecheck and Linux sandbox suite passed. The active `main` ruleset
+observed during the frontend reconciliation requires a PR and passing lint,
+format, typecheck and tests. Eval retains its separate environment approval.
 [Eval attempt 2](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251687/attempts/2) ·
 [Artifact](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251687/artifacts/17287212309) ·
 [Quality](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251764) ·
