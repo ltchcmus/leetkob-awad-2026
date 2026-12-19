@@ -258,6 +258,10 @@ fieldset.plain legend {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.row.review-open-form {
+  align-items: flex-end;
+}
+
 .lab-chip {
   display: inline-flex;
   gap: 6px;
