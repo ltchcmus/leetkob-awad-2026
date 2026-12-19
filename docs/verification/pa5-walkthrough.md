@@ -47,3 +47,8 @@ For operations evidence, open the read-only Operations view separately. Trace
 admission, judge stages, model outcome when dispatched, and the stored verdict.
 Show the SLO alert history, queue depth and per-lab cap.
 [Product FAQ](../FAQ.md)
+
+Use the recording procedure alongside the [submission handoff](pa5-submission.md).
+Show the version before the six assessed steps and keep credentials outside the
+captured frame. Supply the uploaded video URL in the submission copy of
+`PA5.md` and keep the application tag fixed.

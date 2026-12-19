@@ -187,3 +187,15 @@ judge comparisons. Measure model latency separately after quota recovery.
 Stop on memory pressure, persistent lock errors, credit saturation or
 failed cleanup. Increase size only when a repeatable bottleneck demonstrates
 the need. This rehearsal is pending an approved host and access.
+
+## Verified PA5 launch
+
+The protected release bundle for `pa5` contains
+`b3536a79895fd67342358876a8a6dc78a7279d6c`. The cutover verified a SQLite
+backup and rehearsed the old and new binaries against a database copy before
+switching. The post-release audit matched all 794 tracked files and both
+service process directories to the tag. The public HTML and six static UI
+assets matched the deployed frontend archive. The Worker ran the trusted
+addition example in its pinned judge, returned AC and left zero containers.
+[Checksummed bundle](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251807) ·
+[Deployment audit](../evidence/pa5/tag-release-verification.json)

@@ -68,11 +68,11 @@ under a burst of this size, so the retest verifies queue recovery and the
 
 ## Follow-up
 
-| Owner | Action                                                                                             | Evidence                                                                                                    |
-| ----- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Công  | Add lock-specific Worker log events and a two-process regression.                                  | [Fix commit](https://github.com/ltchcmus/leetkob-awad-2026/commit/5a78a049f612f8b16bd027fd232dd732b40e1ec1) |
-| Công  | Require verified backup before changing journal mode and check the new mode after restart.         | [Azure runbook](../deployment/azure.md)                                                                     |
-| Team  | During marking, check judge SLO transitions, outstanding queue age and the worker restart counter. | [Operations runbook](../verification/pa5-operations.md)                                                     |
+| Owner | Action                                                                       | Status and evidence                                                                                                                                                  |
+| ----- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Công  | Add lock-specific Worker events and a two-process regression.                | Complete. [Fix and detection](https://github.com/ltchcmus/leetkob-awad-2026/commit/5a78a049f612f8b16bd027fd232dd732b40e1ec1)                                         |
+| Công  | Verify backups before journal-mode changes and check WAL after restart.      | Complete. [Azure runbook](../deployment/azure.md) · [Cutover record](../evidence/pa5/wal-cutover.json)                                                               |
+| Team  | Monitor judge SLO transitions, queue age and Worker restarts during marking. | Operational procedure exercised on the earlier load. [Operations](../verification/pa5-operations.md) · [Observed alert](../evidence/pa5/gpt-oss-20b-load-audit.json) |
 
 The follow-up reproduced contention after a model response and added a
 regression for one POST and correctly persisted usage. This local result

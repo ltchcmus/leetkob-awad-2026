@@ -41,5 +41,16 @@ apply to every attempt.
 
 The SLO counts submissions old enough to reach the 60-second deadline. A missing
 or late judge result fails that sample. The monitor creates durable state transitions
-for an observed ratio below 95% and for recovery. A staging rehearsal must correlate
-the actual transition with trace timestamps before claiming live alert acceptance.
+for an observed ratio below 95% and for recovery.
+
+## Observed launch and SLO
+
+The tagged release verified the dedicated read-only role over HTTPS. Lab 38
+recorded 80 persisted checker sets and USD 0 settled, on its own measurement
+SHA. The Operations dashboard and linked metric audit show the 19 December
+01:12:37.239 ICT firing event with 20 of 82 eligible jobs in target, including
+the two pilot responses. The paired public traces show one immediate model
+call and one that resumed from the quota queue, both joined by submission
+ID. [Live dashboard](../evidence/pa5/gpt-oss-20b-live-dashboard.png) ·
+[Quota and SLO audit](../evidence/pa5/gpt-oss-20b-load-audit.json) ·
+[Trace records](../evidence/pa5/gpt-oss-20b-live-traces.json)

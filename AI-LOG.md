@@ -2821,3 +2821,15 @@ tuples after hosted typecheck found an optional inferred entry. Verified that
 the checker and evaluation input trees stayed identical. Kept the previous
 failed runs as historical evidence and avoided a duplicate real Eval.
 [Final Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50371464332)
+
+### PA5 tag verification and submission documentation
+
+Codex compared all tagged source blobs with the Azure archive, the initial
+submission ZIP and the live release directory. It matched the public HTML and
+six build assets to the deployed frontend archive. Changed the submission
+reports to use the successful exact-tag Eval artifact and rescored its four
+datasets locally. Rejected carrying the earlier PR run's six unsure verdicts
+and 11:31.595 evaluator time into the exact-tag results. The tag run used 49
+Groq GPT-OSS 20B requests at verified USD 0. Lab 38 independently settled USD 0
+on the production ledger. [Tag verification](docs/evidence/pa5/tag-release-verification.json) ·
+[Production ledger](docs/evidence/pa5/gpt-oss-20b-load-audit.json)
