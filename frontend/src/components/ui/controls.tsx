@@ -1,10 +1,13 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { useTheme } from '../../state/theme';
 
 export function BrandLogo() {
+  const { resolvedTheme } = useTheme();
+  const file = resolvedTheme === 'light' ? 'logo-dark.png' : 'logo-light.png';
   return (
     <span className="app-brand">
-      <img src={`${import.meta.env.BASE_URL}logo-dark.png`} alt="LeeTKOB" width={116} height={44} />
+      <img src={`${import.meta.env.BASE_URL}${file}`} alt="LeeTKOB" width={116} height={44} />
     </span>
   );
 }

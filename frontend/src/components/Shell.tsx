@@ -4,6 +4,7 @@ import { ROUTES } from '../state/router';
 import { useSession, type Workspace } from '../state/session';
 import { Badge } from './ui';
 import { BrandLogo, Button } from './ui/controls';
+import { ThemeToggle } from './ui/ThemeToggle';
 
 const WS_LABEL: Record<Workspace, string> = {
   ta: 'Trợ giảng',
@@ -259,6 +260,7 @@ export function Shell({
               )}
             </div>
             <div className="topbar-right">
+              <ThemeToggle />
               {connected && session.workspace ? (
                 <details className="session-menu">
                   <summary>

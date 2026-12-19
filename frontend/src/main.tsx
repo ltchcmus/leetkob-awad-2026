@@ -10,6 +10,7 @@ import './styles/layout.css';
 import './styles/components.css';
 import './styles/pages.css';
 import './styles/motion.css';
+import './styles/theme.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root missing');

@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Banner, PageHeader } from '../components/ui';
 import { useSession } from '../state/session';
+import { Select } from '../components/ui/controls';
+import { useTheme } from '../state/theme';
 
 export function AccountSettingsPage() {
   const session = useSession();
+  const { preference, setPreference } = useTheme();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -77,6 +80,22 @@ export function AccountSettingsPage() {
         <Banner tone="info">Legacy bearer không có password settings qua UI này.</Banner>
       )}
       {message ? <Banner tone="info">{message}</Banner> : null}
+      <section className="card top-gap">
+        <label className="field">
+          <span className="label">Giao diện</span>
+          <Select
+            value={preference}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (value === 'system' || value === 'light' || value === 'dark') setPreference(value);
+            }}
+          >
+            <option value="system">Hệ thống</option>
+            <option value="light">Sáng</option>
+            <option value="dark">Tối</option>
+          </Select>
+        </label>
+      </section>
     </>
   );
 }
