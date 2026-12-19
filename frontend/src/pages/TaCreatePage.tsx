@@ -89,7 +89,10 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
     setTa((prev) => ({ ...prev, createDraft: fn(prev.createDraft), createDraftDirty: true }));
 
   const importTemplate = async () => {
-    if (ta.createDraftDirty && !window.confirm('Mẫu sẽ ghi đè bản nháp hiện tại. Tiếp tục?'))
+    if (
+      ta.createDraftDirty &&
+      !window.confirm('Loading the template will replace your draft. Continue?')
+    )
       return;
     setLoadingTemplate(true);
     try {
@@ -117,7 +120,7 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
       setCreated(null);
       setError(null);
       setShowErrors(false);
-      toast('info', 'Đã nạp mẫu Sort-merge (7 test, 2 constraint). Chưa gửi gì lên server.');
+      toast('info', 'Loaded the merge sort template (7 tests, 2 constraints).');
     } finally {
       setLoadingTemplate(false);
     }
@@ -146,7 +149,7 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
         createDraftDirty: false,
       }));
       setCreated(labId);
-      toast('success', `Server đã tạo lab #${labId}.`);
+      toast('success', `Created lab #${labId}.`);
     } catch (e) {
       if (!isAbort(e)) setError(e);
     } finally {
@@ -170,9 +173,7 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
   return (
     <>
       <PageHeader
-        crumb="Trợ giảng / Tạo lab"
-        title="Tạo lab mới"
-        subtitle="Khai báo đề bài, constraints và test case, rồi gửi một lần qua POST /v1/labs."
+        title="Create a lab"
         actions={
           <button
             type="button"
@@ -180,46 +181,43 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
             onClick={importTemplate}
             disabled={loadingTemplate}
           >
-            {loadingTemplate ? <Spinner label="Đang nạp…" /> : 'Dùng mẫu Sort-merge'}
+            {loadingTemplate ? <Spinner label="Loading…" /> : 'Use merge sort template'}
           </button>
         }
       />
 
       {created !== null ? (
-        <Banner tone="success" title={`Server đã tạo lab ID ${created}`}>
+        <Banner tone="success" title="Lab created">
           <div className="row">
-            <span>Lab ID (từ phản hồi 201):</span>
+            <span>Lab ID:</span>
             <code className="mono">{created}</code>
-            <CopyButton value={String(created)} label="Sao chép ID" />
+            <CopyButton english value={String(created)} label="Copy ID" />
             <button
               type="button"
               className="btn btn-primary btn-sm"
               onClick={() => navigate('/ta/reviews')}
             >
-              Mở kiểm duyệt
+              Open review
             </button>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
               onClick={() => navigate('/ta/publish')}
             >
-              Công bố
+              Publish
             </button>
           </div>
-          <p className="small">
-            Gửi ID này cho sinh viên. API không có danh sách lab, hãy lưu lại ID.
-          </p>
         </Banner>
       ) : null}
       {error ? (
-        <ErrorBanner error={error} title="Chưa tạo được lab">
+        <ErrorBanner english error={error} title="Could not create lab">
           {unknownOutcome ? (
             <p>
-              <strong>Không rõ lab đã được tạo hay chưa.</strong> Ứng dụng KHÔNG tự thử lại POST.
-              Hãy nhờ bên vận hành kiểm tra trước khi bấm tạo lại để tránh trùng lab.
+              <strong>It is unclear whether the lab was created.</strong> The request was not
+              retried. Ask an operator to check before trying again to avoid creating a duplicate.
             </p>
           ) : (
-            <p className="small">Bản nháp vẫn được giữ nguyên.</p>
+            <p className="small">Your draft is still available.</p>
           )}
         </ErrorBanner>
       ) : null}
@@ -228,17 +226,16 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
         <div className="stack">
           <section className="card" aria-labelledby="sec-info">
             <div className="card-head">
-              <h2 id="sec-info">1 · Thông tin bài tập</h2>
+              <h2 id="sec-info">1 · Lab details</h2>
             </div>
             <label className="field">
-              <span className="label">Lớp được phân công</span>
+              <span className="label">Assigned class</span>
               <Select
                 value={draft.classId}
                 className={errFor('/classId').length ? 'invalid' : ''}
                 onChange={(e) => update((d) => ({ ...d, classId: e.target.value }))}
-                aria-describedby="classid-help"
               >
-                <option value="">Chọn lớp…</option>
+                <option value="">Select a class…</option>
                 {classes.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name} (#{item.id})
@@ -246,9 +243,6 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
                 ))}
               </Select>
               <FieldError messages={errFor('/classId')} />
-              <span id="classid-help" className="hint">
-                Chỉ các lớp server trả về cho TA này mới xuất hiện. Server vẫn kiểm tra khi tạo.
-              </span>
             </label>
             <label className="field">
               <span className="label">Deadline ({localTimeZoneLabel()})</span>
@@ -258,7 +252,7 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
                 className={errFor('/deadline').length ? 'invalid' : ''}
                 onChange={(e) => update((d) => ({ ...d, deadlineLocal: e.target.value }))}
               />
-              <div className="deadline-presets" role="group" aria-label="Chọn nhanh deadline">
+              <div className="deadline-presets" role="group" aria-label="Deadline shortcuts">
                 {[15, 30, 60, 1440].map((m) => (
                   <button
                     key={m}
@@ -266,24 +260,17 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
                     className="btn btn-secondary btn-sm"
                     onClick={() => update((d) => ({ ...d, deadlineLocal: freshDeadline(m) }))}
                   >
-                    {m < 60 ? `+${m} phút` : m === 60 ? '+1 giờ' : '+1 ngày'}
+                    {m < 60 ? `+${m} min` : m === 60 ? '+1 hour' : '+1 day'}
                   </button>
                 ))}
               </div>
               <FieldError messages={errFor('/deadline')} />
-              <span className="hint">
-                {isoPreview ? (
-                  <>
-                    UTC gửi lên: <code>{isoPreview}</code>
-                    {past ? ' — đã ở quá khứ, sinh viên sẽ không nộp được.' : ''}
-                  </>
-                ) : (
-                  'Chọn ngày giờ. Server chặn nộp bài từ thời điểm deadline trở đi và chỉ cho công bố sau deadline.'
-                )}
-              </span>
+              {past && (
+                <span className="hint">The deadline has passed. Students cannot submit.</span>
+              )}
             </label>
             <label className="field">
-              <span className="label">Statement (Markdown hiển thị dạng text an toàn)</span>
+              <span className="label">Problem statement (Markdown)</span>
               <textarea
                 rows={9}
                 value={draft.statement}
@@ -294,7 +281,7 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
             </label>
             {draft.statement.trim() ? (
               <details>
-                <summary>Xem trước statement</summary>
+                <summary>Preview statement</summary>
                 <div className="statement-box">
                   <SafeMarkdown source={draft.statement} />
                 </div>
@@ -319,12 +306,12 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
                 }
                 disabled={draft.constraints.length >= LIMITS.maxConstraints}
               >
-                ＋ Thêm constraint
+                ＋ Add constraint
               </button>
             </div>
             <FieldError messages={errFor('/constraints')} />
             {draft.constraints.length === 0 ? (
-              <p className="muted">Chưa có constraint. Dùng mẫu hoặc thêm thủ công.</p>
+              <p className="muted">Add a constraint or use the template.</p>
             ) : null}
             {draft.constraints.map((c, i) => (
               <div className="row-card" key={c.key}>
@@ -339,7 +326,7 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
                     />
                   </label>
                   <label>
-                    <span className="label">Mô tả</span>
+                    <span className="label">Description</span>
                     <textarea
                       rows={3}
                       value={c.text}
@@ -348,7 +335,7 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
                     />
                   </label>
                   <label>
-                    <span className="label">Điểm trừ (0–10)</span>
+                    <span className="label">Deduction (0–10)</span>
                     <input
                       type="text"
                       inputMode="decimal"
@@ -362,7 +349,7 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
                   <button
                     type="button"
                     className="btn btn-danger btn-sm"
-                    aria-label={`Xoá constraint ${c.id || i + 1}`}
+                    aria-label={`Remove constraint ${c.id || i + 1}`}
                     onClick={() =>
                       update((d) => ({
                         ...d,
@@ -370,7 +357,7 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
                       }))
                     }
                   >
-                    Xoá
+                    Remove
                   </button>
                 </div>
                 <FieldError
@@ -382,10 +369,7 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
                 />
               </div>
             ))}
-            <p className="hint">
-              Điểm trừ cố định khi tạo lab (gửi dạng tenths: 3.0 → 30). Không sửa được ở bước kiểm
-              duyệt.
-            </p>
+            <p className="hint">Deductions are fixed when you create the lab.</p>
           </section>
         </div>
 
@@ -403,12 +387,12 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
                 }}
                 disabled={draft.tests.length >= LIMITS.maxTests}
               >
-                ＋ Thêm test
+                ＋ Add test
               </button>
             </div>
             <FieldError messages={errFor('/tests')} />
             {draft.tests.length === 0 ? (
-              <p className="muted">Chưa có test. Dùng mẫu hoặc thêm thủ công.</p>
+              <p className="muted">Add a test case or use the template.</p>
             ) : null}
             {draft.tests.map((t, i) => {
               const open = openTest === t.key;
@@ -425,17 +409,17 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
                       aria-expanded={open}
                       onClick={() => setOpenTest(open ? null : t.key)}
                     >
-                      {open ? 'Thu gọn' : 'Xem / sửa'}
+                      {open ? 'Collapse' : 'View or edit'}
                     </button>
                     <button
                       type="button"
                       className="btn btn-danger btn-sm"
-                      aria-label={`Xoá test ${i + 1}`}
+                      aria-label={`Remove test ${i + 1}`}
                       onClick={() =>
                         update((d) => ({ ...d, tests: d.tests.filter((x) => x.key !== t.key) }))
                       }
                     >
-                      Xoá
+                      Remove
                     </button>
                   </div>
                   {open ? (
@@ -461,44 +445,44 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
                 </div>
               );
             })}
-            <p className="hint">Dòng mới được giữ nguyên (LF). Input/output rỗng được phép.</p>
+            <p className="hint">Input and output may be empty.</p>
           </section>
 
           <section className="card" aria-labelledby="sec-send">
-            <h2 id="sec-send">Gửi lên server</h2>
+            <h2 id="sec-send">Submit lab</h2>
             <dl className="kv">
-              <dt>Kích thước body</dt>
+              <dt>Request size</dt>
               <dd>
                 {formatBytes(validation.bodyBytes)} / {formatBytes(LIMITS.createBodyBytes)}
               </dd>
               <dt>Deadline UTC</dt>
-              <dd>{isoPreview ? `${isoPreview} (${formatLocal(isoPreview)} giờ máy)` : '—'}</dd>
-              <dt>Giới hạn sandbox</dt>
               <dd>
-                Cố định phía server (CPU 1000 ms, wall 3000 ms, 256 MB…). API không cho chỉnh; mục
-                “2 giây” trong đề chỉ là mô tả.
+                {isoPreview
+                  ? `${isoPreview} (${formatLocal(isoPreview, 'en-GB')} local time)`
+                  : '—'}
               </dd>
+              <dt>Sandbox limits</dt>
+              <dd>CPU 1 s · Wall time 3 s · Memory 256 MB</dd>
             </dl>
             {showErrors && !validation.request ? (
-              <Banner tone="warn" title="Chưa thể gửi">
-                Kiểm tra các trường được đánh dấu đỏ phía trên.
+              <Banner tone="warn" title="Cannot submit yet">
+                Check the highlighted fields above.
               </Banner>
             ) : null}
             <div className="divider" />
-            <div className="row row-between">
-              <span className="muted small">
-                Chỉ gửi khi bạn bấm nút. Không tự thử lại khi lỗi mạng.
-              </span>
+            <div className="row">
               <button
                 type="button"
                 className="btn btn-primary"
                 onClick={submit}
                 disabled={submitting}
               >
-                {submitting ? <Spinner label="Đang tạo…" /> : 'Tạo lab'}
+                {submitting ? <Spinner label="Creating lab…" /> : 'Create lab'}
               </button>
             </div>
-            {error && !unknownOutcome ? <p className="sr-only">{describeError(error)}</p> : null}
+            {error && !unknownOutcome ? (
+              <p className="sr-only">{describeError(error, true)}</p>
+            ) : null}
           </section>
         </div>
       </div>
