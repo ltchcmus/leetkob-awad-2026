@@ -1,13 +1,10 @@
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
-import { ChevronDown, CodeXml } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 
 export function BrandLogo() {
   return (
     <span className="app-brand">
-      <span className="app-brand-mark">
-        <CodeXml size={17} aria-hidden="true" />
-      </span>
-      LeeTKOB
+      <img src={`${import.meta.env.BASE_URL}logo-dark.png`} alt="LeeTKOB" width={116} height={44} />
     </span>
   );
 }

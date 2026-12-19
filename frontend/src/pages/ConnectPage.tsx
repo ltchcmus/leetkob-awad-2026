@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Banner, Spinner } from '../components/ui';
-import { BrandLogo } from '../components/ui/controls';
 import { defaultRoute } from '../state/router';
 import { useSession, type Workspace } from '../state/session';
 
@@ -74,7 +73,6 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
   return (
     <div className="connect-wrap">
       <form className="card connect-card" onSubmit={submit} autoComplete="off">
-        <BrandLogo />
         <h1>Kết nối tài khoản</h1>
         <p className="muted">Đăng nhập bằng tài khoản LeeTKOB. Quyền được xác nhận bởi server.</p>
 
