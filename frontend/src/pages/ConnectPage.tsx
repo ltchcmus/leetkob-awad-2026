@@ -134,6 +134,7 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
             <label className="field">
               <span className="label">Tên đăng nhập</span>
               <input
+                type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 autoComplete="username"
@@ -144,6 +145,7 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
               <label className="field">
                 <span className="label">Tên hiển thị</span>
                 <input
+                  type="text"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   autoComplete="name"
@@ -217,10 +219,6 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
           {registrationMessage ? <Banner tone="info">{registrationMessage}</Banner> : null}
         </div>
       </form>
-      <p className="muted small connect-foot">
-        Mẹo quay demo: mở mỗi tài khoản trong một tab trình duyệt riêng và tự dán token. Không để
-        token xuất hiện trong video.
-      </p>
     </div>
   );
 }
