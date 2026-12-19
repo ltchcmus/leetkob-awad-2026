@@ -2861,3 +2861,57 @@ production build and diff checks passed. Chrome checks covered the Student
 workspace at 1440×900, 1920×1080 and 390×844, the drawer and keyboard focus,
 and the Connect and Student History pages. Chrome used a disposable backend;
 the completed judge response was simulated. QA screenshots remain outside Git.
+
+### Frontend motion
+
+**Changed:** Added shared motion tokens, animated drawer and navigation
+feedback, a collapsible request inspector, and concise judge verdict and
+toast transitions. CSS and the browser animation API provide reduced-motion
+behavior without adding an animation dependency or changing the editor input.
+
+**Evidence:** All 44 frontend tests, lint, formatting, typecheck, production
+build and diff checks passed. Chrome verified drawer dismissal and focus,
+sidebar navigation, the session popover, lab selection, inspector expansion,
+button hover, editor typing, toast exit and reduced motion. A disposable
+preview accepted the submissions. Chrome simulated the final AC and WA
+polling responses to verify their animations without running a judge.
+
+**Drawer follow-up:** Separated the toolbar hamburger from the drawer close
+button and held route navigation until the native drawer's exit transition.
+Chrome confirmed five open/close cycles, Escape and backdrop dismissal,
+focus restoration, scroll locking, and reduced motion.
+
+**Shared navigation:** Made the hamburger and drawer available on every route.
+Chrome verified all 11 routes with disposable Student, TA and Admin accounts,
+including role-scoped links, active state, focus restoration and mobile access.
+
+### Admin workspace refresh
+
+**Changed:** Restyled account and class management using the shared controls and
+motion tokens. Account names fall back to the returned ID when credentials
+are absent. The frontend reads credential status and class membership from
+the existing API responses and continues sending the original mutation payloads.
+
+**Evidence:** 46 frontend tests passed, including two account table regressions.
+Lint, format, typecheck, production build and diff checks passed. Chrome with
+disposable local accounts verified lock and unlock, role changes, class creation
+and rename, TA assignment, enrollment and removal, reload, the inspector,
+mobile table overflow and the Student workspace.
+
+### Branding and dark mode
+
+**Changed:** Updated the logo, favicon and browser title. The Connect card
+starts with its heading. Added a shared theme control and a system setting.
+Only the theme preference is persisted. A same-origin script sets the theme
+before React loads under the existing content security policy. The C++ editor
+keeps its text and selection when the theme changes.
+
+**Evidence:** The final frontend run passed 48 tests. Lint, format check,
+typecheck, production build and diff checks passed. Chrome covered 11 routes,
+keyboard drawer access and the 390×844 Student viewport. The waiting state used
+a real local submission. The accepted verdict used a simulated polling
+response. Screenshots are outside Git.
+
+**Requested delivery:** Split the completed changes into commits for shared
+motion and navigation, Admin, branding, dark mode and the AI usage log. Push
+the commits to the existing UI branch.
