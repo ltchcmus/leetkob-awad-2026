@@ -1,16 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Banner, Spinner } from '../components/ui';
 import { defaultRoute } from '../state/router';
-import { useSession, type Workspace } from '../state/session';
+import { useSession, useWorkspaceCopy, type Workspace } from '../state/session';
 
-const OPTIONS: { value: Workspace; title: string; text: string }[] = [
-  { value: 'ta', title: 'Trợ giảng (TA)', text: 'Tạo lab, kiểm duyệt từng constraint, công bố.' },
-  { value: 'student', title: 'Sinh viên', text: 'Nộp C++, theo dõi kết quả judge.' },
-  { value: 'admin', title: 'Quản trị', text: 'Chỉ thông tin hệ thống; không có API quản trị.' },
+const OPTIONS: { value: Workspace; title: string; english: string }[] = [
+  { value: 'ta', title: 'Trợ giảng (TA)', english: 'Teaching assistant (TA)' },
+  { value: 'student', title: 'Sinh viên', english: 'Student' },
+  { value: 'admin', title: 'Quản trị', english: 'Admin' },
 ];
 
 export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
   const session = useSession();
+  const copy = useWorkspaceCopy();
   const [workspace, setWorkspace] = useState<Workspace>(session.workspace ?? 'ta');
   const [token, setToken] = useState('');
   const [username, setUsername] = useState('');
@@ -35,14 +36,22 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
     if (
       connected &&
       session.isDirty() &&
-      !window.confirm('Chuyển tài khoản sẽ xoá bản nháp chưa gửi trong phiên hiện tại. Tiếp tục?')
+      !window.confirm(
+        copy(
+          'Chuyển tài khoản sẽ xoá bản nháp chưa gửi trong phiên hiện tại. Tiếp tục?',
+          'Switching accounts will discard unsent drafts. Continue?',
+        ),
+      )
     ) {
       return;
     }
     if (registering) {
       if (password !== confirmPassword || password.length < 12 || !displayName.trim()) {
         setRegistrationMessage(
-          'Kiểm tra display name, xác nhận mật khẩu và mật khẩu tối thiểu 12 ký tự.',
+          copy(
+            'Kiểm tra display name, xác nhận mật khẩu và mật khẩu tối thiểu 12 ký tự.',
+            'Enter a display name and a matching password of at least 12 characters.',
+          ),
         );
         return;
       }
@@ -51,8 +60,14 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
       setConfirmPassword('');
       setRegistrationMessage(
         ok
-          ? 'Đăng ký Student thành công. Hãy đăng nhập.'
-          : 'Đăng ký bị từ chối hoặc hiện chưa được bật.',
+          ? copy(
+              'Đăng ký Student thành công. Hãy đăng nhập.',
+              'Student registration complete. Sign in to continue.',
+            )
+          : copy(
+              'Đăng ký bị từ chối hoặc hiện chưa được bật.',
+              'Registration was denied or is disabled.',
+            ),
       );
       if (ok) {
         setRegistering(false);
@@ -73,17 +88,16 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
   return (
     <div className="connect-wrap">
       <form className="card connect-card" onSubmit={submit} autoComplete="off">
-        <h1>Kết nối tài khoản</h1>
-        <p className="muted">Đăng nhập bằng tài khoản LeeTKOB. Quyền được xác nhận bởi server.</p>
+        <h1>{copy('Kết nối tài khoản', 'Connect account')}</h1>
 
         <label className="row small">
           <input type="checkbox" checked={legacy} onChange={(e) => setLegacy(e.target.checked)} />{' '}
-          Dùng bearer console legacy
+          {copy('Dùng bearer console legacy', 'Use legacy bearer console')}
         </label>
 
         {legacy ? (
           <fieldset className="ws-picker">
-            <legend>Workspace (bạn tự chọn)</legend>
+            <legend>{copy('Workspace (bạn tự chọn)', 'Workspace (select a role)')}</legend>
             {OPTIONS.map((o) => (
               <label
                 key={o.value}
@@ -96,10 +110,7 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
                   checked={workspace === o.value}
                   onChange={() => setWorkspace(o.value)}
                 />
-                <span>
-                  <strong>{o.title}</strong>
-                  <small>{o.text}</small>
-                </span>
+                <strong>{copy(o.title, o.english)}</strong>
               </label>
             ))}
           </fieldset>
@@ -115,8 +126,7 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
               onChange={(e) => setToken(e.target.value)}
               autoComplete="off"
               spellCheck={false}
-              placeholder="Dán token (không hiển thị)"
-              aria-describedby="token-help"
+              placeholder={copy('Dán token', 'Paste token')}
             />
           </label>
         ) : (
@@ -129,10 +139,12 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
                 setRegistrationMessage('');
               }}
             >
-              {registering ? 'Quay lại đăng nhập' : 'Đăng ký Student'}
+              {registering
+                ? copy('Quay lại đăng nhập', 'Back to sign in')
+                : copy('Đăng ký Student', 'Register as a student')}
             </button>
             <label className="field">
-              <span className="label">Tên đăng nhập</span>
+              <span className="label">{copy('Tên đăng nhập', 'Username')}</span>
               <input
                 type="text"
                 value={username}
@@ -143,7 +155,7 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
             </label>
             {registering ? (
               <label className="field">
-                <span className="label">Tên hiển thị</span>
+                <span className="label">{copy('Tên hiển thị', 'Display name')}</span>
                 <input
                   type="text"
                   value={displayName}
@@ -154,7 +166,7 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
               </label>
             ) : null}
             <label className="field">
-              <span className="label">Mật khẩu</span>
+              <span className="label">{copy('Mật khẩu', 'Password')}</span>
               <input
                 type="password"
                 value={password}
@@ -165,7 +177,7 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
             </label>
             {registering ? (
               <label className="field">
-                <span className="label">Xác nhận mật khẩu</span>
+                <span className="label">{copy('Xác nhận mật khẩu', 'Confirm password')}</span>
                 <input
                   type="password"
                   value={confirmPassword}
@@ -177,11 +189,6 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
             ) : null}
           </>
         )}
-        <p id="token-help" className="hint">
-          {legacy
-            ? 'Bearer token chỉ dùng cho console legacy.'
-            : 'Cookie phiên HttpOnly và CSRF do server cấp; không lưu mật khẩu hoặc token trong localStorage.'}
-        </p>
 
         <button
           type="submit"
@@ -194,28 +201,24 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
           }
         >
           {busy ? (
-            <Spinner label="Đang kiểm tra…" />
+            <Spinner label={copy('Đang kiểm tra…', 'Checking…')} />
           ) : legacy ? (
-            'Mở workspace'
+            copy('Mở workspace', 'Open workspace')
           ) : registering ? (
-            'Đăng ký Student'
+            copy('Đăng ký Student', 'Register as a student')
           ) : (
-            'Đăng nhập'
+            copy('Đăng nhập', 'Sign in')
           )}
         </button>
 
         <div aria-live="polite">
           {session.conn === 'rejected' || session.conn === 'expired' || session.conn === 'error' ? (
             <div className="banner banner-error" role="alert">
-              <strong>Không thể mở workspace</strong>
+              <strong>{copy('Không thể mở workspace', 'Could not open workspace')}</strong>
               <p>{session.note}</p>
             </div>
           ) : null}
-          {connected ? (
-            <Banner tone="success" title="Đã kết nối">
-              {session.note}
-            </Banner>
-          ) : null}
+          {connected ? <Banner tone="success">{copy('Đã kết nối', 'Connected')}</Banner> : null}
           {registrationMessage ? <Banner tone="info">{registrationMessage}</Banner> : null}
         </div>
       </form>
