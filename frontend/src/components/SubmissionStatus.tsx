@@ -115,9 +115,15 @@ export function SubmissionStatusPanel({
   const totalTests = data?.testVerdicts.length ?? 0;
   const passedTests = data?.testVerdicts.filter((testVerdict) => testVerdict === 'AC').length ?? 0;
   const statusLabel = status === 'failed' || phase === 'error' ? 'LỖI' : 'ĐANG CHẤM';
+  const pending = phase === 'polling';
+  const verdictState = verdict ?? (statusLabel === 'LỖI' ? 'RE' : 'pending');
 
   return (
-    <section className="card" aria-labelledby={`st-${submissionId}`}>
+    <section
+      className="card"
+      aria-labelledby={`st-${submissionId}`}
+      data-judging={compact && pending ? true : undefined}
+    >
       {compact && (
         <>
           <div className="sw-judge-header">
@@ -125,11 +131,15 @@ export function SubmissionStatusPanel({
             {data && <time dateTime={data.createdAt}>{formatLocal(data.createdAt)}</time>}
           </div>
           <div className="sw-judge-summary" aria-live="polite">
-            <span
-              className="sw-verdict"
-              data-verdict={verdict ?? (statusLabel === 'LỖI' ? 'RE' : 'pending')}
-            >
-              {verdict === 'AC' ? '✓ ' : ''}
+            <span key={verdictState} className="sw-verdict" data-verdict={verdictState}>
+              {pending && !verdict && <span className="spinner" aria-hidden="true" />}
+              {verdict === 'AC' && (
+                <span className="verdict-check" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 16 16">
+                    <path d="m3 8 3 3 7-7" pathLength="1" />
+                  </svg>
+                </span>
+              )}
               {verdict ? verdictLabels[verdict] : statusLabel}
             </span>
             {totalTests > 0 && (
@@ -138,7 +148,7 @@ export function SubmissionStatusPanel({
               </strong>
             )}
           </div>
-          <div className="sw-judge-meta">
+          <div className="sw-judge-meta" key={verdictState}>
             <span>
               Ngôn ngữ: <strong>C++17</strong>
             </span>

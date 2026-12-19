@@ -38,6 +38,16 @@
   --shadow-xs: 0 1px 2px rgb(15 23 42 / 4%);
   --shadow-sm: 0 1px 3px rgb(15 23 42 / 6%), 0 1px 2px rgb(15 23 42 / 3%);
   --shadow-popover: 0 10px 25px -5px rgb(15 23 42 / 8%), 0 4px 10px -6px rgb(15 23 42 / 4%);
-  --transition: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-out-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-instant: 90ms;
+  --dur-fast: 150ms;
+  --dur-normal: 220ms;
+  --dur-panel: 260ms;
+  --dur-route: 140ms;
+  --dur-exit: 130ms;
+  --dur-reveal: 180ms;
+  --transition: var(--dur-fast) var(--ease-out-quart);
   --focus: 0 0 0 3px rgb(79 70 229 / 16%);
 }

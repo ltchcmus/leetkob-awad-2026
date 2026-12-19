@@ -272,7 +272,7 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
             >
               {student.publicStatement ? (
                 <>
-                  <div className="student-work-statement">
+                  <div className="student-work-statement" key={labId}>
                     <div className="sw-problem-title">
                       <h2>{labTitle ?? `Lab #${labId}`}</h2>
                       <div className="row">
@@ -376,7 +376,12 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
             <div className="student-work-editor-bar">
               <h2 id="sv-ed">main.cpp</h2>
               <span className="badge badge-gray">C++17</span>
-              <span className="student-work-source">{student.sourceOrigin}</span>
+              <span className="student-work-source" key={student.sourceOrigin}>
+                {student.sourceOrigin === 'Bản nháp đã lưu' && (
+                  <CircleCheck size={12} aria-hidden="true" />
+                )}
+                {student.sourceOrigin}
+              </span>
               <span
                 className={
                   sourceProblem && showErrors

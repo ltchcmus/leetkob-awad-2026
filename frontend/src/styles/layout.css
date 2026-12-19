@@ -1,7 +1,5 @@
 .shell {
   --app-gutter: 24px;
-  display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
   min-height: 100vh;
 }
 .app-container {
@@ -78,16 +76,6 @@
   font-size: 13px;
   font-family: var(--mono);
 }
-.menu-btn {
-  display: none;
-  background: var(--surface-2);
-  color: var(--text-secondary);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 12px;
-  min-height: 40px;
-  cursor: pointer;
-}
 .nav {
   margin-top: 28px;
   flex: 1;
@@ -155,9 +143,42 @@
   min-height: 56px;
   padding-block: 7px;
 }
-.topbar-title > span:not(.app-brand) {
+.topbar {
+  min-height: 56px;
+}
+.topbar-title {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.topbar-route-label {
   font-size: 12px;
   color: var(--muted);
+}
+
+.sw-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  border: 0;
+  border-right: 1px solid var(--border);
+  padding: 0;
+  width: 260px;
+  max-width: calc(100vw - 48px);
+  height: 100dvh;
+  max-height: none;
+  background: var(--surface);
+  box-shadow: 8px 0 32px -4px rgb(15 23 42 / 12%);
+}
+
+.sw-drawer::backdrop {
+  background: rgb(15 23 42 / 28%);
+}
+
+.sw-drawer .sidebar {
+  display: flex;
+  position: static;
+  width: 100%;
+  height: 100%;
 }
 .topbar-right {
   display: flex;
@@ -271,9 +292,6 @@
 }
 
 @media (max-width: 1100px) {
-  .shell {
-    grid-template-columns: 200px minmax(0, 1fr);
-  }
   .review-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -290,19 +308,6 @@
     position: static;
     height: auto;
     padding: 12px 16px;
-  }
-  .menu-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .nav,
-  .sidebar-foot {
-    display: none;
-  }
-  .sidebar.open .nav {
-    display: block;
-    margin-top: 12px;
   }
   .topbar {
     position: static;
