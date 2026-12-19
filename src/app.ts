@@ -9,6 +9,11 @@ import type { Principal, PublicationRepository } from "./repository.ts";
 import { PersistentAuthenticator, requireSameOrigin } from "./auth.ts";
 import { AppealsRepository } from "./db/appeals.ts";
 import { observerAuthorized, type Operations } from "./observability.ts";
+import {
+  readGroqCredential,
+  replaceGroqCredential,
+  validGroqKey,
+} from "./worker/groq-credential.ts";
 
 export interface AppOptions {
   repository: PublicationRepository;
@@ -17,6 +22,11 @@ export interface AppOptions {
   sessionAuthenticator?: PersistentAuthenticator;
   operations?: Operations;
   observerToken?: string;
+  groqCredential?: {
+    path: string;
+    operatorId: string;
+    accounts: readonly string[];
+  };
 }
 
 const securityHeaders = {
@@ -275,15 +285,104 @@ export function createApp(options: AppOptions): Server {
       const target = request.url ?? "/";
       const queryStart = target.indexOf("?");
       const rawPath = queryStart === -1 ? target : target.slice(0, queryStart);
+      if (rawPath === "/v1/operator/groq-credential") {
+        instance = rawPath;
+        allowedMethod = "GET, POST";
+        const config = options.groqCredential;
+        if (!config) throw new Problem("not-found");
+        const now = (options.clock ?? (() => new Date()))().getTime();
+        const auth = options.sessionAuthenticator;
+        const identity = auth?.authenticate(request, now);
+        if (!auth || !identity || request.headers.authorization)
+          throw new Problem("authentication-required");
+        if (
+          identity.principal.role !== "admin" ||
+          identity.principal.id !== config.operatorId ||
+          auth.me(identity).demo
+        )
+          throw new Problem(
+            "forbidden",
+            undefined,
+            "This account cannot manage provider credentials.",
+          );
+        if (request.method === "GET") {
+          sendJson(response, 200, {
+            accounts: config.accounts,
+            currentAccount:
+              readGroqCredential(config.path, config.accounts)?.account ??
+              "default",
+          });
+          return;
+        }
+        if (request.method !== "POST") throw new Problem("method-not-allowed");
+        auth.requireCsrf(request, identity);
+        if (!auth.recentlySignedIn(identity, now))
+          throw new Problem(
+            "forbidden",
+            undefined,
+            "Sign in again before changing the provider credential.",
+          );
+        const { apiKey, account } = await readObject(
+          request,
+          new URL(target, "http://localhost"),
+          512,
+        );
+        if (!validGroqKey(apiKey))
+          throw new Problem("validation", [
+            { pointer: "/apiKey", detail: "Invalid Groq key format." },
+          ]);
+        if (typeof account !== "string" || !config.accounts.includes(account))
+          throw new Problem("validation", [
+            {
+              pointer: "/account",
+              detail: "Quota account is not operator-approved.",
+            },
+          ]);
+        const writeTime = (options.clock ?? (() => new Date()))().getTime();
+        const active = auth.authenticate(request, writeTime);
+        if (
+          !active ||
+          active.principal.role !== "admin" ||
+          active.principal.id !== config.operatorId ||
+          !auth.recentlySignedIn(active, writeTime)
+        )
+          throw new Problem("authentication-required");
+        auth.requireCsrf(request, active);
+        if (
+          !replaceGroqCredential(config.path, apiKey, account, config.accounts)
+        )
+          throw new Problem("validation", [
+            {
+              pointer: "/account",
+              detail:
+                "A key already assigned to another quota account cannot be moved.",
+            },
+          ]);
+        response.writeHead(204, securityHeaders);
+        response.end();
+        return;
+      }
       const trace = /^\/v1\/ops\/traces\/([0-9a-f-]{36})$/.exec(rawPath);
       if (rawPath === "/v1/ops/metrics" || trace) {
         const operations = options.operations;
-        if (!operations || !options.observerToken)
+        if (!operations) throw new Problem("not-found");
+        const session =
+          !request.headers.authorization &&
+          options.sessionAuthenticator?.authenticate(request, Date.now());
+        const adminSession =
+          session &&
+          session.principal.role === "admin" &&
+          !options.sessionAuthenticator?.me(session).demo;
+        if (!adminSession && !options.observerToken)
           throw new Problem("not-found");
         if (
-          !observerAuthorized(
-            request.headers.authorization,
-            options.observerToken,
+          !adminSession &&
+          !(
+            options.observerToken &&
+            observerAuthorized(
+              request.headers.authorization,
+              options.observerToken,
+            )
           )
         )
           throw new Problem("authentication-required");
@@ -317,7 +416,7 @@ export function createApp(options: AppOptions): Server {
       const publishedResult =
         /^\/v1\/submissions\/([0-9a-f-]{36})\/result$/.exec(rawPath);
       const studentAppeal =
-        /^\/v1\/submissions\/([0-9a-f-]{36})\/(published-grade|appeals)$/.exec(
+        /^\/v1\/submissions\/([0-9a-f-]{36})\/(published-grade|published-source|appeals)$/.exec(
           rawPath,
         );
       const appealDecision = /^\/v1\/appeals\/([0-9a-f-]{36})\/decision$/.exec(
@@ -329,6 +428,8 @@ export function createApp(options: AppOptions): Server {
       );
       const submissionDetail =
         /^\/v1\/submissions\/([0-9a-f-]{36})\/detail$/.exec(rawPath);
+      const submissionRetry =
+        /^\/v1\/submissions\/([0-9a-f-]{36})\/retry$/.exec(rawPath);
       const classes = rawPath === "/v1/classes";
       const classRoute = /^\/v1\/classes\/([1-9][0-9]*)$/.exec(rawPath);
       const members = /^\/v1\/classes\/([1-9][0-9]*)\/members$/.exec(rawPath);
@@ -365,6 +466,7 @@ export function createApp(options: AppOptions): Server {
           !appealDecision &&
           !reviewDecision &&
           !submissionDetail &&
+          !submissionRetry &&
           !classes &&
           !classRoute &&
           !members &&
@@ -379,7 +481,7 @@ export function createApp(options: AppOptions): Server {
       )
         throw new Problem("not-found");
       const expectedMethod =
-        appealDecision || studentAppeal?.[2] === "appeals"
+        appealDecision || submissionRetry || studentAppeal?.[2] === "appeals"
           ? "POST"
           : authRoute?.[1] === "me"
             ? "GET"
@@ -400,7 +502,7 @@ export function createApp(options: AppOptions): Server {
                   : "GET";
       allowedMethod = expectedMethod;
       instance =
-        studentAppeal || appealDecision || labAppeals
+        studentAppeal || appealDecision || labAppeals || submissionRetry
           ? rawPath
           : publish
             ? `/v1/labs/${labId}/publish`
@@ -595,6 +697,12 @@ export function createApp(options: AppOptions): Server {
           );
         } else if (studentAppeal?.[2] === "published-grade") {
           sendJson(response, 200, appeals.grade(principal, studentAppeal[1]!));
+        } else if (studentAppeal?.[2] === "published-source") {
+          sendJson(
+            response,
+            200,
+            appeals.publishedSource(principal, studentAppeal[1]!),
+          );
         } else {
           const body = await readObject(request, url);
           const result = appeals.open(
@@ -722,6 +830,17 @@ export function createApp(options: AppOptions): Server {
           200,
           repository.getSubmissionForTa(principal, submissionDetail[1]!),
         );
+        return;
+      }
+      if (submissionRetry) {
+        await readObject(request, url);
+        repository.retryFailedSubmission(
+          principal,
+          submissionRetry[1]!,
+          now.getTime(),
+        );
+        response.writeHead(204, securityHeaders);
+        response.end();
         return;
       }
       if (labWorkspace) {

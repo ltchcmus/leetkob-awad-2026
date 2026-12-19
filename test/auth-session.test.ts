@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { dirname, join } from "node:path";
 import type { IncomingMessage } from "node:http";
 import { test } from "node:test";
 import type { TestContext } from "node:test";
@@ -7,6 +8,8 @@ import { createApp } from "../src/app.ts";
 import { PersistentAuthenticator } from "../src/auth.ts";
 import { WorkflowRepository } from "../src/db/workflow-repository.ts";
 import { people, workflowFixture } from "./helpers/workflow.ts";
+import { Operations } from "../src/observability.ts";
+import { readGroqCredential } from "../src/worker/groq-credential.ts";
 
 const password = "correct-horse-battery-staple";
 const changedPassword = "changed-horse-battery-staple";
@@ -17,6 +20,7 @@ async function fixture(t: TestContext, registrationEnabled = true) {
   const auth = new PersistentAuthenticator(base.repo.db, {
     registrationEnabled,
   });
+  const groqPath = join(dirname(base.path), "groq.json");
   const server = createApp({
     repository: base.repo,
     authenticate: (request) =>
@@ -26,6 +30,13 @@ async function fixture(t: TestContext, registrationEnabled = true) {
           ? people.other
           : undefined,
     sessionAuthenticator: auth,
+    operations: new Operations(base.repo.db),
+    observerToken: "readonly-test-fixture".repeat(3),
+    groqCredential: {
+      path: groqPath,
+      operatorId: people.admin.id,
+      accounts: ["default", "verified-second"],
+    },
     clock: () => new Date(now),
   });
   server.listen(0, "127.0.0.1");
@@ -85,6 +96,7 @@ async function fixture(t: TestContext, registrationEnabled = true) {
   };
   return {
     ...base,
+    groqPath,
     auth,
     request,
     register,
@@ -96,6 +108,55 @@ async function fixture(t: TestContext, registrationEnabled = true) {
     now: () => now,
   };
 }
+
+test("Groq settings require an approved admin cookie, same-origin CSRF and a recent login", async (t) => {
+  const f = await fixture(t);
+  const registered = await f.register("operator.test");
+  assert.equal(registered.response.status, 201);
+  // The test provisions the operator credential on the designated principal only.
+  f.repo.db
+    .prepare(`UPDATE account_credentials SET user_id=? WHERE user_id=?`)
+    .run(people.admin.id, registered.body.id);
+  assert.equal((await f.register()).response.status, 201);
+  const student = await f.login();
+  const operator = await f.login("operator.test");
+  const path = "/v1/operator/groq-credential";
+  const apiKey = "gsk_" + "A7".repeat(24);
+  const post = (account: string) => ({
+    method: "POST",
+    cookie: operator.cookie,
+    csrf: operator.body.csrfToken,
+    body: { apiKey, account },
+  });
+  assert.equal((await f.request(path, { cookie: student.cookie })).status, 403);
+  assert.equal(
+    (await f.request(path, { authorization: "Bearer legacy" })).status,
+    401,
+  );
+  assert.equal(
+    (await f.request(path, { ...post("default"), csrf: "wrong" })).status,
+    403,
+  );
+  assert.equal((await f.request(path, post("unknown"))).status, 400);
+  assert.equal((await f.request(path, post("default"))).status, 204);
+  assert.equal(readGroqCredential(f.groqPath, ["default"])?.key, apiKey);
+  assert.equal((await f.request(path, post("verified-second"))).status, 400);
+  const status = await f.request(path, { cookie: operator.cookie });
+  assert.deepEqual(await status.json(), {
+    accounts: ["default", "verified-second"],
+    currentAccount: "default",
+  });
+  assert.equal(
+    (await f.request("/v1/ops/metrics", { cookie: operator.cookie })).status,
+    200,
+  );
+  assert.equal(
+    (await f.request("/v1/ops/metrics", { cookie: student.cookie })).status,
+    401,
+  );
+  f.setNow(f.now() + 11 * 60_000);
+  assert.equal((await f.request(path, post("default"))).status, 403);
+});
 
 test("registration is controlled and creates only bounded student accounts", async (t) => {
   const disabled = await fixture(t, false);

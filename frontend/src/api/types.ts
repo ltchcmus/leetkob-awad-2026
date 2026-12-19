@@ -106,9 +106,19 @@ export interface StudentStatus {
 export interface SubmissionListItem {
   submissionId: string;
   studentId: string;
-  status: JobStatus;
+  status: JobStatus | 'leased' | 'retry_wait';
   judgeVerdict: Verdict | null;
   createdAt: string;
+  checkerStatus?: string;
+  modelQuotaBlocked?: number;
+  waitingUntil?: string;
+  failureCode?: string;
+}
+
+export interface SubmissionTotals {
+  total: number;
+  completed: number;
+  failed: number;
 }
 
 export interface PublishedResult {

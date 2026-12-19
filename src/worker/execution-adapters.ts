@@ -8,6 +8,7 @@ import { retryStorage } from "./retry-storage.ts";
 import { modelWaitPolicy } from "./model-wait.ts";
 import { unsure } from "../ai/router.ts";
 import type { CallLog, SemanticInput } from "../ai/types.ts";
+import { groqQuotaAccounts, readGroqCredential } from "./groq-credential.ts";
 
 const image = process.env.SANDBOX_JUDGE_IMAGE;
 if (!image || !/^[a-zA-Z0-9./:_-]+@sha256:[a-f0-9]{64}$/u.test(image)) {
@@ -25,26 +26,40 @@ if (process.env.MODEL_OFF === "0") {
     if (!input.attemptId || input.labId === undefined)
       throw new Error("Trusted attempt context required");
     const calls: CallLog[] = [];
+    const credentialPath = process.env.GROQ_CREDENTIAL_FILE;
+    const credential = credentialPath
+      ? readGroqCredential(credentialPath, groqQuotaAccounts())
+      : undefined;
     const router = input.modelQuotaExpired
       ? {
           evaluate: async ({ constraints }: SemanticInput) =>
             constraints.map((c) => unsure(c.id, "quota")),
         }
-      : loadModelRouter(process.env, {
-          write: async (entry) => {
-            calls.push(entry);
-            await retryStorage(
-              () => persistModelOutcome(databasePath, input.attemptId!, entry),
-              "model",
-            );
+      : loadModelRouter(
+          credential
+            ? { ...process.env, GROQ_API_KEY: credential.key }
+            : process.env,
+          {
+            write: async (entry) => {
+              calls.push(entry);
+              await retryStorage(
+                () =>
+                  persistModelOutcome(databasePath, input.attemptId!, entry),
+                "model",
+              );
+            },
+            wrapProvider: (provider) =>
+              withDurableQuota(provider, {
+                databasePath,
+                labId: input.labId!,
+                attemptId: input.attemptId!,
+                ...(credential && {
+                  groqKey: credential.key,
+                  groqAccount: credential.account,
+                }),
+              }),
           },
-          wrapProvider: (provider) =>
-            withDurableQuota(provider, {
-              databasePath,
-              labId: input.labId!,
-              attemptId: input.attemptId!,
-            }),
-        });
+        );
     const result = await checkSubmission(
       { ...input, labId: String(input.labId) },
       router,
@@ -52,6 +67,10 @@ if (process.env.MODEL_OFF === "0") {
     );
     return input.modelQuotaExpired
       ? { ...result, modelQuotaReason: "quota_deadline" }
-      : modelWaitPolicy(result, calls);
+      : modelWaitPolicy(
+          result,
+          calls,
+          credentialPath ? (credential?.account ?? "default") : undefined,
+        );
   };
 }

@@ -9,7 +9,13 @@ const retryStorage = <T>(write: () => T) => retrySQLiteWrite(write, "model");
 /** Reserve durably before POST; a duplicate reservation never authorizes another POST. */
 export function withDurableQuota(
   provider: ModelProvider,
-  context: { databasePath: string; labId: number; attemptId: string },
+  context: {
+    databasePath: string;
+    labId: number;
+    attemptId: string;
+    groqKey?: string;
+    groqAccount?: string;
+  },
 ): ModelProvider {
   return {
     ...provider,
@@ -27,6 +33,8 @@ export function withDurableQuota(
               Buffer.byteLength(request.prompt) + 64 + request.maxOutputTokens,
             now: Date.now(),
             schedule: true,
+            ...(provider.id === "groq" &&
+              context.groqAccount && { quotaAccount: context.groqAccount }),
           }),
         );
         if (!reservation.allowed)
@@ -82,6 +90,7 @@ export function withDurableQuota(
           const secrets = [
             process.env.GEMINI_API_KEY,
             process.env.GROQ_API_KEY,
+            context.groqKey,
             process.env.NVIDIA_API_KEY,
           ].filter((value): value is string => Boolean(value));
           const receipt = callLog(

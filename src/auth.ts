@@ -381,6 +381,16 @@ export class PersistentAuthenticator {
       csrfToken: identity.csrfToken,
     };
   }
+
+  recentlySignedIn(identity: SessionIdentity, now: number): boolean {
+    return Boolean(
+      this.db
+        .prepare(
+          "SELECT 1 FROM account_sessions WHERE id=? AND revoked_at IS NULL AND created_at>? AND created_at<=?",
+        )
+        .get(identity.sessionId, now - 10 * 60_000, now),
+    );
+  }
 }
 
 export interface SyntheticAccount {

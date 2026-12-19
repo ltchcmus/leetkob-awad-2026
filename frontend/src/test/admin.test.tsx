@@ -8,9 +8,14 @@ const client = vi.hoisted(() => ({
   getAccounts: vi.fn(),
   getClasses: vi.fn(),
   updateAccount: vi.fn(),
+  getGroqCredentialSettings: vi.fn(),
+  replaceGroqCredential: vi.fn(),
 }));
 
-vi.mock('../state/session', () => ({ useClient: () => client }));
+vi.mock('../state/session', () => ({
+  useClient: () => client,
+  useSession: () => ({ identity: { role: 'admin', demo: false } }),
+}));
 
 const student: AccountSummary = {
   id: 'student-test',
@@ -25,6 +30,27 @@ describe('admin account table', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     client.getClasses.mockResolvedValue({ data: { items: [] } });
+    client.getGroqCredentialSettings.mockRejectedValue(new Error('Operator is disabled'));
+  });
+
+  it('submits the selected quota account and clears the masked key after sending', async () => {
+    client.getAccounts.mockResolvedValue({ data: { items: [] } });
+    client.getGroqCredentialSettings.mockResolvedValue({
+      data: { accounts: ['default', 'independent'], currentAccount: 'default' },
+    });
+    client.replaceGroqCredential.mockResolvedValue(undefined);
+    render(<AdminPage />);
+    const field = (await screen.findByLabelText('API key mới')) as HTMLInputElement;
+    expect(field.type).toBe('password');
+    const syntheticKey = 'gsk_' + 'Y9'.repeat(24);
+    fireEvent.change(field, { target: { value: syntheticKey } });
+    fireEvent.change(screen.getByLabelText('Tài khoản quota đã xác minh'), {
+      target: { value: 'independent' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu key Groq' }));
+    expect(client.replaceGroqCredential).toHaveBeenCalledWith(syntheticKey, 'independent');
+    expect(field.value).toBe('');
+    expect(await screen.findByText(/Đã lưu cấu hình/)).toBeTruthy();
   });
   afterEach(cleanup);
 

@@ -60,6 +60,82 @@ test("fallback providers share a single lab call budget", (t) => {
   });
 });
 
+test("Groq quota follows the approved account while lab budget and old unsettled usage survive a switch", (t) => {
+  const f = fixture(t);
+  f.configure(f.labId, "groq", {
+    maxCalls: 2,
+    requestsPerDay: 1,
+    concurrency: 1,
+  });
+  const reserve = (quotaAccount?: string) =>
+    f.ledger.reserveAttempt({
+      labId: f.labId,
+      provider: "groq",
+      attemptId: randomUUID(),
+      reservedTokens: 100,
+      now: f.now,
+      schedule: true,
+      ...(quotaAccount && { quotaAccount }),
+    });
+  const old = reserve();
+  assert.ok(old.allowed);
+  assert.deepEqual(reserve("default"), {
+    allowed: false,
+    reason: "provider_quota",
+    limit: "daily_requests",
+  });
+  assert.ok(reserve("verified-other").allowed);
+  assert.deepEqual(reserve("verified-third"), {
+    allowed: false,
+    reason: "lab_budget",
+  });
+  assert.equal(
+    f.repo.db
+      .prepare("SELECT state FROM quota_reservations WHERE id=?")
+      .get(old.reservationId)?.state,
+    "reserved",
+  );
+});
+
+test("a six-hour Groq Retry-After applies only to the account that received it", (t) => {
+  const f = fixture(t);
+  f.configure(f.labId, "groq");
+  f.enqueue();
+  const claim = f.repo.claimJob("lane", { now: f.now, leaseMs: 30_000 });
+  assert.ok(claim);
+  const reserve = (attemptId: string, quotaAccount: string, now = f.now) =>
+    f.ledger.reserveAttempt({
+      provider: "groq",
+      labId: f.labId,
+      attemptId,
+      quotaAccount,
+      now,
+      reservedTokens: 100,
+      schedule: true,
+    });
+  const dispatched = reserve(claim.attemptId, "default");
+  assert.ok(
+    dispatched.allowed &&
+      f.ledger.beginDispatch(dispatched.reservationId, "fixture", f.now),
+  );
+  const until = f.now + 6 * 60 * 60_000;
+  f.ledger.settleAttempt({
+    reservationId: dispatched.reservationId,
+    outcome: "uncertain",
+    transportOutcome: "rate_limit",
+    httpStatus: 429,
+    transportLog: JSON.stringify({ httpStatus: 429, providerRetryAt: until }),
+  });
+  assert.deepEqual(reserve(randomUUID(), "default"), {
+    allowed: false,
+    reason: "provider_quota",
+    limit: "provider_cooldown",
+    retryAt: until,
+  });
+  assert.ok(reserve(randomUUID(), "verified-other").allowed);
+  assert.ok(reserve(randomUUID(), "default", until).allowed);
+});
+
 test("a second configured provider cannot spend the same lab token budget again", (t) => {
   const f = fixture(t);
   f.configure(f.labId, "fixture", { maxTokens: 250 });

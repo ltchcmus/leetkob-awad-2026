@@ -203,3 +203,30 @@ addition example in its pinned judge, returned AC and left zero containers.
 The [frontend verification](../verification/pa5-frontend-release.md) records
 the subsequent static UI rollout at `/`, the API console at `/api-console/`,
 and the source SHAs returned by both version endpoints.
+
+## Quản lý key Groq từ Admin
+
+Người vận hành cấp quyền một lần bằng cấu hình dịch vụ. API và Worker dùng
+cùng `GROQ_CREDENTIAL_FILE`, một đường dẫn tuyệt đối trong thư mục riêng dưới
+`/var/lib/leetkob`. Cấp quyền ghi thư mục cho `leetkob-api` và đọc file cho
+nhóm `leetkob-data`. Đặt bit setgid trên thư mục và giới hạn quyền thư mục ở
+`2750`. File cấu hình được ghi atomically với quyền `0640`. Bản sao lưu dữ
+liệu minh chứng và bản nộp phải loại trừ thư mục credentials này.
+
+Đặt `GROQ_CREDENTIAL_OPERATOR_ID` ở API bằng ID nội bộ của Admin vận hành cá
+nhân. Giao diện yêu cầu cookie, CSRF và phiên đăng nhập mới trong vòng mười phút.
+Trong **Admin → Cấu hình Groq**, chọn tài khoản quota rồi lưu key mới. Worker
+dùng cấu hình ở lượt chấm sau. `GROQ_API_KEY` từ env tiếp tục là cấu hình dự
+phòng khi file chưa được tạo. API chỉ trả danh sách tài khoản và tên tài khoản
+đang chọn.
+
+`default` đại diện tài khoản đã có lịch sử sử dụng. Mỗi tổ chức Groq có quota
+độc lập và đã được xác nhận free-only có thể dùng một tên ổn định trong
+`GROQ_APPROVED_QUOTA_ACCOUNTS` (danh sách phân cách bằng dấu phẩy, giống nhau
+trên API và Worker). Giữ cùng tên khi đổi key trong cùng tổ chức. Cấp danh sách
+theo quyền operator và xác minh quota trước khi thêm. Hạn mức provider dùng
+cấu hình hiện tại cho từng tài khoản được duyệt. Lab budget và giới hạn chi
+tiêu áp dụng xuyên suốt các tài khoản. Ledger giữ mọi reservation cũ và chỉ
+đọc đúng phạm vi quota khi xét lượt mới. Chuyển tài khoản có thể đánh thức
+job đang chờ quota Groq để kiểm tra lại, trong deadline và giới hạn retry hiện
+có. Các kết quả đã chuyển sang TA review giữ nguyên.

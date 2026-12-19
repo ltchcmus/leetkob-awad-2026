@@ -8,6 +8,7 @@ import type {
   StudentStatus,
   SubmissionReceipt,
   SubmissionListItem,
+  SubmissionTotals,
   PublishedResult,
   PublishedGrade,
   Appeal,
@@ -221,7 +222,10 @@ export function createClient(hooks: ClientHooks) {
         text = '';
       }
     }
-    inspect(response.status, text);
+    inspect(
+      response.status,
+      opts.path.endsWith('/detail') || opts.path.endsWith('/published-source') ? '' : text,
+    );
 
     if (response.ok) {
       if (response.status === 204 || text === '') {
@@ -340,10 +344,37 @@ export function createClient(hooks: ClientHooks) {
       }),
     getSubmission: (submissionId: string, signal?: AbortSignal) =>
       request<StudentStatus>({ method: 'GET', path: `/v1/submissions/${submissionId}`, signal }),
-    getSubmissions: (labId: number, signal?: AbortSignal) =>
-      request<{ labId: number; classId: number; items: SubmissionListItem[] }>({
+    getSubmissionDetail: (id: string, signal?: AbortSignal) =>
+      request<{ source: string }>({ method: 'GET', path: `/v1/submissions/${id}/detail`, signal }),
+    getPublishedSource: (id: string, signal?: AbortSignal) =>
+      request<{ source: string }>({
         method: 'GET',
-        path: `/v1/labs/${labId}/submissions?limit=100&offset=0`,
+        path: `/v1/submissions/${id}/published-source`,
+        signal,
+      }),
+    retrySubmission: (id: string) =>
+      request<void>({ method: 'POST', path: `/v1/submissions/${id}/retry`, body: {} }),
+    getGroqCredentialSettings: (signal?: AbortSignal) =>
+      request<{ accounts: string[]; currentAccount: string }>({
+        method: 'GET',
+        path: '/v1/operator/groq-credential',
+        signal,
+      }),
+    replaceGroqCredential: (apiKey: string, account: string) =>
+      request<void>({
+        method: 'POST',
+        path: '/v1/operator/groq-credential',
+        body: { apiKey, account },
+      }),
+    getSubmissions: (labId: number, signal?: AbortSignal, offset = 0) =>
+      request<{
+        labId: number;
+        classId: number;
+        items: SubmissionListItem[];
+        totals?: SubmissionTotals;
+      }>({
+        method: 'GET',
+        path: `/v1/labs/${labId}/submissions?limit=100&offset=${offset}`,
         signal,
       }),
     getPublishedResult: (submissionId: string, signal?: AbortSignal) =>

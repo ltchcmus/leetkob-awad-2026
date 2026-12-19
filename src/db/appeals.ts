@@ -177,6 +177,17 @@ export class AppealsRepository {
     };
   }
 
+  publishedSource(actor: Principal, id: string) {
+    const result = this.studentResult(actor, id);
+    const row = this.db
+      .prepare(
+        "SELECT source FROM submissions WHERE id=? AND lab_id=? AND student_id=?",
+      )
+      .get(id, result.lab_id, actor.id);
+    if (typeof row?.source !== "string") throw new Problem("not-found");
+    return { source: row.source };
+  }
+
   open(
     actor: Principal,
     id: string,

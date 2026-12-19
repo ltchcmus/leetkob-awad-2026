@@ -16,6 +16,7 @@ test("appeals require a published own deduction and audited TA decisions preserv
     constraintId: "C1",
     reason: "This function is called only by the test harness.",
   };
+  assert.equal((await fixture.request(`${base}/published-source`)).status, 404);
   assert.equal(
     (await fixture.request(`${base}/appeals`, "student", "POST", input)).status,
     404,
@@ -41,6 +42,20 @@ test("appeals require a published own deduction and audited TA decisions preserv
   assert.equal(published.status, 200);
   const receipt = await published.text();
   const snapshot = fixture.snapshot();
+  assert.deepEqual(
+    await (await fixture.request(`${base}/published-source`)).json(),
+    {
+      source: "int main() { return 0; }\n",
+    },
+  );
+  assert.equal(
+    (await fixture.request(`${base}/published-source`, "other")).status,
+    404,
+  );
+  assert.equal(
+    (await fixture.request(`${base}/detail`, "foreign")).status,
+    404,
+  );
   assert.equal(
     (await fixture.request(`${base}/appeals`, "other", "POST", input)).status,
     404,
