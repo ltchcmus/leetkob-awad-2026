@@ -1,46 +1,56 @@
 import { Badge, PageHeader } from '../components/ui';
 
+import { useWorkspaceCopy } from '../state/session';
+
 export function HelpPage() {
+  const copy = useWorkspaceCopy();
   return (
     <>
-      <PageHeader
-        crumb="Trợ giúp"
-        title="Trợ giúp & giới hạn của API"
-        subtitle="Quy trình LeeTKOB, ý nghĩa verdict và những gì backend hiện tại chưa cung cấp."
-      />
+      <PageHeader title={copy('Trợ giúp', 'Help')} />
       <div className="help-grid">
         <section className="card">
-          <h2>Quy trình</h2>
+          <h2>{copy('Quy trình', 'Workflow')}</h2>
           <ol className="help-list">
-            <li>TA tạo lab (đề, deadline, constraints, tests) và gửi Lab ID cho sinh viên.</li>
             <li>
-              Sinh viên nộp C++; Worker/Docker judge chấm; bài nộp mới nhất trước deadline được
-              tính.
+              {copy(
+                'TA tạo lab cho lớp được phân công.',
+                'TAs create labs for their assigned classes.',
+              )}
             </li>
             <li>
-              Với bài AC, hard rule và checker LLM (phía server) đề xuất verdict cho từng
-              constraint.
+              {copy(
+                'Sinh viên chọn lab trong Không gian làm bài và nộp mã C++ trước hạn.',
+                'Students select a lab and submit C++ code before the deadline.',
+              )}
             </li>
-            <li>TA tự quyết định pass/violation, kèm lý do và evidence đúng nguyên văn.</li>
             <li>
-              Sau deadline và khi mọi review xong, TA công bố. Công bố lặp lại trả cùng receipt.
+              {copy(
+                'TA xem kết quả checker và lưu quyết định cho các mục cần kiểm duyệt.',
+                'TAs check the results and save decisions for the required reviews.',
+              )}
+            </li>
+            <li>
+              {copy(
+                'TA công bố sau hạn nộp và khi hoàn tất các lượt kiểm duyệt bắt buộc.',
+                'TAs publish after the deadline and once all required reviews are complete.',
+              )}
             </li>
           </ol>
         </section>
         <section className="card">
-          <h2>Verdict của judge</h2>
+          <h2>{copy('Verdict của judge', 'Judge verdicts')}</h2>
           <ul className="help-list">
             <li>
               <Badge tone="green" icon="✓">
                 AC
               </Badge>{' '}
-              Accepted — đúng toàn bộ test.
+              {copy('Accepted — đúng toàn bộ test.', 'Accepted: all tests passed.')}
             </li>
             <li>
               <Badge tone="red" icon="✕">
                 WA
               </Badge>{' '}
-              Wrong Answer — sai kết quả.
+              {copy('Wrong Answer — sai kết quả.', 'Wrong Answer: incorrect output.')}
             </li>
             <li>
               <Badge tone="amber" icon="✕">
@@ -67,52 +77,52 @@ export function HelpPage() {
               Compile Error.
             </li>
           </ul>
-          <p className="hint">
-            Trạng thái job (queued/running/retrying/completed/failed) khác với verdict.
-          </p>
         </section>
         <section className="card">
-          <h2>API chưa có (UI không giả lập)</h2>
-          <ul className="help-list">
-            <li>Đăng nhập / “tôi là ai” / xác minh role.</li>
-            <li>Danh sách lab, danh sách bài nộp, lịch sử của sinh viên.</li>
-            <li>Xem đề lab cho sinh viên; xem tests, deadline, trạng thái của lab đã tồn tại.</li>
-            <li>Toàn bộ source bài nộp; tên sinh viên; nguồn rule/model của từng review.</li>
-            <li>Điểm sau công bố, bảng điểm, sửa/xoá lab, khiếu nại.</li>
-            <li>Quản trị tài khoản, lớp, ghi danh.</li>
-          </ul>
-        </section>
-        <section className="card">
-          <h2>Lỗi thường gặp</h2>
+          <h2>{copy('Lỗi thường gặp', 'Common errors')}</h2>
           <ul className="help-list">
             <li>
-              <strong>401</strong> token sai/hết hạn — nhập lại token.
+              <strong>401</strong>{' '}
+              {copy(
+                'Phiên hết hạn hoặc mã truy cập không hợp lệ. Đăng nhập lại.',
+                'Your session expired or your access token is invalid. Sign in again.',
+              )}
             </li>
             <li>
-              <strong>403</strong> tài khoản không có quyền thao tác này.
+              <strong>403</strong>{' '}
+              {copy(
+                'Tài khoản không có quyền thao tác này.',
+                'Your account does not have permission for this action.',
+              )}
             </li>
             <li>
-              <strong>404</strong> không tồn tại <em>hoặc</em> không thuộc quyền của bạn.
+              <strong>404</strong>{' '}
+              {copy(
+                'Không tồn tại hoặc bạn không có quyền truy cập.',
+                'The resource does not exist or you cannot access it.',
+              )}
             </li>
             <li>
-              <strong>409</strong> deadline-not-reached, judging-pending, reviews-pending,
-              workflow-conflict.
+              <strong>409</strong>{' '}
+              {copy(
+                'Chưa đủ điều kiện hoặc dữ liệu đã thay đổi. Xem thông báo trên màn hình.',
+                'The requirements were not met or the data changed. Check the message on screen.',
+              )}
             </li>
             <li>
-              <strong>413 / 415</strong> body quá lớn / sai kiểu nội dung.
+              <strong>413 / 415</strong>{' '}
+              {copy(
+                'Nội dung gửi quá lớn hoặc sai kiểu.',
+                'The request is too large or has an unsupported content type.',
+              )}
             </li>
             <li>
-              <strong>503</strong> tạm thời; chờ Retry-After rồi thử lại.
+              <strong>503</strong>{' '}
+              {copy(
+                'Dịch vụ tạm thời gián đoạn. Chờ rồi thử lại.',
+                'The service is temporarily unavailable. Wait and try again.',
+              )}
             </li>
-          </ul>
-        </section>
-        <section className="card">
-          <h2>Bảo mật</h2>
-          <ul className="help-list">
-            <li>Token chỉ ở bộ nhớ tab này; không localStorage/sessionStorage/URL/log.</li>
-            <li>Đổi tài khoản hoặc ngắt kết nối xoá dữ liệu phiên và huỷ request đang chạy.</li>
-            <li>Mọi nội dung từ server/source được hiển thị dạng text, không render HTML.</li>
-            <li>Chọn workspace chỉ là tuỳ chọn giao diện — server quyết định quyền thật.</li>
           </ul>
         </section>
       </div>

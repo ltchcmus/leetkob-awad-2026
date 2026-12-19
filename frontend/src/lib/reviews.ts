@@ -88,20 +88,20 @@ export function validateDecision(input: DecisionValidationInput): {
   bodyBytes: number;
 } {
   const errors: string[] = [];
-  if (input.decision === null) errors.push('Chọn rõ pass hoặc violation.');
-  if (input.reason.trim() === '') errors.push('Lý do không được để trống.');
+  if (input.decision === null) errors.push('Select pass or violation.');
+  if (input.reason.trim() === '') errors.push('A reason is required.');
   if (input.reason.length > LIMITS.reasonChars) {
-    errors.push(`Lý do tối đa ${LIMITS.reasonChars} ký tự.`);
+    errors.push(`The reason must be at most ${LIMITS.reasonChars} characters.`);
   }
   if (input.decision === 'violation' && input.evidence.length === 0) {
-    errors.push('Violation cần ít nhất 1 dòng evidence.');
+    errors.push('A violation requires at least one evidence line.');
   }
   if (input.evidence.length > LIMITS.evidenceEntries) {
-    errors.push(`Evidence tối đa ${LIMITS.evidenceEntries} dòng.`);
+    errors.push(`At most ${LIMITS.evidenceEntries} evidence lines are allowed.`);
   }
   for (const e of input.evidence) {
     if (!Number.isSafeInteger(e.line) || e.line < 1) {
-      errors.push('Số dòng evidence phải là số nguyên dương.');
+      errors.push('Evidence line numbers must be positive integers.');
       break;
     }
   }
@@ -114,7 +114,9 @@ export function validateDecision(input: DecisionValidationInput): {
     }),
   );
   if (bodyBytes > LIMITS.decisionBodyBytes) {
-    errors.push(`Body ${bodyBytes} B vượt giới hạn ${LIMITS.decisionBodyBytes} B — bớt evidence.`);
+    errors.push(
+      `The request is ${bodyBytes} B and exceeds the ${LIMITS.decisionBodyBytes} B limit. Remove some evidence.`,
+    );
   }
   return { errors, bodyBytes };
 }

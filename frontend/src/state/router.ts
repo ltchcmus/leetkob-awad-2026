@@ -25,10 +25,10 @@ export interface RouteDef {
 export const ROUTES: RouteDef[] = [
   { path: '/connect', label: 'Kết nối tài khoản', workspace: 'any', icon: LogIn },
   { path: '/settings', label: 'Cài đặt tài khoản', workspace: 'any', icon: Settings },
-  { path: '/ta/overview', label: 'Tổng quan phiên', workspace: 'ta', icon: LayoutDashboard },
-  { path: '/ta/create', label: 'Tạo lab', workspace: 'ta', icon: Plus },
-  { path: '/ta/reviews', label: 'Lab & kiểm duyệt', workspace: 'ta', icon: ClipboardCheck },
-  { path: '/ta/publish', label: 'Công bố', workspace: 'ta', icon: Send },
+  { path: '/ta/overview', label: 'Overview', workspace: 'ta', icon: LayoutDashboard },
+  { path: '/ta/create', label: 'Create lab', workspace: 'ta', icon: Plus },
+  { path: '/ta/reviews', label: 'Review submissions', workspace: 'ta', icon: ClipboardCheck },
+  { path: '/ta/publish', label: 'Publish results', workspace: 'ta', icon: Send },
   { path: '/student/work', label: 'Không gian làm bài', workspace: 'student', icon: CodeXml },
   { path: '/student/submissions', label: 'Bài nộp của tôi', workspace: 'student', icon: History },
   { path: '/admin/info', label: 'Thông tin hệ thống', workspace: 'admin', icon: Users },
@@ -39,7 +39,7 @@ export const ROUTES: RouteDef[] = [
 export function defaultRoute(workspace: Workspace | null): string {
   switch (workspace) {
     case 'ta':
-      return '/ta/create';
+      return '/ta/overview';
     case 'student':
       return '/student/work';
     case 'admin':

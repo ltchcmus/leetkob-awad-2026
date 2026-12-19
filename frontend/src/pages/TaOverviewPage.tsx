@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { describeError, isAbort } from '../api/client';
 import type { ClassSummary, ListedLab } from '../api/types';
-import { Banner, EmptyState, ErrorBanner, PageHeader, Spinner } from '../components/ui';
+import { EmptyState, ErrorBanner, PageHeader, Spinner } from '../components/ui';
 import { formatLocal } from '../lib/format';
 import { rememberLab, useData } from '../state/data';
 import { useClient } from '../state/session';
@@ -53,9 +53,7 @@ export function TaOverviewPage({ navigate }: { navigate: (to: string) => void })
   return (
     <>
       <PageHeader
-        crumb="Trợ giảng / Tổng quan"
-        title="Lab được phân công"
-        subtitle="Danh sách lớp và lab được tải theo quyền TA hiện tại từ máy chủ."
+        title="Assigned labs"
         actions={
           <div className="row">
             <button
@@ -64,26 +62,26 @@ export function TaOverviewPage({ navigate }: { navigate: (to: string) => void })
               onClick={() => void reload()}
               disabled={loading}
             >
-              {loading ? <Spinner label="Đang tải…" /> : 'Tải lại'}
+              {loading ? <Spinner label="Loading…" /> : 'Reload'}
             </button>
             <button
               type="button"
               className="btn btn-primary"
               onClick={() => navigate('/ta/create')}
             >
-              ＋ Tạo lab
+              ＋ Create lab
             </button>
           </div>
         }
       />
-      {error ? <ErrorBanner error={error} title="Không tải được danh sách lab" /> : null}
+      {error ? <ErrorBanner english error={error} title="Could not load labs" /> : null}
       <section className="card" aria-busy={loading}>
         <div className="card-head">
-          <h2>Lớp được phân công ({classes.length})</h2>
+          <h2>Assigned classes ({classes.length})</h2>
         </div>
         {classes.length === 0 && !loading ? (
-          <EmptyState title="Chưa có lớp được phân công">
-            Liên hệ quản trị viên để được gán lớp.
+          <EmptyState title="No classes assigned">
+            Contact an administrator for a class assignment.
           </EmptyState>
         ) : (
           <div className="row">
@@ -100,10 +98,10 @@ export function TaOverviewPage({ navigate }: { navigate: (to: string) => void })
           <h2>Lab ({labs.length})</h2>
         </div>
         {loading ? (
-          <Spinner label="Đang tải lab…" />
+          <Spinner label="Loading labs…" />
         ) : labs.length === 0 ? (
-          <EmptyState title="Chưa có lab nào">
-            Tạo lab cho một lớp đã được phân công để bắt đầu.
+          <EmptyState title="No labs yet">
+            Create a lab for one of your assigned classes to get started.
           </EmptyState>
         ) : (
           <div className="table-wrap">
@@ -111,9 +109,9 @@ export function TaOverviewPage({ navigate }: { navigate: (to: string) => void })
               <thead>
                 <tr>
                   <th>Lab</th>
-                  <th>Lớp</th>
+                  <th>Class</th>
                   <th>Deadline</th>
-                  <th>Trạng thái</th>
+                  <th>Status</th>
                   <th />
                 </tr>
               </thead>
@@ -121,14 +119,19 @@ export function TaOverviewPage({ navigate }: { navigate: (to: string) => void })
                 {labs.map((lab) => (
                   <tr key={lab.labId}>
                     <td>
-                      <strong>#{lab.labId}</strong>
-                      <p className="muted small">
-                        {lab.statement.slice(0, 90) || 'Không có mô tả'}
-                      </p>
+                      <strong>
+                        #{lab.labId}{' '}
+                        {lab.statement
+                          .trim()
+                          .split('\n', 1)[0]
+                          ?.replace(/^#{1,6}[ \t]+/, '')
+                          .trim()
+                          .slice(0, 90) || 'Lab'}
+                      </strong>
                     </td>
-                    <td>{classNames.get(lab.classId) ?? `Lớp #${lab.classId}`}</td>
-                    <td>{formatLocal(lab.deadline)}</td>
-                    <td>{lab.published ? 'Đã công bố' : 'Chưa công bố'}</td>
+                    <td>{classNames.get(lab.classId) ?? `Class #${lab.classId}`}</td>
+                    <td>{formatLocal(lab.deadline, 'en-GB')}</td>
+                    <td>{lab.published ? 'Published' : 'Unpublished'}</td>
                     <td>
                       <div className="row">
                         <button
@@ -136,14 +139,14 @@ export function TaOverviewPage({ navigate }: { navigate: (to: string) => void })
                           className="btn btn-secondary btn-sm"
                           onClick={() => open(lab, '/ta/reviews')}
                         >
-                          Kiểm duyệt
+                          Review
                         </button>
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
                           onClick={() => open(lab, '/ta/publish')}
                         >
-                          Công bố
+                          Publish
                         </button>
                       </div>
                     </td>
@@ -154,11 +157,7 @@ export function TaOverviewPage({ navigate }: { navigate: (to: string) => void })
           </div>
         )}
       </section>
-      <Banner tone="info" title="Nguồn dữ liệu">
-        Trạng thái công bố và deadline là dữ liệu trả về từ server; quyền truy cập vẫn được kiểm tra
-        lại cho từng thao tác.
-      </Banner>
-      {error ? <p className="sr-only">{describeError(error)}</p> : null}
+      {error ? <p className="sr-only">{describeError(error, true)}</p> : null}
     </>
   );
 }

@@ -433,8 +433,34 @@ export function isAbort(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError';
 }
 
-/** Human-readable Vietnamese explanation. Branches on status/type, never on prose. */
-export function describeError(error: unknown): string {
+const englishErrors: Record<string, string> = {
+  timeout: 'The server did not respond in time. The request outcome is unconfirmed.',
+  network: 'Could not reach the server. Check your connection and try again.',
+  'authentication-required': 'Your session is no longer valid. Sign in again.',
+  forbidden: 'Your account does not have permission for this action.',
+  'not-found': 'The resource is unavailable or outside your access.',
+  'deadline-not-reached': 'The lab deadline has not passed.',
+  'judging-pending': 'Some submissions are still being judged.',
+  'reviews-pending': 'Some reviews still need a TA decision.',
+  'workflow-conflict': 'The workflow state changed. Refresh before trying again.',
+  'payload-too-large': 'The request is too large. Reduce its size and try again.',
+  'unsupported-media-type': 'The request content type is not supported.',
+  'publication-unavailable': 'The service is temporarily unavailable. Try again shortly.',
+  validation: 'Some of the submitted values are invalid.',
+  'invalid-json': 'The request contains invalid JSON.',
+  'method-not-allowed': 'This request method is not allowed.',
+  internal: 'The server encountered an internal error.',
+};
+
+/** Branches on status/type, never on prose. */
+export function describeError(error: unknown, english = false): string {
+  if (english) {
+    if (!(error instanceof ApiError)) return 'An unexpected error occurred.';
+    return (
+      englishErrors[error.kind] ??
+      (error.status ? `Request failed (HTTP ${error.status}).` : 'The request failed.')
+    );
+  }
   if (!(error instanceof ApiError)) return 'Lỗi không xác định.';
   switch (error.kind) {
     case 'timeout':

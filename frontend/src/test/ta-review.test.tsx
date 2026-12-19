@@ -53,17 +53,17 @@ it('loads assigned source and saves selected adjacent evidence as exact original
     </ToastProvider>,
   );
   fireEvent.change(screen.getByLabelText('Lab ID'), { target: { value: '1' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Mở lab' }));
-  expect(await screen.findByRole('region', { name: 'Bản nộp gốc của sinh viên' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Open lab' }));
+  expect(await screen.findByRole('region', { name: 'Original student submission' })).toBeTruthy();
   expect(client.getSubmissionDetail).toHaveBeenCalledWith('submission', expect.any(AbortSignal));
-  fireEvent.change(screen.getByPlaceholderText('Từ dòng'), { target: { value: '2' } });
-  fireEvent.change(screen.getByPlaceholderText('Đến dòng (tùy chọn)'), { target: { value: '3' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Thêm khoảng dòng' }));
+  fireEvent.change(screen.getByPlaceholderText('Start line'), { target: { value: '2' } });
+  fireEvent.change(screen.getByPlaceholderText('End line (optional)'), { target: { value: '3' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add line range' }));
   fireEvent.click(screen.getByRole('radio', { name: /Violation/ }));
-  fireEvent.change(screen.getByPlaceholderText('Nhập lý do sau khi kiểm tra source.'), {
+  fireEvent.change(screen.getByPlaceholderText('Enter your reason after checking the source.'), {
     target: { value: 'Đã đối chiếu.' },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Lưu quyết định' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save decision' }));
   expect(client.decide).toHaveBeenCalledWith('review', {
     decision: 'violation',
     reason: 'Đã đối chiếu.',

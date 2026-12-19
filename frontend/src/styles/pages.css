@@ -23,23 +23,19 @@
 .ws-option {
   display: flex;
   gap: 12px;
-  align-items: flex-start;
+  align-items: center;
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 10px 12px;
   cursor: pointer;
-  min-height: 52px;
+  min-height: 42px;
 }
 .ws-option.selected {
   border-color: var(--primary);
   background: var(--primary-soft);
 }
-.ws-option small {
-  display: block;
-  color: var(--muted);
-}
 .ws-option input {
-  margin-top: 4px;
+  margin-block: 0;
 }
 .row-card {
   border: 1px solid var(--border);
@@ -262,6 +258,10 @@ fieldset.plain legend {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.row.review-open-form {
+  align-items: flex-end;
+}
+
 .lab-chip {
   display: inline-flex;
   gap: 6px;

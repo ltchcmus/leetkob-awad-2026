@@ -84,7 +84,16 @@ function Routes() {
   return (
     <Shell route={target} navigate={navigate}>
       {page}
-      <Inspector admin={target === '/admin/info'} />
+      {![
+        '/connect',
+        '/settings',
+        '/ta/overview',
+        '/ta/create',
+        '/ta/reviews',
+        '/ta/publish',
+        '/operations',
+        '/help',
+      ].includes(target) && <Inspector admin={target === '/admin/info'} />}
     </Shell>
   );
 }

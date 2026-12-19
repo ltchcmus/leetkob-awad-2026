@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, Info, LogOut, X } from 'lucide-react';
+import { Info, LogOut, X } from 'lucide-react';
 import { ROUTES } from '../state/router';
 import { useSession, type Workspace } from '../state/session';
-import { Badge } from './ui';
 import { BrandLogo, Button } from './ui/controls';
 import { ThemeToggle } from './ui/ThemeToggle';
 
@@ -10,6 +9,13 @@ const WS_LABEL: Record<Workspace, string> = {
   ta: 'Trợ giảng',
   student: 'Sinh viên',
   admin: 'Quản trị',
+};
+
+const TA_SHARED_LABELS: Record<string, string> = {
+  '/connect': 'Connect account',
+  '/settings': 'Account settings',
+  '/operations': 'System monitoring',
+  '/help': 'Help',
 };
 
 function MenuGlyph({ open }: { open: boolean }) {
@@ -49,6 +55,7 @@ export function Shell({
   const studentWork = route === '/student/work';
   const adminPage = route === '/admin/info';
   const connected = session.conn === 'accepted' && session.client !== null;
+  const english = connected && session.workspace === 'ta';
   const items = ROUTES.filter(
     (r) => r.workspace === 'any' || (connected && r.workspace === session.workspace),
   );
@@ -136,10 +143,15 @@ export function Shell({
   const logout = () => {
     if (
       session.isDirty() &&
-      !window.confirm('Có bản nháp chưa gửi sẽ bị xoá khi ngắt kết nối. Tiếp tục?')
+      !window.confirm(
+        english
+          ? 'Signing out will discard unsent drafts. Continue?'
+          : 'Có bản nháp chưa gửi sẽ bị xoá khi ngắt kết nối. Tiếp tục?',
+      )
     ) {
       return;
     }
+    closeDrawer();
     session.logout();
     navigate('/connect');
   };
@@ -152,14 +164,19 @@ export function Shell({
           size="icon"
           variant="ghost"
           className="drawer-close"
-          aria-label="Đóng menu"
+          aria-label={english ? 'Close menu' : 'Đóng menu'}
           aria-controls="sidebar-drawer"
           onClick={() => closeDrawer()}
         >
           <X size={16} strokeWidth={1.75} aria-hidden="true" />
         </Button>
       </div>
-      <nav id="nav" ref={nav} aria-label="Điều hướng chính" className="nav">
+      <nav
+        id="nav"
+        ref={nav}
+        aria-label={english ? 'Main navigation' : 'Điều hướng chính'}
+        className="nav"
+      >
         <span className="sidebar-indicator" ref={indicator} aria-hidden="true" />
         {items.map((r, i) => {
           const Icon = r.icon;
@@ -168,9 +185,15 @@ export function Shell({
             !prev || prev.workspace !== r.workspace
               ? r.workspace === 'any'
                 ? r.path === '/operations' || r.path === '/help'
-                  ? 'Hệ thống'
-                  : 'Phiên'
-                : WS_LABEL[r.workspace]
+                  ? english
+                    ? 'System'
+                    : 'Hệ thống'
+                  : english
+                    ? 'Session'
+                    : 'Phiên'
+                : r.workspace === 'ta'
+                  ? 'Teaching assistant'
+                  : WS_LABEL[r.workspace]
               : null;
           return (
             <div key={r.path} className="nav-group" data-order={Math.min(i, 7)}>
@@ -193,28 +216,33 @@ export function Shell({
                 }}
               >
                 <Icon aria-hidden="true" size={17} className="nav-icon" />
-                {r.label}
+                {english ? (TA_SHARED_LABELS[r.path] ?? r.label) : r.label}
               </a>
             </div>
           );
         })}
       </nav>
-      <div className="sidebar-foot">
-        <small>Token chỉ lưu trong bộ nhớ tab này. Không localStorage, không URL.</small>
-      </div>
+      {connected && (
+        <div className="sidebar-foot">
+          <Button size="sm" variant="ghost" className="sidebar-logout" onClick={logout}>
+            <LogOut size={15} strokeWidth={1.75} aria-hidden="true" />
+            {english ? 'Sign out' : 'Đăng xuất'}
+          </Button>
+        </div>
+      )}
     </aside>
   );
 
   return (
-    <div className={studentWork ? 'shell sw-shell' : 'shell'}>
+    <div className={studentWork ? 'shell sw-shell' : 'shell'} lang={english ? 'en' : undefined}>
       <a className="skip-link" href="#main">
-        Bỏ qua điều hướng
+        {english ? 'Skip to content' : 'Bỏ qua điều hướng'}
       </a>
       <dialog
         className="sw-drawer"
         ref={drawer}
         id="sidebar-drawer"
-        aria-label="Menu điều hướng"
+        aria-label={english ? 'Navigation menu' : 'Menu điều hướng'}
         onClose={(event) => {
           if (!event.currentTarget.open) setDrawerOpen(false);
         }}
@@ -244,7 +272,7 @@ export function Shell({
               <Button
                 size="icon"
                 className="drawer-toggle"
-                aria-label="Mở menu"
+                aria-label={english ? 'Open menu' : 'Mở menu'}
                 aria-haspopup="dialog"
                 aria-controls="sidebar-drawer"
                 aria-expanded={drawerOpen}
@@ -267,36 +295,22 @@ export function Shell({
                   <Info size={14} strokeWidth={1.75} aria-hidden="true" /> Thông tin hệ thống
                 </a>
               ) : (
-                !studentWork && <span className="topbar-route-label">{current?.label}</span>
+                !studentWork &&
+                route !== '/connect' &&
+                route !== '/ta/overview' &&
+                route !== '/ta/create' &&
+                route !== '/ta/reviews' &&
+                route !== '/ta/publish' &&
+                route !== '/operations' &&
+                route !== '/help' && (
+                  <span className="topbar-route-label">
+                    {english ? (TA_SHARED_LABELS[route] ?? current?.label) : current?.label}
+                  </span>
+                )
               )}
             </div>
             <div className="topbar-right">
-              <ThemeToggle />
-              {connected && session.workspace ? (
-                <details className="session-menu">
-                  <summary>
-                    <span className="session-dot" aria-hidden="true" />
-                    <span>
-                      {session.identity?.displayName ??
-                        `Workspace: ${WS_LABEL[session.workspace]} (tự chọn)`}
-                    </span>
-                    <ChevronDown size={14} className="session-chevron" aria-hidden="true" />
-                  </summary>
-                  <div className="session-menu-panel">
-                    <ConnBadge />
-                    <p>
-                      {session.identity ? `Vai trò: ${WS_LABEL[session.workspace]}` : session.note}
-                    </p>
-                  </div>
-                </details>
-              ) : null}
-              {!connected && <ConnBadge />}
-              {connected ? (
-                <Button size="sm" variant="ghost" onClick={logout}>
-                  {adminPage && <LogOut size={15} strokeWidth={1.75} aria-hidden="true" />}
-                  Ngắt kết nối
-                </Button>
-              ) : null}
+              <ThemeToggle english={english} />
             </div>
           </div>
         </header>
@@ -306,41 +320,4 @@ export function Shell({
       </div>
     </div>
   );
-}
-
-function ConnBadge() {
-  const { conn } = useSession();
-  switch (conn) {
-    case 'accepted':
-      return (
-        <Badge tone="green" icon="✓" title="Server chấp nhận token; không xác nhận role">
-          Token được server chấp nhận
-        </Badge>
-      );
-    case 'checking':
-      return (
-        <Badge tone="blue" icon="…">
-          Đang kiểm tra token
-        </Badge>
-      );
-    case 'rejected':
-    case 'expired':
-      return (
-        <Badge tone="red" icon="✕">
-          Token bị từ chối (401)
-        </Badge>
-      );
-    case 'error':
-      return (
-        <Badge tone="amber" icon="!">
-          Chưa kết nối
-        </Badge>
-      );
-    default:
-      return (
-        <Badge tone="gray" icon="○">
-          Chưa kết nối
-        </Badge>
-      );
-  }
 }

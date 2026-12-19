@@ -92,7 +92,7 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
       }));
       toast(
         'success',
-        res.replayed ? 'Server trả lại receipt đã lưu (replay).' : 'Server đã công bố lab.',
+        res.replayed ? 'Retrieved the saved publication receipt.' : 'Lab published.',
       );
     } catch (e) {
       if (!isAbort(e)) setError(e);
@@ -110,26 +110,22 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
 
   const kind = error instanceof ApiError ? error.kind : '';
   const nextAction: Record<string, string> = {
-    'deadline-not-reached': 'Chờ tới deadline theo đồng hồ server rồi thử lại.',
-    'judging-pending':
-      'Chờ judge/checker hoàn tất rồi thử lại. Có thể mở tab Kiểm duyệt để xem tiến độ.',
-    'reviews-pending': 'Quay lại tab Kiểm duyệt và quyết định các review còn thiếu.',
-    'publication-unavailable': 'Dịch vụ tạm bận. Thử lại cùng yêu cầu sau Retry-After.',
-    'workflow-conflict': 'Trạng thái đã đổi. Làm mới hàng đợi để xem tình trạng hiện tại.',
+    'deadline-not-reached': 'Wait until the deadline has passed, then try again.',
+    'judging-pending': 'Wait for judging and checking to finish. Open Review to check progress.',
+    'reviews-pending': 'Open Review and finish the outstanding decisions.',
+    'publication-unavailable':
+      'The service is busy. Retry the same request after the specified delay.',
+    'workflow-conflict': 'The status changed. Refresh the queue to see the latest state.',
   };
 
   return (
     <>
-      <PageHeader
-        crumb="Trợ giảng / Công bố"
-        title="Công bố kết quả"
-        subtitle="Server quyết định điều kiện công bố. Số liệu cục bộ chỉ mang tính tham khảo."
-      />
+      <PageHeader title="Publish results" />
 
       <div className="grid-2">
         <section className="card" aria-labelledby="pub-cond">
           <div className="card-head">
-            <h2 id="pub-cond">Điều kiện & hành động</h2>
+            <h2 id="pub-cond">Readiness and actions</h2>
           </div>
           <form
             className="row"
@@ -155,14 +151,18 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
               className="btn btn-secondary"
               disabled={labId === null || fetcher.loading}
             >
-              {fetcher.loading ? <Spinner label="Đang tải…" /> : '↻ Tải review để tham khảo'}
+              {fetcher.loading ? <Spinner label="Loading…" /> : '↻ Load reviews'}
             </button>
           </form>
           {fetcher.error ? (
-            <ErrorBanner error={fetcher.error} title="Không tải được review" />
+            <ErrorBanner english error={fetcher.error} title="Could not load reviews" />
           ) : null}
           {summaryError ? (
-            <ErrorBanner error={summaryError} title="Không tải được Human Gate summary" />
+            <ErrorBanner
+              english
+              error={summaryError}
+              title="Could not load the Human Gate summary"
+            />
           ) : null}
 
           {humanGate ? (
@@ -183,12 +183,12 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
                   .finally(() => setPublishing(false));
               }}
             >
-              Chốt mẫu review sau deadline
+              Freeze the review sample after the deadline
             </button>
           ) : null}
           {humanGate ? (
-            <div className="metrics top-gap" aria-label="Human Gate summary từ server">
-              <Metric label="Verdict gốc" value={humanGate.originalVerdictCount} />
+            <div className="metrics top-gap" aria-label="Human Gate summary">
+              <Metric label="Original verdicts" value={humanGate.originalVerdictCount} />
               <Metric
                 label="Pass / violation / unsure"
                 value={`${humanGate.passCount} / ${humanGate.violationCount} / ${humanGate.unsureCount}`}
@@ -204,8 +204,8 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
             </div>
           ) : null}
           {humanGate && !humanGate.publicationReady ? (
-            <Banner tone="warn" title="Chưa sẵn sàng công bố">
-              {humanGate.blockingReasons.join('; ') || 'Server chưa xác nhận điều kiện công bố.'}
+            <Banner tone="warn" title="Not ready to publish">
+              {humanGate.blockingReasons.join('; ') || 'Publication readiness is not confirmed.'}
             </Banner>
           ) : null}
 
@@ -215,38 +215,34 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
               <strong>Deadline:</strong>{' '}
               {deadlineMs !== null && lab?.deadlineIso ? (
                 <>
-                  {formatLocal(lab.deadlineIso)} — theo đồng hồ trình duyệt{' '}
+                  {formatLocal(lab.deadlineIso, 'en-GB')} — browser time{' '}
                   {now >= deadlineMs ? (
-                    <Badge tone="blue">đã qua</Badge>
+                    <Badge tone="blue">passed</Badge>
                   ) : (
-                    <Badge tone="amber">chưa tới</Badge>
+                    <Badge tone="amber">upcoming</Badge>
                   )}{' '}
-                  <span className="muted small">(server mới là nơi quyết định)</span>
+                  <span className="muted small">(server time is authoritative)</span>
                 </>
               ) : (
-                'Không có dữ liệu từ API (chỉ biết khi lab được tạo trong phiên này).'
+                'Unavailable for labs opened from another session.'
               )}
             </li>
             <li>
-              <strong>Review hiện tại:</strong>{' '}
-              {snapshot ? `${counts.total} dòng, ${counts.pending} chờ quyết định` : 'chưa tải'}{' '}
-              <span className="muted small">
-                — số liệu tham khảo, không phải điều kiện của server.
-              </span>
-            </li>
-            <li>
-              <strong>Judge/checker:</strong> server kiểm tra; UI không có API để biết.
+              <strong>Current reviews:</strong>{' '}
+              {snapshot ? `${counts.total} items, ${counts.pending} pending` : 'not loaded'}{' '}
+              <span className="muted small">— informational only.</span>
             </li>
           </ul>
 
           {receipt ? null : emptyOrUnknown ? (
-            <Banner tone="warn" title="Hàng đợi trống hoặc chưa tải">
-              Hàng đợi trống không đồng nghĩa lab sẵn sàng. Công bố lab rỗng cần xác nhận thêm.
+            <Banner tone="warn" title="Review queue is empty or not loaded">
+              An empty queue does not confirm readiness. Publishing an empty lab needs extra
+              confirmation.
             </Banner>
           ) : null}
 
           {error ? (
-            <ErrorBanner error={error} title="Chưa công bố được">
+            <ErrorBanner english error={error} title="Could not publish">
               {nextAction[kind] ? <p>{nextAction[kind]}</p> : null}
               {kind === 'reviews-pending' || kind === 'judging-pending' ? (
                 <button
@@ -254,7 +250,7 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
                   className="btn btn-secondary btn-sm"
                   onClick={() => navigate('/ta/reviews')}
                 >
-                  Mở kiểm duyệt
+                  Open review
                 </button>
               ) : null}
               {kind === 'publication-unavailable' ? (
@@ -264,16 +260,16 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
                   onClick={() => void doPublish()}
                   disabled={publishing}
                 >
-                  Thử lại cùng yêu cầu
+                  Retry the same request
                 </button>
               ) : null}
-              <span className="sr-only">{describeError(error)}</span>
+              <span className="sr-only">{describeError(error, true)}</span>
             </ErrorBanner>
           ) : null}
 
           <div className="divider" />
           <div className="row row-between">
-            <span className="muted small">Cần xác nhận rõ ràng. Không tự công bố.</span>
+            <span className="muted small">Confirmation required.</span>
             <button
               type="button"
               className="btn btn-primary"
@@ -283,7 +279,7 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
                 dialog.current?.showModal();
               }}
             >
-              {publishing ? <Spinner label="Đang công bố…" /> : 'Công bố kết quả'}
+              {publishing ? <Spinner label="Publishing…" /> : 'Publish results'}
             </button>
           </div>
         </section>
@@ -294,23 +290,19 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
           </div>
           {receipt ? (
             <>
-              <Banner tone="success" title="Server đã trả receipt (HTTP 200)">
-                {receipt.replayed ? (
-                  <Badge tone="blue" icon="↻">
-                    Idempotent-Replayed: true — receipt đã lưu từ lần công bố trước
-                  </Badge>
-                ) : (
-                  'Không có header Idempotent-Replayed.'
-                )}
+              <Banner tone="success">
+                {receipt.replayed
+                  ? 'Retrieved the saved publication receipt.'
+                  : 'Results published.'}
               </Banner>
               <dl className="kv">
                 <dt>Lab ID</dt>
                 <dd className="mono">{receipt.publication.labId}</dd>
-                <dt>Trạng thái</dt>
+                <dt>Status</dt>
                 <dd>{receipt.publication.status}</dd>
                 <dt>publishedAt</dt>
                 <dd title={receipt.publication.publishedAt}>
-                  {formatLocal(receipt.publication.publishedAt)}{' '}
+                  {formatLocal(receipt.publication.publishedAt, 'en-GB')}{' '}
                   <span className="mono muted small">{receipt.publication.publishedAt}</span>
                 </dd>
                 <dt>publishedBy</dt>
@@ -320,37 +312,31 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
               </dl>
               <div className="row top-gap-sm">
                 <CopyButton
+                  english
                   value={JSON.stringify(receipt.publication, null, 2)}
-                  label="Chép receipt JSON"
+                  label="Copy receipt JSON"
                 />
               </div>
             </>
           ) : (
-            <EmptyState title="Chưa có receipt">
-              Receipt chỉ hiển thị sau khi server trả HTTP 200. API không có điểm số sinh viên và
-              không đọc lại trạng thái công bố bằng GET; nếu đã reload, hãy bấm công bố lại (server
-              trả lại receipt đã lưu).
-            </EmptyState>
+            <EmptyState title="No publication receipt yet" />
           )}
-          <p className="hint top-gap-sm">
-            Sinh viên chỉ thấy kết quả judge; API hiện tại chưa trả điểm đã công bố cho sinh viên.
-          </p>
         </section>
 
         <section className="card" aria-labelledby="pub-prov">
           <div className="card-head">
-            <h2 id="pub-prov">Điểm trừ tạm tính (client, chỉ TA)</h2>
+            <h2 id="pub-prov">Provisional deductions (TA only)</h2>
           </div>
           {groups.length === 0 ? (
-            <p className="muted">Cần tải hàng đợi review để tính.</p>
+            <p className="muted">Load the review queue to see deductions.</p>
           ) : (
             <div className="table-wrap">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Bài nộp</th>
-                    <th>Đã quyết định</th>
-                    <th>Tổng điểm trừ đã xác nhận</th>
+                    <th>Submission</th>
+                    <th>Decisions made</th>
+                    <th>Total confirmed deductions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -366,8 +352,8 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
                         </td>
                         <td>
                           {p.complete
-                            ? `${tenthsToPoints(p.deductionTenths)} điểm`
-                            : 'Chưa đủ quyết định'}
+                            ? `${tenthsToPoints(p.deductionTenths)} points`
+                            : 'Decisions pending'}
                         </td>
                       </tr>
                     );
@@ -376,23 +362,16 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
               </table>
             </div>
           )}
-          <p className="hint">
-            Tính tại trình duyệt từ quyết định TA đã tải; không phải điểm từ server, chưa xét kết
-            quả judge và không được gửi đi đâu.
-          </p>
         </section>
       </div>
 
       <dialog ref={dialog} aria-labelledby="confirm-title">
-        <h2 id="confirm-title">Xác nhận công bố lab {labId ?? '?'}</h2>
-        <p className="top-gap-sm">
-          Gửi <code>POST /v1/labs/{labId ?? '?'}/publish</code> với body <code>{'{}'}</code>. Việc
-          công bố không thể hoàn tác từ giao diện này; server sẽ từ chối nếu chưa đủ điều kiện.
-        </p>
+        <h2 id="confirm-title">Confirm publication for lab {labId ?? '?'}</h2>
+        <p className="top-gap-sm">Publishing cannot be undone from this workspace.</p>
         {receipt ? null : emptyOrUnknown ? (
           <label className="row top-gap-sm">
             <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
-            <span>Tôi hiểu hàng đợi review đang trống/chưa tải và vẫn muốn gửi yêu cầu.</span>
+            <span>I understand the review queue is empty or not loaded and want to continue.</span>
           </label>
         ) : null}
         <div className="row row-between top-gap">
@@ -401,7 +380,7 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
             className="btn btn-secondary"
             onClick={() => dialog.current?.close()}
           >
-            Huỷ
+            Cancel
           </button>
           <button
             type="button"
@@ -409,7 +388,7 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
             disabled={!receipt && (emptyOrUnknown || humanGate?.publicationReady === false) && !ack}
             onClick={confirm}
           >
-            Xác nhận công bố
+            Confirm publication
           </button>
         </div>
       </dialog>

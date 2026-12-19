@@ -2958,3 +2958,18 @@ operator-approved account names. Tests verify that a 429 cooldown and unsettled
 usage stay with the original account, while lab budget remains shared. The
 existing PA5 release and self-assessment remain the submission baseline until
 the candidate is reviewed and verified. [Demo commands](scripts/demo/README.md)
+
+### TA workspace English copy
+
+**Requested:** Use English throughout the TA workspace.
+
+**Changed:** Translated the TA pages, sidebar, validation and feedback. Shared
+pages use English in an active TA session. Lab and class data, source code,
+evidence and raw API details retain their original wording.
+
+**Evidence:** 50 frontend tests passed. Lint, formatting, production build
+and diff checks passed. Chrome verification covered eight routes in a TA
+session and the sidebar sign-out control.
+
+**Requested delivery:** Use one commit per page, with shared frontend changes
+and the AI usage log in separate commits. Push the series to `fix/ui-ux-next`.

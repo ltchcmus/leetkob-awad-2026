@@ -420,6 +420,12 @@ export function useSession(): SessionApi {
   return ctx;
 }
 
+export function useWorkspaceCopy() {
+  const { workspace, conn } = useSession();
+  return (vietnamese: string, english: string) =>
+    workspace === 'ta' && conn === 'accepted' ? english : vietnamese;
+}
+
 /** Register unsaved-work state with the session (beforeunload + account switch guard). */
 export function useDirtyFlag(id: string, dirty: boolean) {
   const { setDirty } = useSession();

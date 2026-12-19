@@ -2,10 +2,13 @@ import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '../../state/theme';
 import { Button } from './controls';
 
-export function ThemeToggle() {
+export function ThemeToggle({ english = false }: Readonly<{ english?: boolean }>) {
   const { resolvedTheme, setPreference } = useTheme();
   const next = resolvedTheme === 'dark' ? 'light' : 'dark';
-  const label = next === 'dark' ? 'Chuyển sang giao diện tối' : 'Chuyển sang giao diện sáng';
+  const labels = english
+    ? { dark: 'Switch to dark mode', light: 'Switch to light mode' }
+    : { dark: 'Chuyển sang giao diện tối', light: 'Chuyển sang giao diện sáng' };
+  const label = labels[next];
   const Icon = next === 'dark' ? Moon : Sun;
   return (
     <Button
