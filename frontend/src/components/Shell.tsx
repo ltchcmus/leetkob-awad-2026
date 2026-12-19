@@ -41,6 +41,7 @@ export function Shell({
   const session = useSession();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
+  const backdropPointer = useRef<number | null>(null);
   const drawerVersion = useRef(0);
   const nav = useRef<HTMLElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
@@ -57,6 +58,7 @@ export function Shell({
     const panel = drawer.current;
     if (!panel?.open) return;
     const version = ++drawerVersion.current;
+    backdropPointer.current = null;
     panel.close();
     setDrawerOpen(false);
     if (!destination) return;
@@ -220,8 +222,17 @@ export function Shell({
           event.preventDefault();
           closeDrawer();
         }}
-        onClick={(event) => {
+        onPointerDown={(event) => {
+          if (event.button === 0 && event.target === event.currentTarget)
+            backdropPointer.current = event.pointerId;
+        }}
+        onPointerUp={(event) => {
+          if (backdropPointer.current !== event.pointerId) return;
+          backdropPointer.current = null;
           if (event.target === event.currentTarget) closeDrawer();
+        }}
+        onPointerCancel={(event) => {
+          if (backdropPointer.current === event.pointerId) backdropPointer.current = null;
         }}
       >
         {sidebar}

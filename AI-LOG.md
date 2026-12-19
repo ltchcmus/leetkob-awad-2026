@@ -2898,6 +2898,22 @@ disposable local accounts verified lock and unlock, role changes, class creation
 and rename, TA assignment, enrollment and removal, reload, the inspector,
 mobile table overflow and the Student workspace.
 
+### PR #53 SonarCloud reliability fix
+
+**Requested:** Diagnose the failing pull request check and fix the cause.
+
+**Changed:** Replaced the navigation dialog's generic click handler with
+backdrop pointer handling. A pointer must press and release on the backdrop
+to dismiss the drawer. The native Escape behavior and close button still
+use the same dismissal path.
+
+**Evidence:** SonarCloud reported reliability B against the required A on
+the PR head. The only bug in the analysis was TypeScript S1082 on the
+dialog click handler. Four focused Connect tests, scoped lint and format,
+production build, and diff checks passed. Chrome verified Escape, the close
+button, focus restoration, mouse and touch backdrop dismissal, route changes,
+and a drag from inside the drawer to the backdrop.
+
 ### Branding and dark mode
 
 **Changed:** Updated the logo, favicon and browser title. The Connect card
