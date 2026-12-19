@@ -1,0 +1,164 @@
+{
+  "releaseSha": "b3536a79895fd67342358876a8a6dc78a7279d6c",
+  "taggedCommitUrl": "https://github.com/ltchcmus/leetkob-awad-2026/tree/pa5",
+  "verifiedAtUtc": "2026-12-19T03:06:12.1964745Z",
+  "production": {
+    "releaseSha": "b3536a79895fd67342358876a8a6dc78a7279d6c",
+    "checked": 794,
+    "mismatches": [],
+    "api": "active",
+    "worker": "active",
+    "caddy": "active",
+    "https": true,
+    "uiAssetsVerified": 6,
+    "apiSha": "b3536a79895fd67342358876a8a6dc78a7279d6c",
+    "uiSha": "b3536a79895fd67342358876a8a6dc78a7279d6c",
+    "runtime": {
+      "releaseSha": "b3536a79895fd67342358876a8a6dc78a7279d6c",
+      "worker": "active",
+      "api": "active",
+      "caddy": "active",
+      "judge": "AC",
+      "image": "leetkob-judge@sha256:b1f15bd8b75a6dcd9f151f9f74eb7274015c707a8fac1c2e4005a6d8f05c2a39",
+      "sandboxContainersLeft": 0,
+      "model": "openai/gpt-oss-20b",
+      "budgetUsd": 0
+    },
+    "fiveRoleSignIns": 5,
+    "observerAccess": true
+  },
+  "distribution": {
+    "releaseSha": "b3536a79895fd67342358876a8a6dc78a7279d6c",
+    "taggedFiles": 794,
+    "azureSourceArchiveSha256": "2375a1d4455101b24d909ca7bfb787f1f764e0ead9b82b0daf188c74d0801c62",
+    "publishedBundleMatchesGit": true,
+    "originalZipMatchesGit": true,
+    "historyIntegrityVerified": true
+  },
+  "quality": {
+    "run": "https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251764",
+    "backendTestsPassed": 643,
+    "checks": ["lint", "format", "typecheck", "tests", "frontend"],
+    "status": "pass"
+  },
+  "sandbox": {
+    "run": "https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251672",
+    "testsPassed": 104,
+    "attackControls": "M1–M9",
+    "remainingContainers": 0,
+    "status": "pass"
+  },
+  "azureBundle": {
+    "run": "https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251807",
+    "artifactId": 17279255128,
+    "artifactZipSha256": "ea6e62580ed34207d005b04b375b3eb4de45210d56a28beeb9023220e74e14ab",
+    "sourceArchiveSha256": "2375a1d4455101b24d909ca7bfb787f1f764e0ead9b82b0daf188c74d0801c62",
+    "status": "pass"
+  },
+  "exactTagEval": {
+    "run": "https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251687/attempts/2",
+    "artifactId": 17287212309,
+    "artifactZipSha256": "d4cd67ab64444e1cdc88442bbf37dadbec9d5360e8c6d6c7bf0236df82f122b9",
+    "summary": {
+      "evaluatedSha": "b3536a79895fd67342358876a8a6dc78a7279d6c",
+      "sourceTree": "f23fcb7a28c9bdef9d6dd34e13d6ddbcb199a143",
+      "datasetDigests": {
+        "datasets/official-dev": "a813901bd7067ce055c47b67b36c987c2f5e17cd4e1edf32b4b7159383da55f9",
+        "test/eval-cases/own": "cbbd651f1478232b3ef079e59c807cd572deb838a321a7983a169ccb0c558e03",
+        "test/eval-cases/pa4-extra": "36569d8e4f9576184d8d2d9e9f907c6320a5c214045ea34061b34d4b9265468c",
+        "test/eval-cases/pa4-baseline": "6d4c6b16f0b159eb8eab286dff254220b32815cb4dc56c563ed75a7b588e3f24"
+      },
+      "config": {
+        "MODEL_OFF": "0",
+        "LLM_PRIMARY": "groq",
+        "LLM_MAX_ATTEMPTS": "1",
+        "LLM_MAX_OUTPUT_TOKENS": "2048",
+        "LLM_TIMEOUT_MS": "30000",
+        "LLM_LAB_MAX_CALLS": "150",
+        "LLM_LAB_MAX_TOKENS": "180000",
+        "LLM_ALLOW_PAID": "false",
+        "LLM_LAB_BUDGET_USD": "0",
+        "GROQ_MODEL": "openai/gpt-oss-20b",
+        "GROQ_FREE_VERIFIED_MODEL": "openai/gpt-oss-20b",
+        "GROQ_RPM": "10",
+        "GROQ_RPD": "100",
+        "GROQ_TPM": "8000",
+        "GROQ_TPD": "200000",
+        "GROQ_CONCURRENCY": "2"
+      },
+      "scheduler": {
+        "retries": 0,
+        "waitedMs": 660079.9902689997,
+        "maxActive": 2,
+        "durationMs": 660924
+      },
+      "scores": [
+        {
+          "dataset": "datasets/official-dev",
+          "pairs": 102,
+          "violationLabels": 37,
+          "caught": 36,
+          "wrongful": 0,
+          "unsure": 5,
+          "unsureRate": 0.049019607843137254,
+          "recall": 0.972972972972973,
+          "missing": 0,
+          "pass": true
+        },
+        {
+          "dataset": "test/eval-cases/own",
+          "pairs": 10,
+          "violationLabels": 3,
+          "caught": 3,
+          "wrongful": 0,
+          "unsure": 0,
+          "unsureRate": 0,
+          "recall": 1,
+          "missing": 0,
+          "pass": true
+        },
+        {
+          "dataset": "test/eval-cases/pa4-extra",
+          "pairs": 10,
+          "violationLabels": 6,
+          "caught": 6,
+          "wrongful": 0,
+          "unsure": 0,
+          "unsureRate": 0,
+          "recall": 1,
+          "missing": 0,
+          "pass": true
+        },
+        {
+          "dataset": "test/eval-cases/pa4-baseline",
+          "pairs": 80,
+          "violationLabels": 24,
+          "caught": 24,
+          "wrongful": 0,
+          "unsure": 0,
+          "unsureRate": 0,
+          "recall": 1,
+          "missing": 0,
+          "pass": true
+        }
+      ],
+      "calls": 49,
+      "http": ["200:49"],
+      "outcome": ["invalid_evidence:2", "invalid_schema:2", "success:45"],
+      "usage": {
+        "inputTokens": 62657.0,
+        "cachedInputTokens": 11264.0,
+        "outputTokens": 7349.0,
+        "reasoningTokens": 2786.0
+      },
+      "cost": 0.0
+    },
+    "reportedTotalTokens": 72792,
+    "officialFilesVerified": 128
+  },
+  "mainRequiredChecks": ["lint", "format", "typecheck", "tests", "real-model"],
+  "historicalMeasurements": {
+    "productionLoadSha": "ec8623af28dc01124206747f678b0cd718d638ee",
+    "releaseCandidateEvalSha": "55566c69c8a6dfbe83f57c2f45b5ef5e244398f9"
+  }
+}

@@ -298,6 +298,6 @@ For a marked run set "LOAD_EXPECTED_SHA" to the full release SHA. The runner che
 
 The final semantic fix handles memory cleanup and capacity growth. This lab
 checks a named helper function. The release kept the worker queue, sandbox
-policy, provider profile and load runner. The measured burst remains tied to
+policy, provider profile and load runner. The persisted ledger records 76 distinct submissions reaching the model. The client snapshot was taken at judge drain while the checker queue was active. The final ledger supplies the settled counts and cost. The measured burst remains tied to
 the runtime that served the 80 accounts.
-[Final checker Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50371464332)
+[Exact-tag release verification](../docs/verification/pa5-release-readiness.md)

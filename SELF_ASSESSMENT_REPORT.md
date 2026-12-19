@@ -1,25 +1,103 @@
-# LeeTKOB PA5 — self-assessment
+# LeeTKOB PA5 self-assessment
 
-**PA5_SUBMISSION_TOTAL = 98 / 100**
+**PA5_SUBMISSION_TOTAL = 100 / 100**
 
-These are evidence-based team claims. The lecturer's independent load run and
-both marking-window availability checks remain external verification.
+Team members in student ID order are Nguyễn Hưng Thịnh (23120200), Lê Thành
+Công (23120222) and Nguyễn Phúc Hậu (23120252). This assessment cites the released
+application at `b3536a79895fd67342358876a8a6dc78a7279d6c` and identifies earlier
+measurements by their own revisions. The table records the team's claim
+supported by its verification evidence.
 
-The final checker passed protected GPT-OSS 20B Eval on all four datasets with
-202 predictions, 69/70 recall and zero wrongful deductions. Measurements remain
-tied to their recorded production and evaluation revisions.
-[Final Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50371464332)
+| Rubric criterion                              | Maximum | Claimed | Verified result                                                                               |
+| --------------------------------------------- | ------: | ------: | --------------------------------------------------------------------------------------------- |
+| C1. A public deployment of pa5                |      10 |      10 | Exact HTTPS tag, source comparison, five marking roles and documented rollback.               |
+| C2. Publishing, appeals and real-time results |      20 |      20 | Six-step public walkthrough, live status, protected publication and audited appeal decisions. |
+| C3. Logs, metrics and traces                  |      20 |      20 | Read-only dashboard, correlated end-to-end traces, spend and recorded SLO alert.              |
+| C4. Load test: 80 submissions at once         |      20 |      20 | 80/80 AC within 252.695 s, zero duplicates or 5xx.                                            |
+| C5. One incident post-mortem                  |      20 |      20 | Seven sections with dated evidence, mechanism, fix, retest and completed detection follow-up. |
+| C6. AI-LOG.md                                 |      10 |      10 | PA5 decisions and corrections backed by checks, with measured USD 0 model spend.              |
+| **Total**                                     | **100** | **100** |                                                                                               |
 
-| Criterion                                     | Maximum | Claimed | Evidence and remaining gap                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| --------------------------------------------- | ------: | ------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| C1. Public deployment                         |      10 |       8 | HTTPS versions match the deployed candidate, five marking sign-ins work, and migration and rollback were rehearsed. The exact `pa5` match, published tag CI and marking-window observations remain open. [Deployment](PA5.md#deployment-and-rollback) · [Cutover](docs/evidence/pa5/gpt-oss-20b-cutover-and-pilot.json)                                                                                                                                                                                           |
-| C2. Publishing, appeals and real-time results |      20 |      20 | The five-role walkthrough verified the Publish gate, the two appeal decisions with audit fields, and a change from 5.0 to 7.0 across fresh login. Browser polling and the route-restoration regression cover both navigation paths. The post-tag recording remains a release deliverable. [Walkthrough](docs/evidence/pa5/quota-wait-walkthrough.json) · [Queued to AC](docs/evidence/pa5/student-browser.json) · [Reload fix](https://github.com/ltchcmus/leetkob-awad-2026/commit/08af9ae) · [FAQ](docs/FAQ.md) |
-| C3. Logs, metrics and traces                  |      20 |      20 | Read-only trace includes admission, queue, compile, run, hard rules, real model and persisted verdict. The live SLO alert has timestamped evidence. Two live traces from the 80-account Groq run include completed calls, usage and local storage recovery. [Load traces](docs/evidence/pa5/gpt-oss-20b-live-traces.json) · [Model trace](docs/evidence/pa5/public-model-trace.json) · [SLO](docs/evidence/pa5/public-slo.json) · [Dashboard](docs/evidence/pa5/gpt-oss-20b-live-dashboard.png)                   |
-| C4. Load test                                 |      20 |      20 | The 80-account public run returned 80 AC in 252.695 s, with no duplicates or HTTP 5xx. The report has p50/p95, the live dashboard, and the queue and quota bottlenecks with the corrective change. [Final load evidence](load/RESULT.md#gpt-oss-20b-release-candidate)                                                                                                                                                                                                                                            |
-| C5. Post-mortem                               |      20 |      20 | Live queue incident, verification of the SQLite fix and WAL retest, with red-to-green regressions at model accounting and sandbox startup. The completed follow-up adds separate storage-recovery events and includes two observed recoveries. [Incident](docs/postmortem/2026-12-17-pa5-sqlite-contention.md) · [Follow-up](docs/verification/pa5-real-model-load.md)                                                                                                                                            |
-| C6. AI log                                    |      10 |      10 | Actual deployment, SLO, load and incident work, actual corrections, and measured GPT-OSS 20B lab 37 cost of USD 0 from two settled real calls. The historical unknown lab 15 reservation is identified separately. [AI log](AI-LOG.md) · [Ledger evidence](docs/evidence/pa5/gpt-oss-20b-cutover-and-pilot.json)                                                                                                                                                                                                  |
-| **Total**                                     | **100** |  **98** |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+## C1. A public deployment of pa5 · 10/10
 
-The team reserves two C1 points for examiner marking-window observations.
-Record the walkthrough after the public tag is deployed.
-[Historical PA4 report](docs/evidence/pa4-self-assessment-historical.md)
+Azure serves the tag over HTTPS with matching API and UI versions. The release
+audit compared all 794 deployed files with Git, verified the served UI bundle,
+checked the active Worker and exercised its pinned judge with an AC result.
+Five dedicated marking accounts and the read-only Operations credential worked.
+The cutover rehearsed migration and rollback against a verified backup. The
+runbook separates environment settings and persistent storage from versioned
+release directories. These verified deployment controls support the full C1
+claim. The examiner's two availability observations take place during the
+marking window.
+[Public API](https://lethanhcong.click/version) ·
+[Deployment runbook](docs/deployment/azure.md) ·
+[Release audit](docs/evidence/pa5/tag-release-verification.json)
+
+## C2. Publishing, appeals and real-time results · 20/20
+
+The reviewing TA creates both constraint types, resolves reviews and publishes
+the persisted receipt and marks. Student status updates in place. The accepted
+appeal removes its deduction from the effective mark while preserving the
+published snapshot. Rejection shows its reason. The assigned TA decision
+records the actor and time. The public rehearsal observed HTTP 404 for the
+early and cross-account appeals and HTTP 409 for a changed reopen request,
+consistent with FAQ-14. A fresh student session read the mark change from
+5.0 to 7.0. The student status smoke observed queued to AC in 3.763 seconds.
+[Student status source](frontend/src/pages/StudentSubmissionsPage.tsx) ·
+[Appeal persistence](src/db/appeals.ts) · [FAQ](docs/FAQ.md) ·
+[Walkthrough evidence](docs/evidence/pa5/quota-wait-walkthrough.json) ·
+[Browser evidence](docs/evidence/pa5/student-browser.json)
+
+## C3. Logs, metrics and traces · 20/20
+
+The Operations observer can follow a submission ID through HTTP, queue and
+judge phases, rules, model outcome and verdict storage. Service-labelled
+structured events include timings. The dashboard shows request rate and
+errors, queue depth and age, judge latency, model latency and outcome counts,
+unsure share, and settled spend against the cap. The 95% within 60 seconds
+SLO fired at 01:12:37.239 ICT during the measured burst, with 20 of 82 eligible
+submissions in target. The matching audit and live dashboard preserve the
+observation. Telemetry allowlists timing and outcome metadata. Published
+marking access is read-only.
+[Instrumentation](src/observability.ts) · [Operations](docs/verification/pa5-operations.md) ·
+[Lab trace](docs/evidence/pa5/gpt-oss-20b-live-traces.json) ·
+[Dashboard](docs/evidence/pa5/gpt-oss-20b-live-dashboard.png) ·
+[SLO observation](docs/evidence/pa5/gpt-oss-20b-load-audit.json)
+
+## C4. Load test: 80 submissions at once · 20/20
+
+The Docker client sent 80 submissions from distinct synthetic accounts to
+one lab in 23 ms. It observed 80 admissions and 80 AC in 252.695 seconds,
+with zero failed submissions, duplicates or HTTP 5xx and p50/p95 of
+134.730/242.938 seconds. The recorded run used `ec8623a`. The queue metric and
+trace identify the single judge lane, disk wait and the minute token window
+as the limiting stages. Durable retry scheduling and queue ordering let
+ready judging work proceed while semantic requests waited. The result
+separates the judge drain from model settlement, with 80 checker sets,
+75 validated model passes, five unsure and USD 0 settled.
+[Docker runner](load/Dockerfile) · [Load script](load/run.mjs) ·
+[Exact command](PA5.md#load-test-and-incident-response) ·
+[Results and corrective change](load/RESULT.md#gpt-oss-20b-release-candidate)
+
+## C5. One incident post-mortem · 20/20
+
+The incident report links the first public load, the restart and lock evidence,
+the fix and the WAL retest. The log timestamps explain the delay of three
+synthetic submissions without a mark change. A multi-process regression and
+lock-specific events improve detection. The owning team and status are recorded
+for each follow-up, and the retest completed all 80 judge jobs.
+[Seven-section post-mortem](docs/postmortem/2026-12-17-pa5-sqlite-contention.md)
+
+## C6. AI-LOG.md · 10/10
+
+The PA5 AI log covers deployment, dashboard and alert work, load testing and
+the incident report. It identifies changed and rejected work with test or log
+evidence. For example, hosted typecheck caught an optional inferred fixture
+entry and the follow-up used typed tuples. The production primary was Groq
+GPT-OSS 20B and lab 38 settled USD 0 against its zero cap.
+[AI decisions](AI-LOG.md) · [Runtime and ledger evidence](docs/evidence/pa5/gpt-oss-20b-load-audit.json)
+
+The final tag Eval met all four gates. The evaluator left one labelled cleanup
+violation unsure, yielding 69/70 recall. The assessor's independent
+marking-window checks and load rerun determine the awarded result.
+[Exact-tag Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251687/attempts/2)

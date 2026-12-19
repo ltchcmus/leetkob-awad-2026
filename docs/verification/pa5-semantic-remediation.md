@@ -314,3 +314,16 @@ changed exactly the two wrongful verdicts to unsure. Recall stayed at 70/70,
 Official Dev had 7/102 unsure, the remaining sets were unchanged and no
 predictions were missing. All 49 focused offline regression tests passed.
 [Failed hosted Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50367020038)
+
+## Tagged evaluation
+
+The exact `pa5` tag passed all four datasets, with 202 complete predictions,
+zero wrongful deductions, 69/70 recall and 5/202 unsure. The scorer confirmed
+Official Dev at 36/37 and 5/102 unsure. The other three sets had full recall
+and zero unsure. The tagged evaluation reported 72,792 tokens, 49 HTTP 200
+requests, USD 0 and no retries. Its 11:00.924 evaluator time was **61.417 s
+shorter** than the measured 12:02.341 evaluator duration at `cc97d5b`. These
+are two hosted measurements on different source revisions with their own
+model responses. They retain the same dataset pair counts.
+[Exact-tag artifact](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251687/artifacts/17287212309) ·
+[Historical run](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50350631013)
