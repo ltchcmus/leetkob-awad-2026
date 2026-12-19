@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 
@@ -80,7 +80,7 @@ describe('connect screen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mở workspace' }));
     await screen.findByText(/Server từ chối token \(401/);
     expect(fetchFn).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText('Ngắt kết nối')).toBeNull();
+    expect(screen.queryByText('Đăng xuất')).toBeNull();
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
     expect(document.body.innerHTML).not.toContain(TOKEN);
@@ -91,17 +91,24 @@ describe('connect screen', () => {
     render(<App />);
     fireEvent.change(screen.getByLabelText('Bearer token'), { target: { value: TOKEN } });
     fireEvent.click(screen.getByRole('button', { name: 'Mở workspace' }));
-    await waitFor(() =>
-      expect(screen.getAllByText(/Token được server chấp nhận/).length).toBeGreaterThan(0),
-    );
+    await screen.findByRole('heading', { name: 'Assigned labs' });
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
     expect(window.location.hash).not.toContain(TOKEN);
     expect(document.body.innerHTML).not.toContain(TOKEN);
-    expect(screen.getByText(/Workspace: Trợ giảng \(tự chọn\)/)).toBeTruthy();
-    // switching account clears role-specific data and the session
-    fireEvent.click(screen.getByRole('button', { name: 'Ngắt kết nối' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Ngắt kết nối' })).toBeNull());
+    expect(screen.queryByText(/Workspace: Trợ giảng/)).toBeNull();
+    const drawer = document.querySelector<HTMLDialogElement>('#sidebar-drawer')!;
+    drawer.showModal = () => {
+      drawer.open = true;
+    };
+    drawer.close = () => {
+      drawer.open = false;
+    };
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    expect(screen.getByRole('dialog', { name: 'Navigation menu' })).toBe(drawer);
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await screen.findByRole('heading', { name: 'Kết nối tài khoản' });
+    expect(screen.queryByText('Đăng xuất')).toBeNull();
   });
 
   it('submits only student registration fields and reports a disabled registration response', async () => {
