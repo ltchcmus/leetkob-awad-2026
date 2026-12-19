@@ -7,6 +7,7 @@ import { isAbsolute } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { AppOptions } from "./app.ts";
 import { Operations } from "./observability.ts";
+import { groqQuotaAccounts } from "./worker/groq-credential.ts";
 
 const token = process.env.DEMO_AUTH_TOKEN ?? "";
 const host = process.env.HOST ?? "127.0.0.1";
@@ -32,12 +33,24 @@ if (!Number.isInteger(port) || port < 1 || port > 65535)
 mkdirSync(dirname(databasePath), { recursive: true });
 const repository = new WorkflowRepository(databasePath);
 const operations = new Operations(repository.db);
+const groqPath = process.env.GROQ_CREDENTIAL_FILE;
+const groqOperator = process.env.GROQ_CREDENTIAL_OPERATOR_ID;
+if (groqPath && !isAbsolute(groqPath))
+  throw new Error("GROQ_CREDENTIAL_FILE must be absolute");
 const monitor = setInterval(() => operations.updateSlo(), 30_000);
 monitor.unref();
 const server = createApp({
   repository,
   authenticate,
   operations,
+  ...(groqPath &&
+    groqOperator && {
+      groqCredential: {
+        path: groqPath,
+        operatorId: groqOperator,
+        accounts: groqQuotaAccounts(),
+      },
+    }),
   ...(process.env.OPS_READ_TOKEN && {
     observerToken: process.env.OPS_READ_TOKEN,
   }),

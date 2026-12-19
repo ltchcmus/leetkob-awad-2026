@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PageHeader } from '../components/ui';
 import { normalizeUuid } from '../lib/validation';
+import { useSession } from '../state/session';
 
 const sections = {
   requests: 'Lưu lượng và lỗi HTTP',
@@ -13,6 +14,8 @@ const sections = {
 };
 
 export function OperationsPage() {
+  const { identity } = useSession();
+  const useAdminSession = identity?.role === 'admin' && !identity.demo;
   const [token, setToken] = useState('');
   const [lookup, setLookup] = useState('');
   const [metrics, setMetrics] = useState<Record<string, unknown> | null>(null);
@@ -32,7 +35,7 @@ export function OperationsPage() {
     }
     setBusy(true);
     const signal = AbortSignal.timeout(12_000);
-    const headers = { Authorization: `Bearer ${token.trim()}` };
+    const headers = token.trim() ? { Authorization: `Bearer ${token.trim()}` } : undefined;
     try {
       const result = await fetch('/v1/ops/metrics', { headers, signal, redirect: 'error' });
       if (!result.ok) {
@@ -65,7 +68,11 @@ export function OperationsPage() {
       <PageHeader
         crumb="Vận hành"
         title="Quan sát hệ thống"
-        subtitle="Chỉ đọc. Dùng mã truy cập riêng dành cho quan sát."
+        subtitle={
+          useAdminSession
+            ? 'Chỉ đọc. Bạn đang dùng quyền Admin.'
+            : 'Chỉ đọc. Dùng mã truy cập riêng dành cho quan sát.'
+        }
       />
       <form
         className="card"
@@ -79,7 +86,8 @@ export function OperationsPage() {
           <input
             type="password"
             autoComplete="off"
-            required
+            required={!useAdminSession}
+            placeholder={useAdminSession ? 'Để trống để dùng phiên Admin' : undefined}
             value={token}
             onChange={(e) => {
               setToken(e.target.value);

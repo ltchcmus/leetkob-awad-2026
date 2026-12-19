@@ -111,9 +111,13 @@ export class DurableLedger {
     reservedCostMicrousd?: number;
     now: number;
     schedule?: true;
+    quotaAccount?: string;
   }): Reservation {
+    const quotaAccount = input.quotaAccount ?? "default";
     if (
       !input.attemptId ||
+      !/^[a-z0-9][a-z0-9_-]{0,39}$/u.test(quotaAccount) ||
+      (input.provider !== "groq" && quotaAccount !== "default") ||
       !Number.isSafeInteger(input.now) ||
       !Number.isSafeInteger(input.reservedTokens) ||
       input.reservedTokens < 0
@@ -188,9 +192,9 @@ export class DurableLedger {
         .get(input.labId)!;
       const window = this.db
         .prepare(
-          `SELECT COUNT(*) calls,COALESCE(SUM(COALESCE(usage_tokens,reserved_tokens)),0) tokens FROM quota_reservations WHERE provider=? AND created_at>?`,
+          `SELECT COUNT(*) calls,COALESCE(SUM(COALESCE(usage_tokens,reserved_tokens)),0) tokens FROM quota_reservations WHERE provider=? AND quota_account=? AND created_at>?`,
         )
-        .get(input.provider, input.now - 60000)!;
+        .get(input.provider, quotaAccount, input.now - 60000)!;
       // A recorded terminal Groq HTTP 400 ends execution, but does not prove
       // usage. The lab and provider windows still charge its full bound.
       const active = this.db
@@ -198,7 +202,7 @@ export class DurableLedger {
           `SELECT COUNT(*) n FROM quota_reservations q
            LEFT JOIN model_dispatches d ON d.attempt_id=q.attempt_id
              AND d.provider=q.provider AND d.reservation_id=q.id
-           WHERE q.provider=? AND q.state<>'settled'
+           WHERE q.provider=? AND q.quota_account=? AND q.state<>'settled'
            AND NOT COALESCE(
              q.provider='groq' AND q.state='uncertain' AND d.transport_outcome='rejected'
                AND json_extract(d.final_log,'$.httpStatus')=400
@@ -206,12 +210,12 @@ export class DurableLedger {
              0
            )`,
         )
-        .get(input.provider)!;
+        .get(input.provider, quotaAccount)!;
       const day = this.db
         .prepare(
-          "SELECT COUNT(*) n, COALESCE(SUM(COALESCE(usage_tokens,reserved_tokens)),0) tokens FROM quota_reservations WHERE provider=? AND created_at>?",
+          "SELECT COUNT(*) n, COALESCE(SUM(COALESCE(usage_tokens,reserved_tokens)),0) tokens FROM quota_reservations WHERE provider=? AND quota_account=? AND created_at>?",
         )
-        .get(input.provider, input.now - 86400000)!;
+        .get(input.provider, quotaAccount, input.now - 86400000)!;
       const labCap = this.db
         .prepare(
           "SELECT MIN(max_calls) calls,MIN(max_tokens) tokens,MIN(max_cost) cost FROM quota_policies WHERE lab_id=?",
@@ -251,10 +255,10 @@ export class DurableLedger {
         .prepare(
           `SELECT MAX(json_extract(d.final_log,'$.providerRetryAt')) AS until
           FROM quota_reservations q JOIN model_dispatches d ON d.attempt_id=q.attempt_id AND d.provider=q.provider
-          WHERE q.provider=? AND q.created_at>? AND d.transport_outcome='rate_limit'
+          WHERE q.provider=? AND q.quota_account=? AND q.created_at>? AND d.transport_outcome='rate_limit'
             AND json_extract(d.final_log,'$.httpStatus')=429`,
         )
-        .get(input.provider, input.now - 86_400_000);
+        .get(input.provider, quotaAccount, input.now - 86_400_000);
       if (Number(cooldown?.until) > input.now)
         return deny("provider_cooldown", Number(cooldown?.until));
       if (Number(active.n) >= Number(providerCap.concurrency))
@@ -271,9 +275,9 @@ export class DurableLedger {
         const recent = this.db
           .prepare(
             `SELECT created_at,COALESCE(usage_tokens,reserved_tokens) AS tokens
-           FROM quota_reservations WHERE provider=? AND created_at>? ORDER BY created_at`,
+           FROM quota_reservations WHERE provider=? AND quota_account=? AND created_at>? ORDER BY created_at`,
           )
-          .all(input.provider, input.now - 60_000);
+          .all(input.provider, quotaAccount, input.now - 60_000);
         const next = recent.find((row) => {
           minuteCalls--;
           minuteTokens -= Number(row.tokens);
@@ -284,7 +288,7 @@ export class DurableLedger {
       const id = randomUUID();
       this.db
         .prepare(
-          "INSERT INTO quota_reservations(id,lab_id,provider,attempt_id,reserved_tokens,reserved_cost,created_at,state) VALUES (?,?,?,?,?,?,?,'reserved')",
+          "INSERT INTO quota_reservations(id,lab_id,provider,attempt_id,reserved_tokens,reserved_cost,created_at,state,quota_account) VALUES (?,?,?,?,?,?,?,'reserved',?)",
         )
         .run(
           id,
@@ -294,6 +298,7 @@ export class DurableLedger {
           input.reservedTokens,
           cost,
           input.now,
+          quotaAccount,
         );
       return { allowed: true, reservationId: id, dispatchAllowed: true };
     });

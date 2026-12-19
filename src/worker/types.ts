@@ -20,6 +20,7 @@ export type CheckerOutput = {
   solution: string;
   evaluations: ConstraintEvaluation[];
   modelRetryAfterMs?: number;
+  groqQuotaAccount?: string;
   modelQuotaReason?: string;
 };
 
@@ -49,6 +50,7 @@ export type WorkerOptions = {
   retryDelayMs?: number;
   adapterTimeoutMs?: number;
   preferModel?: boolean;
+  groqQuotaAccount?: string;
   signal?: AbortSignal;
   onEvent?: (event: WorkerEvent) => void;
   operations?: Operations;

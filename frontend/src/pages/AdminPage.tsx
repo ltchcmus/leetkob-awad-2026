@@ -21,7 +21,8 @@ import { isAbort } from '../api/client';
 import type { AccountSummary, AccountUpdate, ClassMember, ClassSummary } from '../api/types';
 import { Banner, EmptyState, ErrorBanner } from '../components/ui';
 import { Button, Input, Select } from '../components/ui/controls';
-import { useClient } from '../state/session';
+import { useClient, useSession } from '../state/session';
+import { GroqSettings } from '../components/GroqSettings';
 import '../styles/admin.css';
 
 const roles = [
@@ -31,6 +32,7 @@ const roles = [
 ] as const;
 export function AdminPage() {
   const client = useClient();
+  const { identity } = useSession();
   const [accounts, setAccounts] = useState<AccountSummary[]>([]);
   const [classes, setClasses] = useState<ClassSummary[]>([]);
   const [members, setMembers] = useState<ClassMember[]>([]);
@@ -242,7 +244,7 @@ export function AdminPage() {
                         {!role && <option value={account.role}>{account.role}</option>}
                         <option value="student">Student</option>
                         <option value="ta">TA</option>
-                        <option value="admin">Admin</option>
+                        {account.role === 'admin' && <option value="admin">Admin</option>}
                       </Select>
                     </td>
                     <td>
@@ -287,6 +289,8 @@ export function AdminPage() {
           registration.
         </p>
       </section>
+
+      {identity?.role === 'admin' && !identity.demo && <GroqSettings />}
 
       <section className="card admin-card" aria-labelledby="admin-classes">
         <div className="card-head admin-card-head admin-heading">

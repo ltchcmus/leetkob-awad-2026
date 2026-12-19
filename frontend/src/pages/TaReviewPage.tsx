@@ -1,7 +1,7 @@
 import { Select } from '../components/ui/controls';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, isAbort } from '../api/client';
-import type { EvidenceLine, ReviewItem, SubmissionListItem } from '../api/types';
+import type { EvidenceLine, ReviewItem, SubmissionListItem, SubmissionTotals } from '../api/types';
 import { CodeView, EvidenceList } from '../components/CodeView';
 import {
   Badge,
@@ -15,10 +15,15 @@ import {
   PageHeader,
   Spinner,
 } from '../components/ui';
-import { PUBLIC_SAMPLES } from '../lib/fixtures';
 import { formatLocal, shortId, tenthsToPoints } from '../lib/format';
 import { SafeMarkdown } from '../lib/markdown';
-import { countReviews, groupBySubmission, matchEvidence, validateDecision } from '../lib/reviews';
+import {
+  countReviews,
+  groupBySubmission,
+  matchEvidence,
+  splitSourceLines,
+  validateDecision,
+} from '../lib/reviews';
 import { LIMITS, parsePositiveInt } from '../lib/validation';
 import { rememberLab, useData, type DecisionDraft } from '../state/data';
 import { useClient, useDirtyFlag } from '../state/session';
@@ -27,6 +32,34 @@ import { useToast } from '../state/toast';
 
 const POLL_MS = 4000;
 const POLL_MAX_MS = 120_000;
+
+const jobLabels: Record<SubmissionListItem['status'], string> = {
+  queued: 'Trong hàng đợi',
+  leased: 'Đang xử lý',
+  running: 'Đang xử lý',
+  retry_wait: 'Chờ chạy lại',
+  retrying: 'Chờ chạy lại',
+  completed: 'Đã có kết quả checker',
+  failed: 'Lỗi hạ tầng',
+};
+
+const checkerReasons: Record<string, string> = {
+  daily_requests: 'Đã hết lượt gọi model theo ngày.',
+  daily_tokens: 'Đã hết hạn mức token của model theo ngày.',
+  lab_budget: 'Đã chạm giới hạn ngân sách hoặc lượt gọi của lab.',
+  quota_wait_exhausted: 'Đã hết thời gian hoặc số lần chờ quota. Cần TA đối chiếu source.',
+  quota_deadline: 'Hết thời hạn chờ model. Cần TA đối chiếu source.',
+  provider_retry_budget: 'Đã hết số lần gọi lại provider.',
+  invalid_evidence: 'Model trả bằng chứng không khớp bản nộp.',
+  timeout: 'Model không trả kết quả trong thời gian cho phép.',
+};
+
+function submissionStatus(row: SubmissionListItem): string {
+  if (row.failureCode === 'model_quota_wait') return 'Chờ quota model';
+  if (row.modelQuotaBlocked === 1) return 'Model bị giới hạn · Cần TA';
+  if (row.checkerStatus === 'not_required') return 'Đã xong Judge · Không cần checker';
+  return jobLabels[row.status];
+}
 
 export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
   const client = useClient();
@@ -43,6 +76,13 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<unknown>(null);
   const [submissions, setSubmissions] = useState<SubmissionListItem[]>([]);
+  const [totals, setTotals] = useState<SubmissionTotals | null>(null);
+  const [offset, setOffset] = useState(0);
+  const [source, setSource] = useState<{ id: string; text: string } | null>(null);
+  const [sourceError, setSourceError] = useState<unknown>(null);
+  const [retrying, setRetrying] = useState(false);
+  const [filter, setFilter] = useState('all');
+  const [listRevision, refreshList] = useState(0);
   const savingRef = useRef(false);
 
   const labId = ta.activeLabId;
@@ -59,7 +99,10 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
   useDirtyFlag('ta-drafts', anyDraft);
 
   // Keep selection valid as the queue changes.
-  const activeGroup = groups.find((g) => g.submissionId === selectedSub) ?? groups[0];
+  const activeSub = selectedSub ?? groups[0]?.submissionId ?? submissions[0]?.submissionId;
+  const activeGroup = groups.find((g) => g.submissionId === activeSub);
+  const activeJob = submissions.find((row) => row.submissionId === activeSub);
+  const visibleSource = source?.id === activeSub ? source?.text : undefined;
   const activeItem =
     activeGroup?.items.find((i) => i.reviewId === selectedRow) ?? activeGroup?.items[0];
 
@@ -76,9 +119,12 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
     if (labId === null) return;
     let active = true;
     void client
-      .getSubmissions(labId)
+      .getSubmissions(labId, undefined, offset)
       .then(({ data }) => {
-        if (active) setSubmissions(data.items);
+        if (active) {
+          setSubmissions(data.items);
+          setTotals(data.totals ?? null);
+        }
       })
       .catch((error: unknown) => {
         if (active && !isAbort(error)) setLabError(error);
@@ -86,7 +132,23 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
     return () => {
       active = false;
     };
-  }, [client, labId]);
+  }, [client, labId, listRevision, offset]);
+
+  useEffect(() => {
+    setSource(null);
+    setSourceError(null);
+    if (!activeSub) return;
+    const controller = new AbortController();
+    void client
+      .getSubmissionDetail(activeSub, controller.signal)
+      .then(({ data }) => {
+        if (!controller.signal.aborted) setSource({ id: activeSub, text: data.source });
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setSourceError(error);
+      });
+    return () => controller.abort();
+  }, [activeSub, client]);
 
   // Bounded polling: one outstanding request, 4s apart, max 2 minutes, abortable.
   const refreshRef = useRef(fetcher.refresh);
@@ -100,6 +162,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
         await sleep(POLL_MS, ac.signal);
         if (ac.signal.aborted) return;
         await refreshRef.current(labId);
+        refreshList((n) => n + 1);
       }
       if (!ac.signal.aborted) setPolling(false);
     })();
@@ -113,6 +176,11 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
     setPolling(false);
     try {
       const res = await client.getLab(id);
+      if (id !== labId) {
+        setSubmissions([]);
+        setTotals(null);
+        setOffset(0);
+      }
       setTa((prev) =>
         rememberLab(prev, {
           labId: res.data.labId,
@@ -190,13 +258,19 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
     }
   };
 
-  const setSource = (submissionId: string, text: string | null, provenance = '') =>
-    setTa((prev) => {
-      const sources = { ...prev.sources };
-      if (text === null) delete sources[submissionId];
-      else sources[submissionId] = { text, provenance };
-      return { ...prev, sources };
-    });
+  const retry = async (id: string) => {
+    setRetrying(true);
+    setSaveError(null);
+    try {
+      await client.retrySubmission(id);
+      refreshList((n) => n + 1);
+      toast('success', 'Đã đưa bài về hàng đợi.');
+    } catch (error) {
+      if (!isAbort(error)) setSaveError(error);
+    } finally {
+      setRetrying(false);
+    }
+  };
 
   return (
     <>
@@ -210,7 +284,10 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={() => void fetcher.refresh(labId)}
+                onClick={() => {
+                  refreshList((n) => n + 1);
+                  void fetcher.refresh(labId);
+                }}
                 disabled={fetcher.loading}
               >
                 {fetcher.loading ? <Spinner label="Đang tải…" /> : '↻ Làm mới'}
@@ -323,7 +400,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
       ) : (
         <>
           <div className="metrics top-gap" aria-label="Tổng hợp từ các review item vừa tải">
-            <Metric label="Bài nộp hiện tại" value={submissions.length} />
+            <Metric label="Tổng bài nộp" value={totals?.total ?? submissions.length} />
             <Metric label="Review items hiện tại" value={counts.total} />
             <Metric label="Chờ quyết định" value={counts.pending} />
             <Metric label="TA: pass" value={counts.decidedPass} />
@@ -337,6 +414,92 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
               ? ` Cập nhật lúc ${new Date(snapshot.fetchedAt).toLocaleTimeString('vi-VN')}.`
               : ''}
           </p>
+          <section className="card top-gap" aria-label="Tiến độ bài nộp">
+            <h2>Tiến độ bài nộp</h2>
+            <label className="field">
+              <span>Lọc trạng thái trên trang này</span>
+              <Select value={filter} onChange={(event) => setFilter(event.target.value)}>
+                <option value="all">Tất cả</option>
+                <option value="working">Đang chấm hoặc chờ</option>
+                <option value="completed">Hoàn tất</option>
+                <option value="failed">Lỗi hạ tầng</option>
+              </Select>
+            </label>
+            {totals && (
+              <p>
+                {totals.completed} hoàn tất · {totals.failed} lỗi ·{' '}
+                {totals.total - totals.completed - totals.failed} đang xử lý
+              </p>
+            )}
+            <div className="group-list">
+              {submissions
+                .filter(
+                  (row) =>
+                    filter === 'all' ||
+                    (filter === 'working'
+                      ? !['completed', 'failed'].includes(row.status)
+                      : row.status === filter),
+                )
+                .map((row) => (
+                  <button
+                    className="btn btn-secondary"
+                    type="button"
+                    key={row.submissionId}
+                    aria-pressed={activeSub === row.submissionId}
+                    onClick={() => {
+                      setSelectedSub(row.submissionId);
+                      setSelectedRow(null);
+                      setSaveError(null);
+                    }}
+                  >
+                    {shortId(row.submissionId)} · Judge {row.judgeVerdict ?? 'đang chờ'} ·{' '}
+                    {submissionStatus(row)}
+                  </button>
+                ))}
+            </div>
+            {totals && totals.total > 100 && (
+              <div className="row top-gap-sm">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={offset === 0}
+                  onClick={() => setOffset(offset - 100)}
+                >
+                  Trang trước
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={offset + 100 >= totals.total}
+                  onClick={() => setOffset(offset + 100)}
+                >
+                  Trang sau
+                </button>
+              </div>
+            )}
+            {activeJob?.waitingUntil && (
+              <p>Đến lượt dự kiến: {formatLocal(activeJob.waitingUntil)}</p>
+            )}
+            {activeJob?.status === 'failed' && !published && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={retrying}
+                onClick={() => void retry(activeJob.submissionId)}
+              >
+                Thử chấm lại
+              </button>
+            )}
+            {!activeItem && saveError != null && (
+              <ErrorBanner error={saveError} title="Không thể chấm lại" />
+            )}
+            {sourceError != null && (
+              <ErrorBanner error={sourceError} title="Không tải được source gốc" />
+            )}
+            {!activeItem && visibleSource !== undefined && (
+              <CodeView source={visibleSource} label="Bản nộp gốc" />
+            )}
+          </section>
           {published ? (
             <Banner tone="warn" title="Lab đã công bố trong phiên này">
               Chỉnh sửa quyết định bị khoá ở phía UI; server vẫn là nơi quyết định cuối cùng.
@@ -439,23 +602,17 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
                     <div className="divider" />
                     <ConstraintDetail
                       item={activeItem}
-                      source={ta.sources[activeGroup.submissionId]?.text}
+                      source={visibleSource}
                       draftEvidence={ta.drafts[activeItem.reviewId]?.evidence ?? []}
                     />
                     <div className="divider" />
-                    <SourcePanel
-                      submissionId={activeGroup.submissionId}
-                      entry={ta.sources[activeGroup.submissionId]}
-                      items={activeGroup.items}
-                      onSet={(t, p) => setSource(activeGroup.submissionId, t, p)}
-                    />
                   </section>
 
                   <DecisionEditor
                     key={activeItem.reviewId}
                     item={activeItem}
                     draft={ta.drafts[activeItem.reviewId]}
-                    source={ta.sources[activeGroup.submissionId]?.text}
+                    source={visibleSource}
                     locked={published}
                     saving={saving}
                     error={saveError}
@@ -522,7 +679,13 @@ function ConstraintDetail({
         {item.reviewVersion}
       </p>
       <h4 className="top-gap-sm">Lý do của checker</h4>
-      <p>{item.reason ?? <span className="muted">Checker không ghi lý do.</span>}</p>
+      <p>
+        {item.reason ? (
+          (checkerReasons[item.reason] ?? item.reason)
+        ) : (
+          <span className="muted">Checker không ghi lý do.</span>
+        )}
+      </p>
       <h4 className="top-gap-sm">Evidence từ checker</h4>
       <EvidenceList
         evidence={item.evidence}
@@ -540,117 +703,9 @@ function ConstraintDetail({
               này.
             </Banner>
           ) : null}
-          <CodeView
-            source={source}
-            highlight={hits}
-            label="Source TA đã nạp (không do API cung cấp)"
-          />
+          <CodeView source={source} highlight={hits} label="Bản nộp gốc của sinh viên" />
         </>
       ) : null}
-    </div>
-  );
-}
-
-function SourcePanel({
-  submissionId,
-  entry,
-  onSet,
-}: {
-  submissionId: string;
-  entry: { text: string; provenance: string } | undefined;
-  items: ReviewItem[];
-  onSet: (text: string | null, provenance?: string) => void;
-}) {
-  const [paste, setPaste] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
-  const [sample, setSample] = useState('');
-  useEffect(() => {
-    setPaste('');
-    setMsg(null);
-    setSample('');
-  }, [submissionId]);
-
-  return (
-    <div>
-      <h3>Source gốc (tùy chọn, do TA tự nạp)</h3>
-      <p className="hint">
-        API không trả toàn bộ source. Bạn có thể dán/nạp file gốc để đối chiếu và tô sáng dòng
-        evidence; ứng dụng không suy luận source từ verdict.
-      </p>
-      {entry ? (
-        <div className="row">
-          <Badge tone="blue">Nguồn: {entry.provenance}</Badge>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onSet(null)}>
-            Gỡ source
-          </button>
-        </div>
-      ) : null}
-      <label className="field">
-        <span className="label">Dán source gốc</span>
-        <textarea
-          rows={4}
-          value={paste}
-          spellCheck={false}
-          onChange={(e) => setPaste(e.target.value)}
-        />
-      </label>
-      <div className="row">
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          disabled={paste === ''}
-          onClick={() => {
-            onSet(paste, 'TA dán thủ công');
-            setPaste('');
-          }}
-        >
-          Dùng source đã dán
-        </button>
-        <label className="btn btn-secondary btn-sm">
-          Tải file .cpp
-          <input
-            type="file"
-            accept=".cpp,.cc,.cxx,.txt,text/plain"
-            className="sr-only"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = '';
-              if (!f) return;
-              if (f.size > LIMITS.sourceBytes) {
-                setMsg('File vượt 64 KiB.');
-                return;
-              }
-              f.text()
-                .then((t) => {
-                  onSet(t, `File: ${f.name}`);
-                  setMsg(null);
-                })
-                .catch(() => setMsg('Không đọc được file.'));
-            }}
-          />
-        </label>
-        <label className="grow">
-          <span className="sr-only">Chọn mẫu public</span>
-          <Select
-            value={sample}
-            onChange={(e) => {
-              const id = e.target.value;
-              setSample(id);
-              const s = PUBLIC_SAMPLES.find((x) => x.id === id);
-              if (s)
-                void s.load().then((t) => onSet(t, `Mẫu public ${s.id} (không phải bài nộp thật)`));
-            }}
-          >
-            <option value="">Hoặc chọn mẫu public…</option>
-            {PUBLIC_SAMPLES.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </Select>
-        </label>
-      </div>
-      <FieldError messages={msg ? [msg] : []} />
     </div>
   );
 }
@@ -691,37 +746,35 @@ function DecisionEditor({
     evidence: d.evidence,
     expectedVersion: item.reviewVersion,
   });
-  const [lineText, setLineText] = useState('');
+  const [endLine, setEndLine] = useState('');
   const [lineNo, setLineNo] = useState('');
   const [lineErr, setLineErr] = useState<string | null>(null);
 
-  const addEvidence = (e: EvidenceLine) => {
-    if (d.evidence.some((x) => x.line === e.line && x.text === e.text)) return;
-    onChange({ evidence: [...d.evidence, e] });
-  };
-
-  const addManual = () => {
-    const n = parsePositiveInt(lineNo);
-    if (n === null) {
-      setLineErr('Số dòng phải là số nguyên dương.');
+  const addRange = () => {
+    const from = parsePositiveInt(lineNo);
+    const to = endLine ? parsePositiveInt(endLine) : from;
+    const lines = source === undefined ? [] : splitSourceLines(source);
+    if (
+      from === null ||
+      to === null ||
+      from > to ||
+      to > lines.length ||
+      to - from >= LIMITS.evidenceEntries
+    ) {
+      setLineErr('Chọn khoảng dòng hợp lệ trong bản nộp gốc.');
       return;
     }
-    let text = lineText;
-    if (text === '' && source !== undefined) text = source.split(/\r?\n/)[n - 1] ?? '';
-    if (text === '') {
-      setLineErr('Nhập nội dung dòng (hoặc nạp source gốc để tự lấy).');
+    const evidence = new Map(d.evidence.map((line) => [line.line, line]));
+    for (let line = from; line <= to; line++) evidence.set(line, { line, text: lines[line - 1]! });
+    if (evidence.size > LIMITS.evidenceEntries) {
+      setLineErr(`Evidence tối đa ${LIMITS.evidenceEntries} dòng.`);
       return;
     }
-    if (source !== undefined && matchEvidence(source, { line: n, text }) === 'mismatch') {
-      setLineErr('Nội dung không khớp dòng đó trong source đã nạp.');
-      return;
-    }
+    onChange({ evidence: [...evidence.values()].sort((a, b) => a.line - b.line) });
     setLineErr(null);
-    addEvidence({ line: n, text });
     setLineNo('');
-    setLineText('');
+    setEndLine('');
   };
-
   const canSave =
     !locked && !conflict && !saving && check.errors.length === 0 && d.decision !== null;
 
@@ -773,7 +826,11 @@ function DecisionEditor({
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => item.evidence.forEach(addEvidence)}
+              onClick={() => {
+                const evidence = new Map(d.evidence.map((line) => [line.line, line]));
+                for (const line of item.evidence) evidence.set(line.line, line);
+                onChange({ evidence: [...evidence.values()].sort((a, b) => a.line - b.line) });
+              }}
             >
               ＋ Thêm toàn bộ evidence của checker
             </button>
@@ -804,27 +861,28 @@ function DecisionEditor({
             <input
               type="text"
               inputMode="numeric"
-              placeholder="Dòng #"
+              placeholder="Từ dòng"
               value={lineNo}
               onChange={(e) => setLineNo(e.target.value)}
             />
           </label>
           <label>
-            <span className="sr-only">Nội dung dòng</span>
+            <span className="sr-only">Đến dòng</span>
             <input
               type="text"
-              placeholder={
-                source !== undefined
-                  ? 'Để trống để lấy từ source'
-                  : 'Nội dung nguyên văn (cả thụt lề)'
-              }
-              value={lineText}
-              spellCheck={false}
-              onChange={(e) => setLineText(e.target.value)}
+              inputMode="numeric"
+              placeholder="Đến dòng (tùy chọn)"
+              value={endLine}
+              onChange={(e) => setEndLine(e.target.value)}
             />
           </label>
-          <button type="button" className="btn btn-secondary" onClick={addManual}>
-            Thêm
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={addRange}
+            disabled={source === undefined}
+          >
+            Thêm khoảng dòng
           </button>
         </div>
         <FieldError messages={lineErr ? [lineErr] : []} />

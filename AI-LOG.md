@@ -2944,3 +2944,17 @@ SHA. The public browser check verified the form appearance.
 evaluation inputs stayed identical. The team used the existing Full Eval as
 evidence for that pipeline and used independent checks for the frontend changes.
 [SHA mapping and verification](docs/verification/pa5-frontend-release.md)
+
+### Post-release review workflow and provider settings
+
+**Changed:** Codex connected the TA review to the class-scoped original source,
+added range selection and a student's post-publication evidence view, and
+separated judge progress from quota and human review. The demo uses real HTTP
+and disposable SQLite with simulated judge results and `MODEL_OFF=1`.
+
+**Rejected:** Treating a different API key as a fresh quota would reset usage
+for keys that share a Groq organization. The credential form accepts only
+operator-approved account names. Tests verify that a 429 cooldown and unsettled
+usage stay with the original account, while lab budget remains shared. The
+existing PA5 release and self-assessment remain the submission baseline until
+the candidate is reviewed and verified. [Demo commands](scripts/demo/README.md)

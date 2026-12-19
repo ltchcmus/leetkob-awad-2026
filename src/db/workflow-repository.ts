@@ -564,8 +564,19 @@ export class WorkflowRepository extends PublicationRepository {
       status: string;
       judgeVerdict: JudgeVerdict | null;
       createdAt: number;
+      checkerStatus?: string;
+      modelQuotaBlocked?: number;
+      availableAt?: number;
+      failureCode?: string | null;
     }>(
       `SELECT s.id AS submissionId,s.student_id AS studentId,j.state AS status,s.judge_status AS judgeVerdict,s.received_at AS createdAt
+       ${
+         actor.role === "ta"
+           ? `,s.checker_status AS checkerStatus,j.available_at AS availableAt,j.last_error_code AS failureCode,
+        EXISTS (SELECT 1 FROM verdicts v WHERE v.submission_id=s.id AND v.origin='guardrail' AND v.verdict='unsure'
+          AND v.reason IN ('rate_limit','quota','budget','daily_tokens','daily_requests','lab_budget','quota_wait_exhausted','quota_deadline')) AS modelQuotaBlocked`
+           : ""
+       }
        FROM submissions s JOIN jobs j ON j.submission_id=s.id WHERE s.lab_id=?
        ${actor.role === "student" ? "AND s.student_id=?" : ""} ORDER BY s.received_at DESC,s.id DESC LIMIT ? OFFSET ?`,
       ...(actor.role === "student"
@@ -575,11 +586,49 @@ export class WorkflowRepository extends PublicationRepository {
     return {
       labId,
       classId: lab.classId,
-      items: rows.map((row) => ({
+      ...(actor.role === "ta" && {
+        totals: this.one<{ total: number; completed: number; failed: number }>(
+          `SELECT count(*) AS total,count(*) FILTER (WHERE j.state='completed') AS completed,count(*) FILTER (WHERE j.state='failed') AS failed
+         FROM submissions s JOIN jobs j ON j.submission_id=s.id WHERE s.lab_id=?`,
+          labId,
+        ),
+      }),
+      items: rows.map(({ availableAt, ...row }) => ({
         ...row,
+        ...(row.status === "retry_wait" &&
+          availableAt !== undefined && {
+            waitingUntil: new Date(availableAt).toISOString(),
+          }),
         createdAt: new Date(row.createdAt).toISOString(),
       })),
     };
+  }
+
+  retryFailedSubmission(actor: Principal, id: string, now: number): void {
+    this.write(() => {
+      const { labId } = this.getSubmissionForTa(actor, id);
+      const result = this.db
+        .prepare(
+          `UPDATE jobs
+        SET state='queued',available_at=?,max_attempts=MAX(max_attempts,attempt_count+1),
+           manual_retry_at=?,manual_retry_by=?
+        WHERE submission_id=? AND state='failed' AND manual_retry_at IS NULL AND attempt_count<10
+          AND EXISTS (SELECT 1 FROM counted_heads h WHERE h.submission_id=?)
+          AND NOT EXISTS (SELECT 1 FROM publications WHERE lab_id=?)
+          AND NOT EXISTS (SELECT 1 FROM human_gate_labs WHERE lab_id=? AND state<>'open')
+          AND NOT EXISTS (SELECT 1 FROM verdict_sets WHERE submission_id=?)
+          AND NOT EXISTS (SELECT 1 FROM attempt_safety WHERE job_id=jobs.id AND cleanup='quarantined')
+          AND NOT EXISTS (SELECT 1 FROM model_dispatches d JOIN attempts a ON a.id=d.attempt_id
+            WHERE a.job_id=jobs.id AND d.reservation_id IS NOT NULL)`,
+        )
+        .run(now, now, actor.id, id, id, labId, labId, id);
+      if (result.changes !== 1)
+        throw new Problem(
+          "workflow-conflict",
+          undefined,
+          "Only an eligible failed job can be retried once before the review is frozen.",
+        );
+    });
   }
 
   getSubmissionForTa(actor: Principal, submissionId: string) {
@@ -1012,7 +1061,12 @@ export class WorkflowRepository extends PublicationRepository {
 
   claimJob(
     workerId: string,
-    options: { now: number; leaseMs: number; preferModel?: boolean },
+    options: {
+      now: number;
+      leaseMs: number;
+      preferModel?: boolean;
+      groqQuotaAccount?: string;
+    },
   ): Claim | null {
     const { now, leaseMs } = options;
     if (
@@ -1027,11 +1081,13 @@ export class WorkflowRepository extends PublicationRepository {
     return this.write(() => {
       this.recoverExpired(now);
       const job = this.one<JobRow>(
-        `SELECT * FROM jobs WHERE state IN ('queued','retry_wait') AND available_at <= ?
+        `SELECT * FROM jobs WHERE state IN ('queued','retry_wait') AND (available_at <= ? OR
+          (state='retry_wait' AND last_error_code='model_quota_wait' AND deferred_groq_account<>?))
         AND attempt_count < max_attempts
         AND NOT EXISTS (SELECT 1 FROM attempt_safety safe WHERE safe.job_id=jobs.id AND safe.cleanup='quarantined')
         ORDER BY (COALESCE(last_error_code,'')='model_quota_wait')<>?, available_at, id LIMIT 1`,
         now,
+        options.groqQuotaAccount ?? null,
         Number(options.preferModel ?? false),
       );
       if (!job) return null;
@@ -1195,7 +1251,12 @@ export class WorkflowRepository extends PublicationRepository {
   }
 
   /** Queue a judged submission again without consuming an infrastructure attempt. */
-  deferModelReview(claim: Claim, now: number, wakeAt: number): boolean {
+  deferModelReview(
+    claim: Claim,
+    now: number,
+    wakeAt: number,
+    groqAccount?: string,
+  ): boolean {
     if (!Number.isSafeInteger(wakeAt) || wakeAt <= now)
       throw new WorkflowError("invalid-input");
     return this.write(() => {
@@ -1219,9 +1280,9 @@ export class WorkflowRepository extends PublicationRepository {
       this.db
         .prepare(
           `UPDATE jobs SET state='retry_wait',attempt_count=attempt_count-1,available_at=?,
-          lease_token=NULL,lease_owner=NULL,lease_expires_at=NULL,last_error_code='model_quota_wait' WHERE id=?`,
+          lease_token=NULL,lease_owner=NULL,lease_expires_at=NULL,last_error_code='model_quota_wait',deferred_groq_account=? WHERE id=?`,
         )
-        .run(wakeAt, claim.jobId);
+        .run(wakeAt, groqAccount ?? null, claim.jobId);
       return true;
     });
   }

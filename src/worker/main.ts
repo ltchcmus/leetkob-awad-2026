@@ -6,6 +6,7 @@ import { WorkflowRepository } from "../db/workflow-repository.ts";
 import { processOneJob } from "./worker.ts";
 import type { PipelineAdapters, WorkerEvent } from "./types.ts";
 import { Operations } from "../observability.ts";
+import { groqQuotaAccounts, readGroqCredential } from "./groq-credential.ts";
 
 function integer(
   name: string,
@@ -79,15 +80,25 @@ async function main(): Promise<void> {
   try {
     log({ event: "worker.ready" });
     const adapters = module.adapters;
+    const credentialPath =
+      process.env.MODEL_OFF === "0"
+        ? process.env.GROQ_CREDENTIAL_FILE
+        : undefined;
+    const groqProfiles = credentialPath ? groqQuotaAccounts() : [];
     const runLane = async () => {
       const workerId = randomUUID();
       let preferModel = true;
       while (!stop.signal.aborted) {
+        const account = credentialPath
+          ? (readGroqCredential(credentialPath, groqProfiles)?.account ??
+            "default")
+          : undefined;
         const result = await processOneJob(repo, adapters, {
           workerId,
           leaseMs,
           adapterTimeoutMs,
           preferModel,
+          ...(account && { groqQuotaAccount: account }),
           signal: stop.signal,
           onEvent: log,
           operations,

@@ -227,7 +227,12 @@ async function checkAccepted(context: JobContext): Promise<boolean> {
     if (
       await retryStorage(() => {
         const now = context.now();
-        return context.repo.deferModelReview(claim, now, now + waitingMs);
+        return context.repo.deferModelReview(
+          claim,
+          now,
+          now + waitingMs,
+          result.groqQuotaAccount,
+        );
       }, "model")
     ) {
       observeWorker("model.quota.wait", waitingMs);
@@ -301,6 +306,9 @@ export async function processOneJob(
       now: now(),
       leaseMs,
       preferModel: options.preferModel ?? false,
+      ...(options.groqQuotaAccount && {
+        groqQuotaAccount: options.groqQuotaAccount,
+      }),
     });
   } catch (error) {
     if (!(error instanceof Problem) || error.kind !== "publication-unavailable")

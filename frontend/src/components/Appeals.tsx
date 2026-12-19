@@ -4,6 +4,7 @@ import type { Appeal, AppealOutcome, PublishedGrade, TaAppeal } from '../api/typ
 import { formatLocal } from '../lib/format';
 import { useClient } from '../state/session';
 import { ErrorBanner } from './ui';
+import { CodeView } from './CodeView';
 
 const labels = { pending: 'Đang chờ', accepted: 'Đã chấp nhận', rejected: 'Đã bác' };
 
@@ -15,7 +16,8 @@ function AppealState({ appeal }: { appeal: Appeal }) {
       </p>
       {appeal.decision && (
         <p>
-          Lý do quyết định: {appeal.decision.reason} · {formatLocal(appeal.decision.at)}
+          Lý do quyết định: {appeal.decision.reason} · {formatLocal(appeal.decision.at)} · TA:{' '}
+          {appeal.decision.actorId}
         </p>
       )}
     </div>
@@ -68,6 +70,9 @@ export function PublishedGradePanel({ submissionId }: { submissionId: string }) 
   const [error, setError] = useState<unknown>(null);
   const [revision, refresh] = useState(0);
   const [pending, setPending] = useState(true);
+  const [source, setSource] = useState<string | null>(null);
+  const [sourceError, setSourceError] = useState<unknown>(null);
+  const [loadingSource, setLoadingSource] = useState(false);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -93,7 +98,7 @@ export function PublishedGradePanel({ submissionId }: { submissionId: string }) 
 
   if (pending) return <p>Đang đọc kết quả công bố…</p>;
   if (error instanceof ApiError && error.status === 404)
-    return <p>Kết quả công bố chưa khả dụng.</p>;
+    return <p>Chưa có kết quả công bố. Bạn chỉ có thể khiếu nại sau khi TA công bố điểm.</p>;
   if (error != null) return <ErrorBanner error={error} title="Không đọc được điểm" />;
   if (!grade) return null;
 
@@ -107,6 +112,38 @@ export function PublishedGradePanel({ submissionId }: { submissionId: string }) 
       <button type="button" className="btn btn-secondary" onClick={() => refresh((n) => n + 1)}>
         Cập nhật điểm
       </button>
+      {grade.deductions.some((item) => item.evidence?.length) && source === null && (
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={loadingSource}
+          onClick={() => {
+            setLoadingSource(true);
+            setSourceError(null);
+            void client
+              .getPublishedSource(submissionId)
+              .then(({ data }) => setSource(data.source))
+              .catch(setSourceError)
+              .finally(() => setLoadingSource(false));
+          }}
+        >
+          Xem bài nộp và dòng bị đánh dấu
+        </button>
+      )}
+      {sourceError != null && <ErrorBanner error={sourceError} title="Không đọc được bài nộp" />}
+      {source !== null && (
+        <CodeView
+          source={source}
+          highlight={
+            new Set(
+              grade.deductions
+                .filter((item) => item.appeal?.status !== 'accepted')
+                .flatMap((item) => (item.evidence ?? []).map((line) => line.line)),
+            )
+          }
+          label="Bản nộp và các dòng đang bị trừ điểm"
+        />
+      )}
       {grade.deductions.map((item) => (
         <article key={item.constraintId} className="top-gap">
           <h3>
