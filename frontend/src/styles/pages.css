@@ -258,7 +258,23 @@ fieldset.plain legend {
   margin: 0;
   overflow-wrap: anywhere;
 }
-.row.review-open-form {
+.page-heading-with-icon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-heading-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.row.lab-lookup-form {
   align-items: flex-end;
 }
 

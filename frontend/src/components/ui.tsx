@@ -220,17 +220,28 @@ export function PageHeader({
   title,
   subtitle,
   actions,
+  icon,
 }: {
   crumb?: string;
   title: string;
   subtitle?: string;
   actions?: ReactNode;
+  icon?: ReactNode;
 }) {
   return (
     <div className="page-header">
       <div>
         {crumb === undefined ? null : <p className="crumb">{crumb}</p>}
-        <h1>{title}</h1>
+        {icon ? (
+          <div className="page-heading-with-icon">
+            <span className="page-heading-icon" aria-hidden="true">
+              {icon}
+            </span>
+            <h1>{title}</h1>
+          </div>
+        ) : (
+          <h1>{title}</h1>
+        )}
         {subtitle ? <p className="muted">{subtitle}</p> : null}
       </div>
       {actions ? <div className="page-actions">{actions}</div> : null}

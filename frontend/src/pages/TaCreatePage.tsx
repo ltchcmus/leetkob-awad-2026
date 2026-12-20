@@ -1,4 +1,5 @@
 import { Select } from '../components/ui/controls';
+import { FilePlus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, describeError, isAbort } from '../api/client';
 import type { ClassSummary } from '../api/types';
@@ -174,6 +175,7 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
     <>
       <PageHeader
         title="Create a lab"
+        icon={<FilePlus size={20} />}
         actions={
           <button
             type="button"

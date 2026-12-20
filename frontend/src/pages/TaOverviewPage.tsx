@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LayoutDashboard } from 'lucide-react';
 import { describeError, isAbort } from '../api/client';
 import type { ClassSummary, ListedLab } from '../api/types';
-import { EmptyState, ErrorBanner, PageHeader, Spinner } from '../components/ui';
+import { Badge, EmptyState, ErrorBanner, PageHeader, Spinner } from '../components/ui';
 import { formatLocal } from '../lib/format';
 import { rememberLab, useData } from '../state/data';
 import { useClient } from '../state/session';
@@ -54,6 +55,7 @@ export function TaOverviewPage({ navigate }: { navigate: (to: string) => void })
     <>
       <PageHeader
         title="Assigned labs"
+        icon={<LayoutDashboard size={20} />}
         actions={
           <div className="row">
             <button
@@ -131,7 +133,11 @@ export function TaOverviewPage({ navigate }: { navigate: (to: string) => void })
                     </td>
                     <td>{classNames.get(lab.classId) ?? `Class #${lab.classId}`}</td>
                     <td>{formatLocal(lab.deadline, 'en-GB')}</td>
-                    <td>{lab.published ? 'Published' : 'Unpublished'}</td>
+                    <td>
+                      <Badge tone={lab.published ? 'green' : 'gray'}>
+                        {lab.published ? 'Published' : 'Unpublished'}
+                      </Badge>
+                    </td>
                     <td>
                       <div className="row">
                         <button

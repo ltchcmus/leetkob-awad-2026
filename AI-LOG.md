@@ -2973,3 +2973,18 @@ session and the sidebar sign-out control.
 
 **Requested delivery:** Use one commit per page, with shared frontend changes
 and the AI usage log in separate commits. Push the series to `fix/ui-ux-next`.
+
+### TA publication and appeals UX
+
+**Requested:** Fix the crowded Freeze control, improve the appeals layout,
+review all four TA screens, and commit the resulting changes.
+
+**Changed:** Aligned the lab lookup controls and separated the Freeze action.
+The Publish page reads deadlines from the lab list, explains readiness and
+reports Freeze errors separately. Appeals show a status badge, separate student
+and TA sections, and expandable evidence. The four TA pages share heading
+icons, and the overview shows publication status badges.
+
+**Evidence:** The frontend production build and diff check passed. Chrome
+verification covered the four TA pages, Lab 2's disabled Freeze action before
+the deadline, and Lab 3's appeal in both light and dark themes.

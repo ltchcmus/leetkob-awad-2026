@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Lock, Send } from 'lucide-react';
 import { ApiError, describeError, isAbort } from '../api/client';
 import type { HumanGateSummary } from '../api/types';
 import { TaAppealsPanel } from '../components/Appeals';
@@ -32,6 +33,8 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
   const [now, setNow] = useState(() => Date.now());
   const [humanGate, setHumanGate] = useState<HumanGateSummary | null>(null);
   const [summaryError, setSummaryError] = useState<unknown>(null);
+  const [freezeError, setFreezeError] = useState<unknown>(null);
+  const [listedLab, setListedLab] = useState<{ labId: number; deadline: string } | undefined>();
   const dialog = useRef<HTMLDialogElement>(null);
   const inFlight = useRef(false);
 
@@ -44,10 +47,26 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
   const receipt = labId !== null ? ta.publications[labId] : undefined;
 
   useEffect(() => {
+    const controller = new AbortController();
+    if (labId !== null) {
+      void client
+        .getLabs(controller.signal)
+        .then(({ data }) => {
+          if (!controller.signal.aborted) {
+            setListedLab(data.items.find((item) => item.labId === labId));
+          }
+        })
+        .catch(() => undefined);
+    }
+    return () => controller.abort();
+  }, [client, labId]);
+
+  useEffect(() => {
     if (labId === null) return;
     let active = true;
     setHumanGate(null);
     setSummaryError(null);
+    setFreezeError(null);
     void client
       .getHumanGate(labId)
       .then((response) => {
@@ -66,7 +85,10 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
     return () => window.clearInterval(t);
   }, []);
 
-  const deadlineMs = lab?.deadlineIso ? new Date(lab.deadlineIso).getTime() : null;
+  const deadline =
+    (listedLab?.labId === labId ? listedLab?.deadline : undefined) ?? lab?.deadlineIso;
+  const deadlineMs = deadline ? Date.parse(deadline) : null;
+  const beforeDeadline = deadlineMs !== null && now < deadlineMs;
   const emptyOrUnknown = !snapshot || items.length === 0;
 
   const doPublish = async () => {
@@ -120,7 +142,7 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
 
   return (
     <>
-      <PageHeader title="Publish results" />
+      <PageHeader title="Publish results" icon={<Send size={20} />} />
 
       <div className="grid-2">
         <section className="card" aria-labelledby="pub-cond">
@@ -128,7 +150,7 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
             <h2 id="pub-cond">Readiness and actions</h2>
           </div>
           <form
-            className="row"
+            className="row lab-lookup-form"
             onSubmit={(e) => {
               e.preventDefault();
               if (labId !== null) {
@@ -164,14 +186,18 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
               title="Could not load the Human Gate summary"
             />
           ) : null}
+          {freezeError != null && (
+            <ErrorBanner english error={freezeError} title="Could not freeze the review sample" />
+          )}
 
-          {humanGate ? (
+          {humanGate && !humanGate.frozen ? (
             <button
               type="button"
-              className="btn btn-secondary"
-              disabled={labId === null || humanGate.frozen || publishing}
+              className="btn btn-secondary top-gap-sm"
+              disabled={labId === null || beforeDeadline || publishing}
               onClick={() => {
                 if (labId === null) return;
+                setFreezeError(null);
                 setPublishing(true);
                 void client
                   .freezeHumanGate(labId)
@@ -179,11 +205,12 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
                     setHumanGate(response.data);
                     await fetcher.refresh(labId);
                   })
-                  .catch(setSummaryError)
+                  .catch(setFreezeError)
                   .finally(() => setPublishing(false));
               }}
             >
-              Freeze the review sample after the deadline
+              <Lock size={15} aria-hidden="true" />
+              Freeze review sample
             </button>
           ) : null}
           {humanGate ? (
@@ -205,7 +232,18 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
           ) : null}
           {humanGate && !humanGate.publicationReady ? (
             <Banner tone="warn" title="Not ready to publish">
-              {humanGate.blockingReasons.join('; ') || 'Publication readiness is not confirmed.'}
+              {beforeDeadline ? 'Wait until the submission deadline.' : null}
+              {humanGate.blockingReasons.includes('processing-pending') && (
+                <div>Wait for judging and checking to finish.</div>
+              )}
+              {humanGate.blockingReasons.includes('reviews-pending') && (
+                <div>Complete the pending reviews in Review Submissions.</div>
+              )}
+              {!beforeDeadline &&
+                !humanGate.frozen &&
+                !humanGate.blockingReasons.includes('processing-pending') && (
+                  <div>Freeze the review sample before publishing.</div>
+                )}
             </Banner>
           ) : null}
 
@@ -213,9 +251,9 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
           <ul className="help-list">
             <li>
               <strong>Deadline:</strong>{' '}
-              {deadlineMs !== null && lab?.deadlineIso ? (
+              {deadlineMs !== null && deadline ? (
                 <>
-                  {formatLocal(lab.deadlineIso, 'en-GB')} — browser time{' '}
+                  {formatLocal(deadline, 'en-GB')} — local time{' '}
                   {now >= deadlineMs ? (
                     <Badge tone="blue">passed</Badge>
                   ) : (
@@ -224,7 +262,7 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
                   <span className="muted small">(server time is authoritative)</span>
                 </>
               ) : (
-                'Unavailable for labs opened from another session.'
+                'Unavailable'
               )}
             </li>
             <li>

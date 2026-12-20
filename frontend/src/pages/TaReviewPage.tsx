@@ -1,4 +1,5 @@
 import { Select } from '../components/ui/controls';
+import { ClipboardCheck } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, isAbort } from '../api/client';
 import type { EvidenceLine, ReviewItem, SubmissionListItem, SubmissionTotals } from '../api/types';
@@ -276,6 +277,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
     <>
       <PageHeader
         title="Review submissions"
+        icon={<ClipboardCheck size={20} />}
         actions={
           labId !== null ? (
             <>
@@ -309,7 +311,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
           <h2 id="open-lab">Open lab</h2>
         </div>
         <form
-          className="row review-open-form"
+          className="row lab-lookup-form"
           onSubmit={(e) => {
             e.preventDefault();
             onOpen();
@@ -513,7 +515,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
           ) : (
             <div className="review-grid">
               <section className="card" aria-labelledby="groups-h">
-                <h2 id="groups-h">Submission</h2>
+                <h2 id="groups-h">Submissions</h2>
                 <div className="group-list">
                   {groups.map((g, idx) => (
                     <button
