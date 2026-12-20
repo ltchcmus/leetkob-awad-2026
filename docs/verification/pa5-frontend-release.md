@@ -1,10 +1,13 @@
-# PA5 frontend and evaluation verification
+# PA5 frontend verification history
 
-| Reference                                           | Source SHA                                 | Evidence                                                                                                                                                                                                                                                              |
-| --------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Published `pa5`, live API and Worker, and Full Eval | `b3536a79895fd67342358876a8a6dc78a7279d6c` | [Git tag](https://github.com/ltchcmus/leetkob-awad-2026/tree/pa5) · [Azure bundle](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251807) · [Full Eval attempt 2](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251687/attempts/2) |
-| Merged frontend refresh, PR #53                     | `1b15a21e92c077a7342f9b699f67508c21881291` | [Hosted Quality and frontend build](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50462628874) · [Hosted Sandbox](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50462628930)                                                                |
-| Live frontend with Connect form adjustment          | `99aa5d56aa48080c67b5ed6cc36003cbf85a629a` | [Public UI](https://lethanhcong.click/) · [UI version](https://lethanhcong.click/ui/version.json) · [API version](https://lethanhcong.click/version)                                                                                                                  |
+The table below records an earlier frontend rollout. The final API, Worker and
+UI now use the same tag. [Final release verification](pa5-release-readiness.md)
+
+| Reference                                         | Source SHA                                 | Evidence                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Earlier tagged release, API, Worker and Full Eval | `b3536a79895fd67342358876a8a6dc78a7279d6c` | [Source commit](https://github.com/ltchcmus/leetkob-awad-2026/tree/b3536a79895fd67342358876a8a6dc78a7279d6c) · [Azure bundle](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251807) · [Full Eval attempt 2](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251687/attempts/2) |
+| Merged frontend refresh, PR #53                   | `1b15a21e92c077a7342f9b699f67508c21881291` | [Hosted Quality and frontend build](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50462628874) · [Hosted Sandbox](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50462628930)                                                                                                           |
+| Earlier frontend with Connect form adjustment     | `99aa5d56aa48080c67b5ed6cc36003cbf85a629a` | [Source commit](https://github.com/ltchcmus/leetkob-awad-2026/tree/99aa5d56aa48080c67b5ed6cc36003cbf85a629a)                                                                                                                                                                                                     |
 
 The static rollout matched all 22 frontend assets to its build and left the API
 and Worker processes in place. The Connect browser check confirmed consistent
@@ -28,8 +31,8 @@ From the repository root, the following check exits zero. The exclusions cover
 the frontend and the reporting paths examined in the complete name-status diff.
 
 ```sh
-git diff --name-status pa5 99aa5d56aa48080c67b5ed6cc36003cbf85a629a
-git diff --exit-code pa5 99aa5d56aa48080c67b5ed6cc36003cbf85a629a -- . \
+git diff --name-status b3536a7 99aa5d56aa48080c67b5ed6cc36003cbf85a629a
+git diff --exit-code b3536a7 99aa5d56aa48080c67b5ed6cc36003cbf85a629a -- . \
   ':(exclude)frontend/**' ':(exclude)docs/**' ':(exclude)AI-LOG.md' \
   ':(exclude)PA5.md' ':(exclude)SELF_ASSESSMENT_REPORT.md' ':(exclude)load/RESULT.md'
 ```
@@ -40,8 +43,8 @@ pipeline. The run passed all four datasets with 69/70 violations caught
 present. It verified 128 official files in 11:00.924 and used 49 requests,
 72,792 reported tokens, and USD 0 on Groq Free. The separate frontend checks
 verify the changed code and conserve the team's free-tier request and token
-quota. The Full Eval result belongs to the published tag. Any release approval
-or exact-tag requirement remains governed by the assignment rules.
+quota. The historical Full Eval belongs to `b3536a7`. The final release has its
+own successful Eval at `286b59c`.
 [Full Eval attempt 2](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251687/attempts/2) ·
 [Exact-tag audit](../evidence/pa5/tag-release-verification.json) ·
 [Historical 80-account benchmark](../../load/RESULT.md#gpt-oss-20b-release-candidate)

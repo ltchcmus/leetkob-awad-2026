@@ -1,0 +1,110 @@
+{
+  "tag": "pa5",
+  "releaseSha": "286b59ce384e991f43d25dd1f815b9429561d730",
+  "rootGitTree": "8159b511e29dc707359fb6d9c1d49703ca95b3d7",
+  "releaseUrl": "https://github.com/ltchcmus/leetkob-awad-2026/releases/tag/pa5",
+  "deployment": {
+    "url": "https://lethanhcong.click/",
+    "deployedAt": "2026-12-20T08:48:15.181243+00:00",
+    "backendReleaseSha": "286b59ce384e991f43d25dd1f815b9429561d730",
+    "workerSha": "286b59ce384e991f43d25dd1f815b9429561d730",
+    "uiSha": "286b59ce384e991f43d25dd1f815b9429561d730",
+    "trackedSourcesMatched": 820,
+    "servedUiFilesMatched": 23,
+    "gradingLoginsVerified": 5,
+    "observerHttpStatus": 200,
+    "judgeSmokeVerdict": "AC",
+    "databaseCountsPreserved": true,
+    "residualSandboxContainers": 0,
+    "rollbackSha": "52aef224e2ca02913daeaf4d402cf863a19d4f99"
+  },
+  "quality": {
+    "run": "https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50603716103",
+    "backendTests": 649,
+    "status": "pass"
+  },
+  "sandbox": {
+    "run": "https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50603716060",
+    "tests": 104,
+    "m1ToM9Passed": true,
+    "residualContainers": 0,
+    "status": "pass"
+  },
+  "bundle": {
+    "run": "https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50603716079",
+    "artifactId": 17356787794,
+    "artifactDigest": "sha256:a7f7b48b751a5d07b0f9593afcefd2b80881da76eb861137300c0f5c69925fe9"
+  },
+  "eval": {
+    "run": "https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50603716098",
+    "artifactId": 17357491663,
+    "artifactDigest": "sha256:d933125513519edfe8eafe564fe096bab79d8220adc9534f37d20352e8e472c4",
+    "evaluatedSrcTree": "432766c731053fc185b1e4d30faffdd53b94b869",
+    "officialFilesVerified": 128,
+    "datasets": [
+      {
+        "name": "Official Dev",
+        "pairs": 102,
+        "violationLabels": 37,
+        "caught": 37,
+        "wrongful": 0,
+        "unsure": 3,
+        "missing": 0,
+        "pass": true
+      },
+      {
+        "name": "Own Cases",
+        "pairs": 10,
+        "violationLabels": 3,
+        "caught": 3,
+        "wrongful": 0,
+        "unsure": 0,
+        "missing": 0,
+        "pass": true
+      },
+      {
+        "name": "PA4 Extra",
+        "pairs": 10,
+        "violationLabels": 6,
+        "caught": 6,
+        "wrongful": 0,
+        "unsure": 0,
+        "missing": 0,
+        "pass": true
+      },
+      {
+        "name": "PA4 Baseline",
+        "pairs": 80,
+        "violationLabels": 24,
+        "caught": 24,
+        "wrongful": 0,
+        "unsure": 0,
+        "missing": 0,
+        "pass": true
+      }
+    ],
+    "model": "openai/gpt-oss-20b",
+    "requests": 49,
+    "http200": 49,
+    "validResponses": 46,
+    "invalidSchema": 2,
+    "invalidEvidence": 1,
+    "inputTokens": 62657,
+    "outputTokens": 8985,
+    "totalTokens": 71642,
+    "reasoningTokensIncludedInOutput": 2788,
+    "pricing": ["verified_free"],
+    "costUsd": 0,
+    "durationMs": 696044,
+    "peakConcurrency": 2,
+    "retries": 0
+  },
+  "walkthrough": {
+    "url": "https://youtu.be/QL2L4PFurwY",
+    "durationSeconds": 506,
+    "publishedAt": "2026-12-20T02:23:31Z",
+    "finalTagAt": "2026-12-20T08:47:11Z",
+    "lecturerAcceptanceAfterRetag": "confirmed by team lead"
+  },
+  "historicalLoadSha": "ec8623af28dc01124206747f678b0cd718d638ee"
+}

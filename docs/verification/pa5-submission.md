@@ -1,25 +1,16 @@
 # PA5 submission handoff
 
-Application tag `pa5` resolves to `b3536a79895fd67342358876a8a6dc78a7279d6c`.
-The [frontend verification](pa5-frontend-release.md) records the separate UI
-revision currently served. Reconcile the live API and UI with the official
-tag before recording. At packaging, include genuine Git history and record
-the application and documentation SHAs. Compare the package HEAD with `pa5`
-using `git diff --name-only pa5 HEAD`.
+The application runs from tag `pa5` at
+`286b59ce384e991f43d25dd1f815b9429561d730`. The submission's Git HEAD records
+the documentation update. The application and configuration in the archive
+match the tagged release. Use `git diff --name-only pa5 HEAD` to see the report
+and evidence changes.
 
-1. Use the dedicated identities in the submission's private `ACCESS.md` on
-   the [public application](https://lethanhcong.click/ui/). Follow the
-   [six-step walkthrough](pa5-walkthrough.md), show the tag in the version
-   endpoint and record one continuous take of at most ten minutes.
-2. Upload the recording with unlisted or grader-visible access. Add the
-   verified URL to the root `PA5.md` in the submission documentation revision.
-   Preserve the immutable Git tag and the deployed application.
-3. At packaging, use the current self-assessment total in the filename
-   `23120200-23120222-23120252_100.zip`. One team member submits the package
-   through Classroom from a university account and keeps the receipt. Keep
-   PA5 deployed through both examiner attempts. The marking window ends at
-   22:00 ICT on 30 December 2026.
-
-Verification of the review packet includes the ZIP CRC, `git fsck --full`,
-the `pa5` commit and the documentation-only diff. `ACCESS.md` is ignored by
-Git and belongs only in the private submission.
+- Open the [public application](https://lethanhcong.click/) using the dedicated
+  accounts in `ACCESS.md`. The [version endpoint](https://lethanhcong.click/version)
+  identifies the deployed SHA. The [team walkthrough](https://youtu.be/QL2L4PFurwY)
+  and [release verification](pa5-release-readiness.md) document the demo and checks.
+- Submit `23120200-23120222-23120252_100.zip` through Classroom from one team
+  member's university account. The archive includes the Git history and ignored
+  `ACCESS.md`. Keep the public release available through both examiner attempts.
+  The marking window ends at 22:00 ICT on 30 December 2026.

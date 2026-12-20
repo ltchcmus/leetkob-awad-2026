@@ -3055,3 +3055,19 @@ language to English and preserve the original wording of lab data.
 
 **Evidence:** All 57 frontend tests, lint, typecheck, build and diff checks
 passed. Chrome verified the four signed-out routes and navigation in English.
+
+### Final tag and submission evidence
+
+**Changed** — Codex matched tag `pa5`, the Azure bundle and the live API,
+Worker and UI at `286b59ce384e991f43d25dd1f815b9429561d730`. The authenticated
+probe verified five marking logins and one read-only observer. Codex downloaded
+and rescored all four Eval prediction sets offline. All 202 pairs were present,
+with 70/70 violations caught, 3 unsure and zero wrongful deductions. Groq
+GPT-OSS 20B recorded 49 requests, 71,642 tokens and USD 0 in the verified-free
+profile. Lab 38 separately recorded USD 0 in the production ledger.
+
+**Rejected** — Using the earlier tag results as final evidence would attach
+metrics to the wrong release. GitHub checkout provenance, the evaluated source
+tree, scorer output and live version endpoints identified the final revisions.
+The recording timing and the team's reported lecturer approval are recorded
+with the release evidence. [Final evidence](docs/verification/pa5-release-readiness.md)

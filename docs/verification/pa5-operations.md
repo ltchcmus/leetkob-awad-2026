@@ -1,5 +1,9 @@
 # PA5 read-only operations
 
+The final `pa5` release verified observer access over HTTPS. Operations is
+available at `/#/operations` and correlates the workload's historical evidence
+by submission UUID. [Final release verification](pa5-release-readiness.md)
+
 Give the observer a dedicated credential of at least 32 characters through
 `OPS_READ_TOKEN` in the API service environment. The Operations page at
 `/#/operations` accepts the credential for that browser view. The API supports
