@@ -4,20 +4,16 @@
 
 ## Public release
 
-The immutable `pa5` release is `b3536a79895fd67342358876a8a6dc78a7279d6c`.
+The final `pa5` release is `286b59ce384e991f43d25dd1f815b9429561d730`.
 Azure serves the API and UI over HTTPS. A Node.js API and a separate Worker use
 SQLite in WAL mode. The Worker compiles and runs C++ in a digest-pinned Linux
 judge, then routes constraints through hard rules and the guarded model checker.
-At the tagged cutover, the deployed source matched all 794 tagged files. The API and Worker used that
-release directory, and the public HTML and all six UI assets matched the
-deployment bundle. Five marking accounts and read-only Operations access
-worked. A synthetic C++ judge run returned AC and left zero containers. The
-current public site serves a separately versioned frontend refresh. The live
-API and Worker still use `pa5`. The live version endpoints identify both revisions.
-[Release verification](docs/verification/pa5-release-readiness.md) ·
-[Frontend verification and Eval evidence reuse](docs/verification/pa5-frontend-release.md)
+The live API, Worker and UI match `pa5`. The release audit matched all **820**
+tracked files and **23** public UI files. Five marking accounts and read-only
+Operations access passed. The production judge smoke returned AC and left zero
+containers. [Release verification](docs/verification/pa5-release-readiness.md)
 
-Deploy from the checksummed [Azure release bundle](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251807).
+Deploy from the checksummed [Azure release bundle](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50603716079).
 The runbook covers service configuration under `/etc/leetkob`, persistent
 SQLite under `/var/lib/leetkob`, and separate local, staging and production
 settings. The cutover verified the backup and rehearsed both releases against
@@ -41,6 +37,7 @@ Both outcomes persisted across a fresh login. FAQ-14 makes an appeal decision
 final. See FAQ-02, FAQ-03, FAQ-08 and FAQ-11–14 for visibility and appeal policy.
 [FAQ](docs/FAQ.md) · [Browser result](docs/evidence/pa5/student-browser.json) ·
 [Walkthrough evidence](docs/evidence/pa5/quota-wait-walkthrough.json) ·
+[Team walkthrough video (8:26)](https://youtu.be/QL2L4PFurwY) ·
 [Six-step walkthrough](docs/verification/pa5-walkthrough.md)
 
 ## Logs, metrics and traces
@@ -91,21 +88,31 @@ admitted work through transient failures.
 
 ## Verified CI and semantic evaluation
 
-| Tag workflow                                                                                              | Result                                                                                                                    |
-| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| [Quality](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251764)                         | Lint, format, typecheck, 643 backend tests and frontend checks passed.                                                    |
-| [Sandbox](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251672)                         | 104 tests passed, including M1–M9. Cleanup found zero sandbox containers.                                                 |
-| [Azure release bundle](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251807)            | The archive checksum and all 794 files matched the tag.                                                                   |
-| [Full Eval, attempt 2](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251687/attempts/2) | All four sets passed with 202/202 predictions, 69/70 recall (98.57%), 5/202 unsure (2.48%), and zero wrongful deductions. |
+| Tag workflow                                                                                   | Result                                                                                                                 |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| [Quality](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50603716103)              | Lint, format, typecheck, backend and frontend regression and production build passed.                                  |
+| [Sandbox](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50603716060)              | 104 tests passed, including M1–M9. Cleanup found zero sandbox containers.                                              |
+| [Azure release bundle](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50603716079) | The archive checksum and all 820 files matched the tag.                                                                |
+| [Full Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50603716098)            | All four sets passed with 202/202 predictions, 70/70 recall (100%), 3/202 unsure (1.49%) and zero wrongful deductions. |
 
-Official dataset integrity verified 128 files. GPT-OSS 20B reported **72,792
+Official dataset integrity verified 128 files. GPT-OSS 20B reported **71,642
 tokens across 49 HTTP 200 requests**, USD 0 and zero retries. The evaluator
-completed in **11:00.924**. The shared quota queue
+completed in **11:36.044**. The shared quota queue
 supported two concurrent requests with token reservations and receipt-based
 settlement. The checker validates original-line citations and keeps cleanup,
 allocation and capacity-growth obligations independent. Final deductions and
-Publish remain under TA authority. [Exact-tag metrics and checksums](docs/evidence/pa5/tag-release-verification.json) ·
+Publish remain under TA authority. [Exact-tag metrics and checksums](docs/evidence/pa5/final-release-286b59c.json) ·
 [Historical comparison](docs/verification/pa5-semantic-remediation.md)
+
+## Additional achievements
+
+The assigned TA can open immutable source and select evidence across multiple
+lines. Students can view their own published evidence. Per-lab progress keeps
+judge, quota and review states visible. Operator-controlled Groq key updates
+preserve quota history and the USD 0 cap. Companion HTTP and frontend tests
+cover role boundaries and the full publish and appeal flow.
+[Frontend and API verification](docs/verification/pa5-frontend-release.md) ·
+[Offline walkthrough](scripts/demo/README.md)
 
 The [self-assessment](SELF_ASSESSMENT_REPORT.md) maps the verified release,
 production measurements and engineering evidence to all six PA5 criteria.

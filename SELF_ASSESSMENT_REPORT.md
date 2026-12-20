@@ -4,7 +4,7 @@
 
 Team members in student ID order are Nguyễn Hưng Thịnh (23120200), Lê Thành
 Công (23120222) and Nguyễn Phúc Hậu (23120252). This assessment cites the released
-application at `b3536a79895fd67342358876a8a6dc78a7279d6c` and identifies earlier
+application at `286b59ce384e991f43d25dd1f815b9429561d730` and identifies earlier
 measurements by their own revisions. The table records the team's claim
 supported by its verification evidence.
 
@@ -21,19 +21,17 @@ supported by its verification evidence.
 ## C1. A public deployment of pa5 · 10/10
 
 The tagged Azure cutover served matching API and UI versions over HTTPS. The release
-audit compared all 794 deployed files with Git, verified the served UI bundle,
+audit compared all 820 deployed files with Git, verified the 23 served UI files,
 checked the active Worker and exercised its pinned judge with an AC result.
 Five dedicated marking accounts and the read-only Operations credential worked.
 The cutover rehearsed migration and rollback against a verified backup. The
 runbook separates environment settings and persistent storage from versioned
 release directories. These verified deployment controls support the full C1
-claim. The current HTTPS UI has a separately reported refresh SHA, while the
-API and Worker remain on `pa5`. Exact-tag conformance of the refreshed release
-depends on reconciling these versions. The examiner's two availability
+claim. The live API, Worker and UI match the same final tag. The examiner's two availability
 observations take place during the marking window.
 [Public API](https://lethanhcong.click/version) ·
 [Deployment runbook](docs/deployment/azure.md) ·
-[Release audit](docs/evidence/pa5/tag-release-verification.json) ·
+[Release audit](docs/evidence/pa5/final-release-286b59c.json) ·
 [Frontend verification and provenance](docs/verification/pa5-frontend-release.md)
 
 ## C2. Publishing, appeals and real-time results · 20/20
@@ -49,7 +47,8 @@ consistent with FAQ-14. A fresh student session read the mark change from
 [Student status source](frontend/src/pages/StudentSubmissionsPage.tsx) ·
 [Appeal persistence](src/db/appeals.ts) · [FAQ](docs/FAQ.md) ·
 [Walkthrough evidence](docs/evidence/pa5/quota-wait-walkthrough.json) ·
-[Browser evidence](docs/evidence/pa5/student-browser.json)
+[Browser evidence](docs/evidence/pa5/student-browser.json) ·
+[Team walkthrough video](https://youtu.be/QL2L4PFurwY)
 
 ## C3. Logs, metrics and traces · 20/20
 
@@ -100,7 +99,14 @@ entry and the follow-up used typed tuples. The production primary was Groq
 GPT-OSS 20B and lab 38 settled USD 0 against its zero cap.
 [AI decisions](AI-LOG.md) · [Runtime and ledger evidence](docs/evidence/pa5/gpt-oss-20b-load-audit.json)
 
-The final tag Eval met all four gates. The evaluator left one labelled cleanup
-violation unsure, yielding 69/70 recall. The assessor's independent
-marking-window checks and load rerun determine the awarded result.
-[Exact-tag Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50414251687/attempts/2)
+The final tag Eval passed all four gates with 70/70 violation recall, 3/202
+unsure, 202/202 predictions and zero wrongful deductions. The assessor's
+independent marking-window checks and load rerun determine the awarded result.
+[Exact-tag Eval](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50603716098)
+
+## What we did not manage
+
+The team has completed the mandatory PA5 implementation and submission
+evidence. The 60-second operational SLO fired during the historical load run,
+as recorded in the results. The assignment's separate 15-minute load target
+was met. [Load report](load/RESULT.md)

@@ -188,7 +188,7 @@ Stop on memory pressure, persistent lock errors, credit saturation or
 failed cleanup. Increase size only when a repeatable bottleneck demonstrates
 the need. This rehearsal is pending an approved host and access.
 
-## Verified PA5 launch
+## Historical PA5 launch
 
 The protected release bundle for `pa5` contains
 `b3536a79895fd67342358876a8a6dc78a7279d6c`. The cutover verified a SQLite
@@ -230,3 +230,13 @@ tiêu áp dụng xuyên suốt các tài khoản. Ledger giữ mọi reservation
 đọc đúng phạm vi quota khi xét lượt mới. Chuyển tài khoản có thể đánh thức
 job đang chờ quota Groq để kiểm tra lại, trong deadline và giới hạn retry hiện
 có. Các kết quả đã chuyển sang TA review giữ nguyên.
+
+## Final PA5 deployment
+
+The [final Azure bundle](https://github.com/ltchcmus/leetkob-awad-2026/actions/runs/50603716079)
+pins `286b59ce384e991f43d25dd1f815b9429561d730`. The cutover links the API and
+Worker through the same versioned application directory and serves the
+frontend built at that SHA. Rehearsal verified the persistent SQLite backup
+against this release and the preceding production revision, `52aef22`. The
+previous directory and Caddy configuration remain available for rollback.
+[Release audit](../verification/pa5-release-readiness.md)
