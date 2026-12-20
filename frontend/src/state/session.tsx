@@ -67,9 +67,9 @@ const MAX_INSPECTOR = 40;
 const COOKIE_SESSION_MODE = 'leetkob-cookie-session';
 
 function tokenProblem(token: string): string | null {
-  if (token === '') return 'Nhập bearer token.';
+  if (token === '') return 'Enter a bearer token.';
   if (!/^[\x21-\x7e]+$/.test(token)) {
-    return 'Token chỉ được gồm ký tự ASCII in được, không có khoảng trắng.';
+    return 'Tokens may contain only printable ASCII characters without spaces.';
   }
   return null;
 }
@@ -118,7 +118,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const epoch = reset({
         workspace: identity.role,
         conn: 'accepted',
-        note: `Đã đăng nhập ${identity.displayName}.`,
+        note: `Signed in as ${identity.displayName}.`,
         identity,
       });
       controllerRef.current = controller;
@@ -129,7 +129,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         onUnauthorized: () => {
           if (epochRef.current === epoch) {
             window.sessionStorage.removeItem(COOKIE_SESSION_MODE);
-            reset({ conn: 'expired', note: 'Phiên đã hết hạn. Hãy đăng nhập lại.' });
+            reset({ conn: 'expired', note: 'Your session has expired. Sign in again.' });
           }
         },
         onInspect: (entry) => {
@@ -150,7 +150,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (username: string, password: string): Promise<boolean> => {
       window.sessionStorage.removeItem(COOKIE_SESSION_MODE);
-      reset({ conn: 'checking', note: 'Đang đăng nhập…' });
+      reset({ conn: 'checking', note: 'Signing in…' });
       try {
         const response = await fetch('/v1/auth/login', {
           method: 'POST',
@@ -161,7 +161,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (!response.ok) {
           reset({
             conn: response.status === 401 ? 'rejected' : 'error',
-            note: 'Không thể đăng nhập. Kiểm tra tài khoản hoặc mật khẩu.',
+            note: 'Could not sign in. Check your username and password.',
           });
           return false;
         }
@@ -180,7 +180,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         );
         return true;
       } catch {
-        reset({ conn: 'error', note: 'Không kết nối được tới máy chủ.' });
+        reset({ conn: 'error', note: 'Could not reach the server.' });
         return false;
       }
     },
@@ -257,7 +257,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return false;
       }
       const controller = new AbortController();
-      const epoch = reset({ workspace, conn: 'checking', note: 'Đang kiểm tra token với server…' });
+      const epoch = reset({ workspace, conn: 'checking', note: 'Verifying your token…' });
       controllerRef.current = controller;
       let alive = true;
       const next = createClient({
@@ -269,7 +269,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           setClient(null);
           setState((s) =>
             s.epoch === epoch
-              ? { ...s, conn: 'expired', note: 'Server từ chối token (401). Hãy nhập lại.' }
+              ? {
+                  ...s,
+                  conn: 'expired',
+                  note: 'The server rejected the token (401). Enter it again.',
+                }
               : s,
           );
         },
@@ -282,36 +286,33 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         sessionSignal: controller.signal,
       });
       try {
-        await next.probe();
-        // The probe route is not a real resource, a 2xx would be unexpected but still "accepted".
+        const { data } = await next.getBearerRole();
         if (epochRef.current !== epoch) return false;
+        if (data?.role !== workspace) {
+          alive = false;
+          reset({
+            conn: 'rejected',
+            note: 'The token does not match the selected role. Choose the correct role and enter your token again.',
+          });
+          return false;
+        }
         setClient(next);
         setState((s) => ({
           ...s,
           conn: 'accepted',
           probeStatus: 200,
-          note: 'Server chấp nhận token. Quyền thật vẫn do server quyết định từng thao tác.',
+          note: 'The server verified your role.',
         }));
         return true;
       } catch (error) {
         if (isAbort(error) || epochRef.current !== epoch) return false;
-        if (error instanceof ApiError && (error.status === 404 || error.status === 403)) {
-          setClient(next);
-          setState((s) => ({
-            ...s,
-            conn: 'accepted',
-            probeStatus: error.status,
-            note: `Server chấp nhận token (probe trả ${error.status}). Điều này không xác nhận role của tài khoản.`,
-          }));
-          return true;
-        }
         alive = false;
         if (error instanceof ApiError && error.status === 401) {
           setState((s) => ({
             ...s,
             conn: 'rejected',
             probeStatus: 401,
-            note: 'Server từ chối token (401 · authentication-required). Token đã bị xoá khỏi bộ nhớ.',
+            note: 'The server rejected the token (401). The token was cleared.',
           }));
           return false;
         }
@@ -331,7 +332,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const recoveryEpoch = reset({
         restoring: true,
         conn: 'checking',
-        note: 'Đang khôi phục phiên…',
+        note: 'Restoring your session…',
       });
       try {
         const me = await fetch('/v1/auth/me', { credentials: 'include', signal });
@@ -348,7 +349,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       } catch {
         if (!cancelled && epochRef.current === recoveryEpoch) {
           window.sessionStorage.removeItem(COOKIE_SESSION_MODE);
-          reset({ conn: 'expired', note: 'Phiên đã hết hạn. Hãy đăng nhập lại.' });
+          reset({ conn: 'expired', note: 'Your session has expired. Sign in again.' });
         }
       }
     };
@@ -432,6 +433,6 @@ export function useDirtyFlag(id: string, dirty: boolean) {
 /** Client for the active session; throws if used before connecting. */
 export function useClient(): ApiClient {
   const { client } = useSession();
-  if (!client) throw new Error('Chưa kết nối');
+  if (!client) throw new Error('No active session');
   return client;
 }

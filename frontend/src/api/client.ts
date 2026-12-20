@@ -118,7 +118,7 @@ function parseRetryAfter(value: string | null): number | null {
 }
 
 function truncate(text: string): string {
-  return text.length > INSPECT_LIMIT ? `${text.slice(0, INSPECT_LIMIT)}\n… (cắt bớt)` : text;
+  return text.length > INSPECT_LIMIT ? `${text.slice(0, INSPECT_LIMIT)}\n… (truncated)` : text;
 }
 
 /** Combine several abort signals; resolves to the first that fires. */
@@ -152,8 +152,8 @@ export function createClient(hooks: ClientHooks) {
         throw new ApiError({
           status: 401,
           kind: 'authentication-required',
-          title: 'Chưa có token',
-          detail: 'Chưa nhập bearer token cho phiên này.',
+          title: 'Missing token',
+          detail: 'Enter a bearer token for this session.',
         });
       }
       if (token) headers.Authorization = `Bearer ${token}`;
@@ -200,10 +200,10 @@ export function createClient(hooks: ClientHooks) {
       throw new ApiError({
         status: 0,
         kind: timedOut ? 'timeout' : 'network',
-        title: timedOut ? 'Hết thời gian chờ' : 'Lỗi mạng',
+        title: timedOut ? 'Request timed out' : 'Network error',
         detail: timedOut
-          ? 'Máy chủ không phản hồi kịp. Kết quả của yêu cầu này CHƯA được xác nhận.'
-          : 'Không kết nối được tới máy chủ.',
+          ? 'The server timed out. The request outcome is unconfirmed.'
+          : 'Could not reach the server.',
         network: !timedOut,
         timeout: timedOut,
       });
@@ -247,8 +247,8 @@ export function createClient(hooks: ClientHooks) {
         throw new ApiError({
           status: response.status,
           kind: 'bad-response',
-          title: 'Phản hồi không hợp lệ',
-          detail: 'Máy chủ trả mã thành công nhưng nội dung không phải JSON.',
+          title: 'Invalid response',
+          detail: 'The server returned success without a JSON response.',
         });
       }
     }
@@ -281,7 +281,7 @@ export function createClient(hooks: ClientHooks) {
         }
       }
     } catch {
-      detail = 'Máy chủ/proxy trả phản hồi không phải JSON.';
+      detail = 'The server or proxy did not return JSON.';
     }
     const apiError = new ApiError({
       status: response.status,
@@ -305,6 +305,8 @@ export function createClient(hooks: ClientHooks) {
       request<{ classId: number }>({ method: 'POST', path: '/v1/classes', body: { name } }),
     renameClass: (classId: number, name: string) =>
       request<void>({ method: 'PATCH', path: `/v1/classes/${classId}`, body: { name } }),
+    getBearerRole: () =>
+      request<{ role: unknown }>({ method: 'GET', path: '/v1/auth/bearer-role' }),
     getAccounts: (signal?: AbortSignal) =>
       request<{ items: AccountSummary[] }>({ method: 'GET', path: '/v1/accounts', signal }),
     updateAccount: (id: string, body: AccountUpdate) =>
@@ -433,44 +435,30 @@ export function isAbort(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError';
 }
 
-/** Human-readable Vietnamese explanation. Branches on status/type, never on prose. */
+const englishErrors: Record<string, string> = {
+  timeout: 'The server did not respond in time. The request outcome is unconfirmed.',
+  network: 'Could not reach the server. Check your connection and try again.',
+  'authentication-required': 'Your session is no longer valid. Sign in again.',
+  forbidden: 'Your account does not have permission for this action.',
+  'not-found': 'The resource is unavailable or outside your access.',
+  'deadline-not-reached': 'The lab deadline has not passed.',
+  'judging-pending': 'Some submissions are still being judged.',
+  'reviews-pending': 'Some reviews still need a TA decision.',
+  'workflow-conflict': 'The workflow state changed. Refresh before trying again.',
+  'payload-too-large': 'The request is too large. Reduce its size and try again.',
+  'unsupported-media-type': 'The request content type is not supported.',
+  'publication-unavailable': 'The service is temporarily unavailable. Try again shortly.',
+  validation: 'Some of the submitted values are invalid.',
+  'invalid-json': 'The request contains invalid JSON.',
+  'method-not-allowed': 'This request method is not allowed.',
+  internal: 'The server encountered an internal error.',
+};
+
+/** Branches on status/type, never on prose. */
 export function describeError(error: unknown): string {
-  if (!(error instanceof ApiError)) return 'Lỗi không xác định.';
-  switch (error.kind) {
-    case 'timeout':
-      return error.detail;
-    case 'network':
-      return 'Không kết nối được tới máy chủ. Kiểm tra mạng rồi thử lại.';
-    case 'authentication-required':
-      return 'Token không hợp lệ hoặc đã bị từ chối (401). Hãy nhập lại token.';
-    case 'forbidden':
-      return 'Tài khoản này không có quyền thực hiện thao tác (403).';
-    case 'not-found':
-      return 'Không tìm thấy tài nguyên, hoặc tài khoản không được phép xem (404).';
-    case 'deadline-not-reached':
-      return 'Chưa tới deadline của lab theo đồng hồ server (409 · deadline-not-reached).';
-    case 'judging-pending':
-      return 'Còn bài nộp đang được chấm (409 · judging-pending).';
-    case 'reviews-pending':
-      return 'Còn review chưa được TA quyết định (409 · reviews-pending).';
-    case 'workflow-conflict':
-      return 'Trạng thái workflow đã đổi (review cũ, bài bị thay thế, nộp muộn, trùng idempotency key hoặc lab đã công bố) — 409.';
-    case 'payload-too-large':
-      return 'Nội dung gửi quá lớn (413). Hãy rút gọn.';
-    case 'unsupported-media-type':
-      return 'Sai kiểu nội dung (415) — lỗi client.';
-    case 'publication-unavailable':
-      return 'Dịch vụ tạm thời chưa sẵn sàng (503). Thử lại sau giây lát.';
-    case 'validation':
-    case 'invalid-json':
-      return 'Dữ liệu gửi lên không hợp lệ (400).';
-    case 'method-not-allowed':
-      return `Sai method (405)${error.allow ? ` — server cho phép: ${error.allow}` : ''}. Đây là lỗi client.`;
-    case 'internal':
-      return 'Máy chủ gặp lỗi nội bộ (500).';
-    default:
-      return error.status
-        ? `Máy chủ trả HTTP ${error.status}.${error.detail ? ` ${error.detail}` : ''}`
-        : error.detail || 'Lỗi không xác định.';
-  }
+  if (!(error instanceof ApiError)) return 'An unexpected error occurred.';
+  return (
+    englishErrors[error.kind] ??
+    (error.status ? `Request failed (HTTP ${error.status}).` : 'The request failed.')
+  );
 }

@@ -1,0 +1,44 @@
+.ta-appeal {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+
+.ta-appeal + .ta-appeal {
+  margin-top: 12px;
+}
+
+.ta-appeal-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+
+.ta-appeal-details section {
+  min-width: 0;
+  padding: 12px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+}
+
+.ta-appeal-details p {
+  margin-top: 6px;
+  white-space: pre-wrap;
+}
+
+.ta-appeal-evidence {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.ta-appeal-evidence summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.ta-appeal-evidence > :not(summary) {
+  margin-top: 8px;
+}

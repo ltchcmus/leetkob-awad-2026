@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 
@@ -59,7 +59,7 @@ describe('connect screen', () => {
     );
     render(<App />);
     expect(window.location.hash).toBe('#/student/submissions');
-    expect(screen.queryByRole('heading', { name: 'Bài nộp của tôi' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'My submissions' })).toBeNull();
     finishIdentity(
       Response.json({
         id: 'synthetic-student',
@@ -69,7 +69,7 @@ describe('connect screen', () => {
         demo: true,
       }),
     );
-    await screen.findByRole('heading', { name: 'Bài nộp của tôi' });
+    await screen.findByRole('heading', { name: 'My submissions' });
     expect(window.location.hash).toBe('#/student/submissions');
   });
 
@@ -77,31 +77,84 @@ describe('connect screen', () => {
     const fetchFn = mockFetch(401);
     render(<App />);
     fireEvent.change(screen.getByLabelText('Bearer token'), { target: { value: TOKEN } });
-    fireEvent.click(screen.getByRole('button', { name: 'Mở workspace' }));
-    await screen.findByText(/Server từ chối token \(401/);
+    fireEvent.click(screen.getByRole('button', { name: 'Open workspace' }));
+    await screen.findByText(/The server rejected the token \(401/);
     expect(fetchFn).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText('Ngắt kết nối')).toBeNull();
+    expect(screen.queryByText('Đăng xuất')).toBeNull();
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
     expect(document.body.innerHTML).not.toContain(TOKEN);
   });
 
-  it('accepts a token on 404 probe without claiming role verification, and stores nothing', async () => {
-    mockFetch(404);
+  it('opens the verified TA workspace and stores no bearer token', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (route: string) =>
+        Response.json(route === '/v1/auth/bearer-role' ? { role: 'ta' } : { items: [] }),
+      ),
+    );
     render(<App />);
     fireEvent.change(screen.getByLabelText('Bearer token'), { target: { value: TOKEN } });
-    fireEvent.click(screen.getByRole('button', { name: 'Mở workspace' }));
-    await waitFor(() =>
-      expect(screen.getAllByText(/Token được server chấp nhận/).length).toBeGreaterThan(0),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open workspace' }));
+    await screen.findByRole('heading', { name: 'Assigned labs' });
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
     expect(window.location.hash).not.toContain(TOKEN);
     expect(document.body.innerHTML).not.toContain(TOKEN);
-    expect(screen.getByText(/Workspace: Trợ giảng \(tự chọn\)/)).toBeTruthy();
-    // switching account clears role-specific data and the session
-    fireEvent.click(screen.getByRole('button', { name: 'Ngắt kết nối' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Ngắt kết nối' })).toBeNull());
+    expect(screen.queryByText(/Workspace: Trợ giảng/)).toBeNull();
+    const drawer = document.querySelector<HTMLDialogElement>('#sidebar-drawer')!;
+    drawer.showModal = () => {
+      drawer.open = true;
+    };
+    drawer.close = () => {
+      drawer.open = false;
+    };
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    expect(screen.getByRole('dialog', { name: 'Navigation menu' })).toBe(drawer);
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await screen.findByRole('heading', { name: 'Connect account' });
+    expect(screen.queryByText('Đăng xuất')).toBeNull();
+  });
+
+  it.each([
+    ['ta', 'student'],
+    ['ta', 'admin'],
+    ['student', 'ta'],
+    ['student', 'admin'],
+    ['admin', 'ta'],
+    ['admin', 'student'],
+  ])('rejects a %s token when the selected role is %s', async (role, selected) => {
+    const fetchFn = vi.fn(async () => Response.json({ role }));
+    vi.stubGlobal('fetch', fetchFn);
+    render(<App />);
+    fireEvent.click(
+      screen.getByRole('radio', {
+        name: { ta: 'Teaching assistant (TA)', student: 'Student', admin: 'Admin' }[selected],
+      }),
+    );
+    fireEvent.change(screen.getByLabelText('Bearer token'), { target: { value: TOKEN } });
+    fireEvent.click(screen.getByRole('button', { name: 'Open workspace' }));
+    await screen.findByText(/The token does not match the selected role/);
+    expect(window.location.hash).toBe('#/connect');
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText<HTMLInputElement>('Bearer token').value).toBe('');
+    const drawer = document.querySelector<HTMLDialogElement>('#sidebar-drawer')!;
+    drawer.showModal = () => {
+      drawer.open = true;
+    };
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    expect(
+      drawer.querySelector('a[href^="#/ta/"], a[href^="#/student/"], a[href^="#/admin/"]'),
+    ).toBeNull();
+  });
+
+  it('fails closed when the server cannot confirm the bearer role', async () => {
+    mockFetch(404);
+    render(<App />);
+    fireEvent.change(screen.getByLabelText('Bearer token'), { target: { value: TOKEN } });
+    fireEvent.click(screen.getByRole('button', { name: 'Open workspace' }));
+    await screen.findByRole('alert');
+    expect(window.location.hash).toBe('#/connect');
   });
 
   it('submits only student registration fields and reports a disabled registration response', async () => {
@@ -110,16 +163,18 @@ describe('connect screen', () => {
     );
     vi.stubGlobal('fetch', fetchFn);
     render(<App />);
-    fireEvent.click(screen.getByLabelText('Dùng bearer console legacy'));
-    fireEvent.click(screen.getByRole('button', { name: 'Đăng ký Student' }));
-    fireEvent.change(screen.getByLabelText('Tên đăng nhập'), { target: { value: 'student-new' } });
-    fireEvent.change(screen.getByLabelText('Tên hiển thị'), { target: { value: 'Student New' } });
-    fireEvent.change(screen.getByLabelText('Mật khẩu'), { target: { value: 'A'.repeat(12) } });
-    fireEvent.change(screen.getByLabelText('Xác nhận mật khẩu'), {
+    fireEvent.click(screen.getByRole('radio', { name: 'Password' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Register as a student' }));
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'student-new' } });
+    fireEvent.change(screen.getByLabelText('Display name'), { target: { value: 'Student New' } });
+    fireEvent.change(screen.getByLabelText('Password', { selector: 'input[type="password"]' }), {
       target: { value: 'A'.repeat(12) },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Đăng ký Student' }));
-    await screen.findByText(/Đăng ký bị từ chối/);
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
+      target: { value: 'A'.repeat(12) },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Register as a student' }));
+    await screen.findByText(/Registration was denied/);
     expect(fetchFn).toHaveBeenCalledWith(
       '/v1/auth/register',
       expect.objectContaining({

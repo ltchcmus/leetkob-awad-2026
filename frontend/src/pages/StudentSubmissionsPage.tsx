@@ -1,148 +1,184 @@
-import { useEffect, useState } from 'react';
-import { ApiError, isAbort } from '../api/client';
+import { useEffect, useRef, useState } from 'react';
+import { Search } from 'lucide-react';
+import { describeError, isAbort } from '../api/client';
 import type { SubmissionListItem } from '../api/types';
 import { PublishedGradePanel } from '../components/Appeals';
 import { SubmissionStatusPanel } from '../components/SubmissionStatus';
-import { Banner, EmptyState, FieldError, PageHeader } from '../components/ui';
+import { Badge, EmptyState, FieldError, JudgeBadge } from '../components/ui';
 import { formatLocal, shortId } from '../lib/format';
 import { normalizeUuid } from '../lib/validation';
 import { useData } from '../state/data';
 import { useClient } from '../state/session';
 
-export function StudentSubmissionsPage({ navigate }: { navigate: (to: string) => void }) {
+export function StudentSubmissionsPage() {
   const { student, setStudent } = useData();
   const client = useClient();
   const [lookup, setLookup] = useState('');
   const [err, setErr] = useState<string | null>(null);
-  const [history, setHistory] = useState<(SubmissionListItem & { labId: number })[]>([]);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [history, setHistory] = useState<
+    (SubmissionListItem & { labId: number; labTitle: string })[]
+  >([]);
   const [loading, setLoading] = useState(true);
+  const resultPanel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     void client
-      .getLabs()
+      .getLabs(signal)
       .then(async ({ data }) =>
         Promise.all(
           data.items.map(async (lab) => {
-            const { items } = (await client.getSubmissions(lab.labId)).data;
-            return { labId: lab.labId, items };
+            const { items } = (await client.getSubmissions(lab.labId, signal)).data;
+            const labTitle =
+              /^#{1,6}[ \t]+([^\r\n]+)/.exec(lab.statement.trimStart())?.[1]?.trim() ?? '';
+            return items.map((item) => ({ ...item, labId: lab.labId, labTitle }));
           }),
         ),
       )
       .then((lists) => {
-        if (active)
-          setHistory(
-            lists.flatMap((list) => list.items.map((item) => ({ ...item, labId: list.labId }))),
-          );
+        if (!signal.aborted) {
+          const sorted = lists
+            .flat()
+            .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+          setHistory(sorted);
+          const latest = sorted[0];
+          if (latest) {
+            setStudent((previous) =>
+              previous.selectedId ? previous : { ...previous, selectedId: latest.submissionId },
+            );
+          }
+        }
       })
       .catch((error: unknown) => {
-        if (active && !isAbort(error))
-          setErr(error instanceof ApiError ? error.detail : 'Không tải được lịch sử bài nộp.');
+        if (!signal.aborted && !isAbort(error)) setHistoryError(describeError(error));
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (!signal.aborted) setLoading(false);
       });
     return () => {
-      active = false;
+      controller.abort();
     };
-  }, [client]);
+  }, [client, setStudent]);
+
+  const selectSubmission = (id: string) => {
+    setErr(null);
+    setStudent((previous) => ({ ...previous, selectedId: id }));
+    if (window.matchMedia('(max-width: 820px)').matches) resultPanel.current?.focus();
+  };
 
   const open = () => {
     const id = normalizeUuid(lookup);
     if (!id) {
-      setErr('UUID không hợp lệ (36 ký tự dạng xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx).');
+      setErr('Enter a valid submission UUID.');
       return;
     }
-    setErr(null);
-    setStudent((p) => ({ ...p, selectedId: id }));
+    selectSubmission(id);
     setLookup('');
   };
 
   return (
-    <>
-      <PageHeader
-        crumb="Sinh viên / Bài nộp của tôi"
-        title="Bài nộp của tôi"
-        subtitle="Lịch sử từ server; kết quả chính thức chỉ hiển thị sau khi lab được công bố."
-        actions={
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => navigate('/student/work')}
-          >
-            Làm bài
-          </button>
-        }
-      />
-      <Banner tone="info">
-        Server chỉ trả bài của chính tài khoản đang đăng nhập. Trước công bố, không có điểm hay
-        deduction tạm tính.
-      </Banner>
-      <div className="grid-2 top-gap">
-        <section className="card" aria-labelledby="sub-list">
-          <div className="card-head">
-            <h2 id="sub-list">Lịch sử ({history.length})</h2>
+    <div className="grid-2 student-submissions">
+      <section className="card" aria-labelledby="sub-list">
+        <div className="card-head">
+          <h1 id="sub-list" className="sr-only">
+            My submissions
+          </h1>
+          <h2>History ({history.length})</h2>
+        </div>
+        {loading ? (
+          <p className="muted">Loading submissions…</p>
+        ) : historyError ? (
+          <p role="alert" className="banner banner-error">
+            {historyError}
+          </p>
+        ) : history.length === 0 ? (
+          <EmptyState title="No submissions yet" />
+        ) : (
+          <div className="receipt-list submission-history-list">
+            {history.map((r) => (
+              <button
+                key={r.submissionId}
+                type="button"
+                className={
+                  r.submissionId === student.selectedId ? 'group-item selected' : 'group-item'
+                }
+                aria-pressed={r.submissionId === student.selectedId}
+                onClick={() => selectSubmission(r.submissionId)}
+              >
+                <div className="row row-between">
+                  <strong>
+                    #{r.labId}
+                    {r.labTitle ? ` ${r.labTitle}` : ''}
+                  </strong>
+                  <div className="row submission-history-status">
+                    {r.judgeVerdict && <JudgeBadge verdict={r.judgeVerdict} />}
+                    {r.status !== 'completed' || !r.judgeVerdict ? (
+                      <Badge
+                        tone={
+                          r.status === 'failed' ? 'red' : r.status === 'completed' ? 'gray' : 'blue'
+                        }
+                      >
+                        {r.status}
+                      </Badge>
+                    ) : null}
+                  </div>
+                </div>
+                <div className="row row-between small muted">
+                  <time dateTime={r.createdAt}>{formatLocal(r.createdAt, 'en-GB')}</time>
+                  <code className="mono">{shortId(r.submissionId)}</code>
+                </div>
+              </button>
+            ))}
           </div>
-          {loading ? (
-            <p className="muted">Đang tải lịch sử…</p>
-          ) : history.length === 0 ? (
-            <EmptyState title="Chưa có bài nộp" />
-          ) : (
-            <div className="receipt-list">
-              {history.map((r) => (
-                <button
-                  key={r.submissionId}
-                  type="button"
-                  className={
-                    r.submissionId === student.selectedId ? 'group-item selected' : 'group-item'
-                  }
-                  aria-pressed={r.submissionId === student.selectedId}
-                  onClick={() => setStudent((p) => ({ ...p, selectedId: r.submissionId }))}
-                >
-                  <strong>Lab #{r.labId}</strong>
-                  <div className="mono small muted">{shortId(r.submissionId)}</div>
-                  <div className="small muted">{formatLocal(r.createdAt)}</div>
-                  <div className="small muted">{r.status}</div>
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="divider" />
+        )}
+        <div className="divider" />
+        <details>
+          <summary>Find by submission ID</summary>
           <form
+            className="top-gap-sm"
             onSubmit={(e) => {
               e.preventDefault();
               open();
             }}
           >
             <label className="field">
-              <span className="label">Mở bài nộp bằng UUID</span>
+              <span className="label">Submission UUID</span>
               <input
                 type="text"
                 value={lookup}
                 spellCheck={false}
-                onChange={(e) => setLookup(e.target.value)}
-                placeholder="UUID của chính bạn"
+                onChange={(e) => {
+                  setLookup(e.target.value);
+                  setErr(null);
+                }}
               />
               <FieldError messages={err ? [err] : []} />
             </label>
-            <button type="submit" className="btn btn-secondary">
-              Tra cứu
+            <button
+              type="submit"
+              className="btn btn-secondary btn-icon"
+              title="Find submission"
+              aria-label="Find submission"
+            >
+              <Search size={16} aria-hidden="true" />
             </button>
           </form>
-        </section>
-        <div>
-          {student.selectedId ? (
-            <SubmissionStatusPanel submissionId={student.selectedId} />
-          ) : (
-            <EmptyState title="Chưa chọn bài nộp">
-              Chọn một bài ở bên trái hoặc nhập UUID.
-            </EmptyState>
-          )}
-          {student.selectedId && (
-            <PublishedGradePanel key={student.selectedId} submissionId={student.selectedId} />
-          )}
-        </div>
+        </details>
+      </section>
+      <div ref={resultPanel} className="submission-results" tabIndex={-1}>
+        {student.selectedId ? (
+          <SubmissionStatusPanel submissionId={student.selectedId} />
+        ) : (
+          <EmptyState title="No submission selected">
+            Select a submission or enter its UUID.
+          </EmptyState>
+        )}
+        {student.selectedId && (
+          <PublishedGradePanel key={student.selectedId} submissionId={student.selectedId} />
+        )}
       </div>
-    </>
+    </div>
   );
 }

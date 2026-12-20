@@ -7,6 +7,7 @@ export function Inspector({ admin = false }: { admin?: boolean }) {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState<number | null>(null);
   const panelId = useId();
+  const requestCount = `${inspector.length} ${inspector.length === 1 ? 'request' : 'requests'}`;
   if (conn !== 'accepted' && inspector.length === 0) return null;
   return (
     <section
@@ -18,7 +19,7 @@ export function Inspector({ admin = false }: { admin?: boolean }) {
         className="inspector-toggle"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={`Request inspector (chỉ đọc · ${inspector.length} yêu cầu)`}
+        aria-label={`Request inspector (read-only · ${requestCount})`}
         onClick={() => setOpen((v) => !v)}
       >
         <ChevronRight size={15} className="inspector-chevron" aria-hidden="true" />
@@ -28,20 +29,19 @@ export function Inspector({ admin = false }: { admin?: boolean }) {
               <Terminal size={14} strokeWidth={1.75} />
             </span>
             <span>Request inspector</span>
-            <span className="admin-inspector-count">chỉ đọc · {inspector.length} yêu cầu</span>
+            <span className="admin-inspector-count">Read-only · {requestCount}</span>
           </>
         ) : (
-          <> Request inspector (chỉ đọc · {inspector.length} yêu cầu)</>
+          <> Request inspector (read-only · {requestCount})</>
         )}
       </button>
       <div className="inspector-collapse" data-open={open} aria-hidden={!open} id={panelId}>
         <div className="inspector-clip">
           <div className="inspector-body">
             <p className="muted small">
-              Chỉ hiển thị method, route cùng origin, HTTP status, thời gian và phản hồi của phiên
-              hiện tại. Không có Authorization header/token. Xoá khi đổi tài khoản.
+              Shows requests from this session. Authorization headers and tokens are excluded.
             </p>
-            {inspector.length === 0 ? <p className="muted small">Chưa có yêu cầu.</p> : null}
+            {inspector.length === 0 ? <p className="muted small">No requests yet.</p> : null}
             <ul className="inspector-list">
               {inspector.map((e) => (
                 <li key={e.id}>
@@ -63,7 +63,7 @@ export function Inspector({ admin = false }: { admin?: boolean }) {
                   </button>
                   {expanded === e.id ? (
                     <pre className="inspector-pre">
-                      {e.body === '' ? '(không có nội dung)' : e.body}
+                      {e.body === '' ? '(empty response)' : e.body}
                     </pre>
                   ) : null}
                 </li>

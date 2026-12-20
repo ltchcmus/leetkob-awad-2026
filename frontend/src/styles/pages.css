@@ -7,6 +7,75 @@
   gap: 12px;
   padding: 28px;
 }
+
+.connect-card > .field {
+  margin-bottom: 0;
+}
+
+.connect-card > .btn-block {
+  margin-top: 8px;
+}
+
+.connect-card > [aria-live]:empty {
+  display: none;
+}
+
+.connect-secondary-action {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.connect-method {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 0;
+  margin: 0 0 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.connect-method label {
+  position: relative;
+  min-width: 0;
+}
+
+.connect-method label > span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.connect-method label:hover > span {
+  background: var(--surface);
+}
+
+.connect-method input:checked + span {
+  background: var(--primary-soft);
+  border-color: var(--border-control);
+  color: var(--primary);
+}
+
+.connect-method input:focus-visible + span {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.connect-method input:disabled + span {
+  cursor: default;
+}
+
 .ws-picker {
   border: 0;
   padding: 0;
@@ -23,23 +92,19 @@
 .ws-option {
   display: flex;
   gap: 12px;
-  align-items: flex-start;
+  align-items: center;
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 10px 12px;
   cursor: pointer;
-  min-height: 52px;
+  min-height: 42px;
 }
 .ws-option.selected {
   border-color: var(--primary);
   background: var(--primary-soft);
 }
-.ws-option small {
-  display: block;
-  color: var(--muted);
-}
 .ws-option input {
-  margin-top: 4px;
+  margin-block: 0;
 }
 .row-card {
   border: 1px solid var(--border);
@@ -187,6 +252,28 @@ fieldset.plain legend {
   gap: 8px;
   align-items: start;
 }
+.judge-result-overview {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.judge-result-details {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.judge-result-details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.judge-result-id code {
+  overflow-wrap: anywhere;
+}
+
 .timeline {
   display: flex;
   gap: 0;
@@ -262,6 +349,26 @@ fieldset.plain legend {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.page-heading-with-icon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-heading-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.row.lab-lookup-form {
+  align-items: flex-end;
+}
+
 .lab-chip {
   display: inline-flex;
   gap: 6px;
@@ -285,6 +392,29 @@ fieldset.plain legend {
 .receipt-list {
   display: grid;
   gap: 8px;
+}
+
+.student-submissions > *,
+.submission-history-list strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.submission-history-list .group-item > .row + .row {
+  margin-top: 4px;
+}
+
+.submission-history-status {
+  gap: 6px;
+}
+
+.student-submissions summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.submission-results {
+  scroll-margin-top: 76px;
 }
 .help-grid {
   display: grid;

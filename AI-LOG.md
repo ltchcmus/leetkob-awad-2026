@@ -2958,3 +2958,100 @@ operator-approved account names. Tests verify that a 429 cooldown and unsettled
 usage stay with the original account, while lab budget remains shared. The
 existing PA5 release and self-assessment remain the submission baseline until
 the candidate is reviewed and verified. [Demo commands](scripts/demo/README.md)
+
+### TA workspace English copy
+
+**Requested:** Use English throughout the TA workspace.
+
+**Changed:** Translated the TA pages, sidebar, validation and feedback. Shared
+pages use English in an active TA session. Lab and class data, source code,
+evidence and raw API details retain their original wording.
+
+**Evidence:** 50 frontend tests passed. Lint, formatting, production build
+and diff checks passed. Chrome verification covered eight routes in a TA
+session and the sidebar sign-out control.
+
+**Requested delivery:** Use one commit per page, with shared frontend changes
+and the AI usage log in separate commits. Push the series to `fix/ui-ux-next`.
+
+### TA publication and appeals UX
+
+**Requested:** Fix the crowded Freeze control, improve the appeals layout,
+review all four TA screens, and commit the resulting changes.
+
+**Changed:** Aligned the lab lookup controls and separated the Freeze action.
+The Publish page reads deadlines from the lab list, explains readiness and
+reports Freeze errors separately. Appeals show a status badge, separate student
+and TA sections, and expandable evidence. The four TA pages share heading
+icons, and the overview shows publication status badges.
+
+**Evidence:** The frontend production build and diff check passed. Chrome
+verification covered the four TA pages, Lab 2's disabled Freeze action before
+the deadline, and Lab 3's appeal in both light and dark themes.
+
+### Bearer workspace role verification
+
+**Requested:** Reject Student, TA and Admin tokens when their verified role
+differs from the selected workspace, and hide role-specific sidebar links.
+
+**Changed:** The API returns only the role resolved by the bearer authenticator.
+The frontend opens a session only after this role matches the chosen workspace.
+Missing role verification and role mismatches leave the user on Connect. The
+cookie session flow and existing per-resource authorization remain in place.
+
+**Evidence:** 9 backend authentication tests and 11 frontend Connect tests
+passed, including all six mismatched role pairs. Chrome verified successful
+and mismatched logins for all three roles using the local API. Build passed.
+
+**Follow-up:** Made Connect and its navigation English before authentication,
+including role mismatch, invalid token and registration feedback. The 11
+Connect tests and production build passed. Chrome confirmed the English
+role mismatch message and navigation drawer against the local API.
+
+### Student workspace and submission history UX
+
+**Changed:** Translated the Student workspace and shared pages during Student
+sessions, removed technical copy and inspectors from Student pages, and hid
+System Monitoring in the Student and TA menus. Moved lab navigation into the
+workspace header. Improved submission history selection, judge and grade
+summaries, and evidence controls. Existing submission and appeal APIs remain
+in use.
+
+**Evidence:** 57 frontend tests passed. Lint, formatting, production build and
+diff checks passed. Chrome verification covered all six Student screens,
+mobile history selection, published grade evidence and responsive lab navigation.
+
+### Admin workspace English and layout
+
+**Requested:** Translate the Admin UI, remove redundant copy and the request
+inspector, and reorganize the page into three blocks.
+
+**Changed:** Grouped account management, class creation and class management.
+Class membership uses an account picker grouped by role. Rename and membership
+controls sit with the selected class. Status, errors and the operator-only Groq
+settings use English. Existing API authorization and source data are unchanged.
+
+**Evidence:** Focused Admin tests and production builds passed during the
+changes. Chrome verified three cards, class selection, the member list and
+dark mode at 1440 and 390 px without horizontal page overflow. The last
+header removal passed the production build and diff check.
+
+### Connect and student registration layout
+
+**Changed:** Replaced the legacy checkbox with a keyboard-accessible token
+and password selector. Moved registration below sign-in and gave registration
+its own form heading and return action. Registration still uses the existing
+Student endpoint and server policy.
+
+**Evidence:** All 11 Connect tests and the production build passed. Chrome at
+390 px in dark mode verified placing registration below sign-in, opening the
+registration form, and returning to password sign-in.
+
+### Consistent English frontend
+
+**Changed:** Use English across public and signed-in screens, including shared
+navigation, error messages, tooltips and accessibility labels. Set the document
+language to English and preserve the original wording of lab data.
+
+**Evidence:** All 57 frontend tests, lint, typecheck, build and diff checks
+passed. Chrome verified the four signed-out routes and navigation in English.

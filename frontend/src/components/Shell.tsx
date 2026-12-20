@@ -1,15 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, Info, LogOut, X } from 'lucide-react';
+import { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { LogOut, X } from 'lucide-react';
 import { ROUTES } from '../state/router';
 import { useSession, type Workspace } from '../state/session';
-import { Badge } from './ui';
 import { BrandLogo, Button } from './ui/controls';
 import { ThemeToggle } from './ui/ThemeToggle';
 
+export const WorkspaceHeaderSlot = createContext<HTMLDivElement | null>(null);
+
 const WS_LABEL: Record<Workspace, string> = {
-  ta: 'Trợ giảng',
-  student: 'Sinh viên',
-  admin: 'Quản trị',
+  ta: 'Teaching assistant',
+  student: 'Student',
+  admin: 'Administration',
 };
 
 function MenuGlyph({ open }: { open: boolean }) {
@@ -40,6 +41,7 @@ export function Shell({
 }) {
   const session = useSession();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null);
   const drawer = useRef<HTMLDialogElement>(null);
   const backdropPointer = useRef<number | null>(null);
   const drawerVersion = useRef(0);
@@ -50,7 +52,9 @@ export function Shell({
   const adminPage = route === '/admin/info';
   const connected = session.conn === 'accepted' && session.client !== null;
   const items = ROUTES.filter(
-    (r) => r.workspace === 'any' || (connected && r.workspace === session.workspace),
+    (r) =>
+      !(r.path === '/operations' && connected && session.workspace !== 'admin') &&
+      (r.workspace === 'any' || (connected && r.workspace === session.workspace)),
   );
   const current = ROUTES.find((r) => r.path === route);
 
@@ -134,12 +138,10 @@ export function Shell({
   }, [route]);
 
   const logout = () => {
-    if (
-      session.isDirty() &&
-      !window.confirm('Có bản nháp chưa gửi sẽ bị xoá khi ngắt kết nối. Tiếp tục?')
-    ) {
+    if (session.isDirty() && !window.confirm('Signing out will discard unsent drafts. Continue?')) {
       return;
     }
+    closeDrawer();
     session.logout();
     navigate('/connect');
   };
@@ -152,14 +154,14 @@ export function Shell({
           size="icon"
           variant="ghost"
           className="drawer-close"
-          aria-label="Đóng menu"
+          aria-label={'Close menu'}
           aria-controls="sidebar-drawer"
           onClick={() => closeDrawer()}
         >
           <X size={16} strokeWidth={1.75} aria-hidden="true" />
         </Button>
       </div>
-      <nav id="nav" ref={nav} aria-label="Điều hướng chính" className="nav">
+      <nav id="nav" ref={nav} aria-label={'Main navigation'} className="nav">
         <span className="sidebar-indicator" ref={indicator} aria-hidden="true" />
         {items.map((r, i) => {
           const Icon = r.icon;
@@ -168,8 +170,8 @@ export function Shell({
             !prev || prev.workspace !== r.workspace
               ? r.workspace === 'any'
                 ? r.path === '/operations' || r.path === '/help'
-                  ? 'Hệ thống'
-                  : 'Phiên'
+                  ? 'System'
+                  : 'Session'
                 : WS_LABEL[r.workspace]
               : null;
           return (
@@ -199,22 +201,27 @@ export function Shell({
           );
         })}
       </nav>
-      <div className="sidebar-foot">
-        <small>Token chỉ lưu trong bộ nhớ tab này. Không localStorage, không URL.</small>
-      </div>
+      {connected && (
+        <div className="sidebar-foot">
+          <Button size="sm" variant="ghost" className="sidebar-logout" onClick={logout}>
+            <LogOut size={15} strokeWidth={1.75} aria-hidden="true" />
+            {'Sign out'}
+          </Button>
+        </div>
+      )}
     </aside>
   );
 
   return (
     <div className={studentWork ? 'shell sw-shell' : 'shell'}>
       <a className="skip-link" href="#main">
-        Bỏ qua điều hướng
+        {'Skip to content'}
       </a>
       <dialog
         className="sw-drawer"
         ref={drawer}
         id="sidebar-drawer"
-        aria-label="Menu điều hướng"
+        aria-label={'Navigation menu'}
         onClose={(event) => {
           if (!event.currentTarget.open) setDrawerOpen(false);
         }}
@@ -244,7 +251,7 @@ export function Shell({
               <Button
                 size="icon"
                 className="drawer-toggle"
-                aria-label="Mở menu"
+                aria-label={'Open menu'}
                 aria-haspopup="dialog"
                 aria-controls="sidebar-drawer"
                 aria-expanded={drawerOpen}
@@ -258,89 +265,29 @@ export function Shell({
                 <MenuGlyph open={drawerOpen} />
               </Button>
               <BrandLogo />
-              {adminPage ? (
-                <a
-                  href="#/admin/info"
-                  className="topbar-route-label admin-system-link"
-                  aria-current="page"
-                >
-                  <Info size={14} strokeWidth={1.75} aria-hidden="true" /> Thông tin hệ thống
-                </a>
-              ) : (
-                !studentWork && <span className="topbar-route-label">{current?.label}</span>
-              )}
+              {!adminPage &&
+                !studentWork &&
+                route !== '/connect' &&
+                route !== '/ta/overview' &&
+                route !== '/ta/create' &&
+                route !== '/ta/reviews' &&
+                route !== '/ta/publish' &&
+                route !== '/operations' &&
+                route !== '/help' &&
+                route !== '/student/submissions' && (
+                  <span className="topbar-route-label">{current?.label}</span>
+                )}
             </div>
+            {studentWork && <div className="workspace-header-slot" ref={setHeaderSlot} />}
             <div className="topbar-right">
               <ThemeToggle />
-              {connected && session.workspace ? (
-                <details className="session-menu">
-                  <summary>
-                    <span className="session-dot" aria-hidden="true" />
-                    <span>
-                      {session.identity?.displayName ??
-                        `Workspace: ${WS_LABEL[session.workspace]} (tự chọn)`}
-                    </span>
-                    <ChevronDown size={14} className="session-chevron" aria-hidden="true" />
-                  </summary>
-                  <div className="session-menu-panel">
-                    <ConnBadge />
-                    <p>
-                      {session.identity ? `Vai trò: ${WS_LABEL[session.workspace]}` : session.note}
-                    </p>
-                  </div>
-                </details>
-              ) : null}
-              {!connected && <ConnBadge />}
-              {connected ? (
-                <Button size="sm" variant="ghost" onClick={logout}>
-                  {adminPage && <LogOut size={15} strokeWidth={1.75} aria-hidden="true" />}
-                  Ngắt kết nối
-                </Button>
-              ) : null}
             </div>
           </div>
         </header>
         <main id="main" className="page" ref={main} tabIndex={-1}>
-          {children}
+          <WorkspaceHeaderSlot.Provider value={headerSlot}>{children}</WorkspaceHeaderSlot.Provider>
         </main>
       </div>
     </div>
   );
-}
-
-function ConnBadge() {
-  const { conn } = useSession();
-  switch (conn) {
-    case 'accepted':
-      return (
-        <Badge tone="green" icon="✓" title="Server chấp nhận token; không xác nhận role">
-          Token được server chấp nhận
-        </Badge>
-      );
-    case 'checking':
-      return (
-        <Badge tone="blue" icon="…">
-          Đang kiểm tra token
-        </Badge>
-      );
-    case 'rejected':
-    case 'expired':
-      return (
-        <Badge tone="red" icon="✕">
-          Token bị từ chối (401)
-        </Badge>
-      );
-    case 'error':
-      return (
-        <Badge tone="amber" icon="!">
-          Chưa kết nối
-        </Badge>
-      );
-    default:
-      return (
-        <Badge tone="gray" icon="○">
-          Chưa kết nối
-        </Badge>
-      );
-  }
 }

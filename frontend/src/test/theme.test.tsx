@@ -62,7 +62,7 @@ it('follows the system theme and live OS changes without writing to storage', ()
 it('persists a manual switch across mounts and can return to system mode', () => {
   const changeSystem = mockSystemTheme(false);
   const first = renderTheme();
-  fireEvent.click(screen.getByRole('button', { name: 'Chuyển sang giao diện tối' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Switch to dark mode' }));
   expect(document.documentElement.dataset.theme).toBe('dark');
   expect(localStorage.getItem(themeKey)).toBe('dark');
   expect(localStorage.length).toBe(1);
@@ -72,8 +72,8 @@ it('persists a manual switch across mounts and can return to system mode', () =>
   changeSystem(true);
   changeSystem(false);
   expect(document.documentElement.dataset.theme).toBe('dark');
-  expect(screen.getByRole('button', { name: 'Chuyển sang giao diện sáng' }).title).toBe(
-    'Chuyển sang giao diện sáng',
+  expect(screen.getByRole('button', { name: 'Switch to light mode' }).title).toBe(
+    'Switch to light mode',
   );
   fireEvent.click(screen.getByRole('button', { name: 'Hệ thống' }));
   expect(localStorage.getItem(themeKey)).toBe('system');

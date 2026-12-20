@@ -1,4 +1,5 @@
 import { Select } from '../components/ui/controls';
+import { ClipboardCheck } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, isAbort } from '../api/client';
 import type { EvidenceLine, ReviewItem, SubmissionListItem, SubmissionTotals } from '../api/types';
@@ -34,30 +35,30 @@ const POLL_MS = 4000;
 const POLL_MAX_MS = 120_000;
 
 const jobLabels: Record<SubmissionListItem['status'], string> = {
-  queued: 'Trong hàng đợi',
-  leased: 'Đang xử lý',
-  running: 'Đang xử lý',
-  retry_wait: 'Chờ chạy lại',
-  retrying: 'Chờ chạy lại',
-  completed: 'Đã có kết quả checker',
-  failed: 'Lỗi hạ tầng',
+  queued: 'Queued',
+  leased: 'In progress',
+  running: 'In progress',
+  retry_wait: 'Waiting to retry',
+  retrying: 'Waiting to retry',
+  completed: 'Checker results available',
+  failed: 'Infrastructure error',
 };
 
 const checkerReasons: Record<string, string> = {
-  daily_requests: 'Đã hết lượt gọi model theo ngày.',
-  daily_tokens: 'Đã hết hạn mức token của model theo ngày.',
-  lab_budget: 'Đã chạm giới hạn ngân sách hoặc lượt gọi của lab.',
-  quota_wait_exhausted: 'Đã hết thời gian hoặc số lần chờ quota. Cần TA đối chiếu source.',
-  quota_deadline: 'Hết thời hạn chờ model. Cần TA đối chiếu source.',
-  provider_retry_budget: 'Đã hết số lần gọi lại provider.',
-  invalid_evidence: 'Model trả bằng chứng không khớp bản nộp.',
-  timeout: 'Model không trả kết quả trong thời gian cho phép.',
+  daily_requests: 'The daily model request limit was reached.',
+  daily_tokens: 'The daily model token limit was reached.',
+  lab_budget: 'The lab budget or request limit was reached.',
+  quota_wait_exhausted: 'The quota wait limit was reached. A TA must check the source.',
+  quota_deadline: 'The model deadline passed. A TA must check the source.',
+  provider_retry_budget: 'The provider retry limit was reached.',
+  invalid_evidence: 'Model evidence did not match the submission.',
+  timeout: 'The model did not respond in time.',
 };
 
 function submissionStatus(row: SubmissionListItem): string {
-  if (row.failureCode === 'model_quota_wait') return 'Chờ quota model';
-  if (row.modelQuotaBlocked === 1) return 'Model bị giới hạn · Cần TA';
-  if (row.checkerStatus === 'not_required') return 'Đã xong Judge · Không cần checker';
+  if (row.failureCode === 'model_quota_wait') return 'Waiting for model quota';
+  if (row.modelQuotaBlocked === 1) return 'Model quota reached · TA review needed';
+  if (row.checkerStatus === 'not_required') return 'Judging complete · Checker not required';
   return jobLabels[row.status];
 }
 
@@ -209,8 +210,8 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
         new ApiError({
           status: 0,
           kind: 'validation',
-          title: 'ID không hợp lệ',
-          detail: 'Lab ID phải là số nguyên dương, không có số 0 đứng đầu.',
+          title: 'Invalid ID',
+          detail: 'Lab ID must be a positive integer without leading zeros.',
         }),
       );
       return;
@@ -246,7 +247,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
         delete next[item.reviewId];
         return { ...prev, drafts: next };
       });
-      toast('success', `Server nhận quyết định cho ${item.constraintId} (204).`);
+      toast('success', `Saved the decision for ${item.constraintId} (204).`);
       await fetcher.refresh(labId);
     } catch (e) {
       if (isAbort(e)) return;
@@ -264,7 +265,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
     try {
       await client.retrySubmission(id);
       refreshList((n) => n + 1);
-      toast('success', 'Đã đưa bài về hàng đợi.');
+      toast('success', 'Submission queued for retry.');
     } catch (error) {
       if (!isAbort(error)) setSaveError(error);
     } finally {
@@ -275,9 +276,8 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
   return (
     <>
       <PageHeader
-        crumb="Trợ giảng / Lab & kiểm duyệt"
-        title="Kiểm duyệt bài nộp"
-        subtitle="Xem verdict của checker, bằng chứng và tự quyết định từng constraint."
+        title="Review submissions"
+        icon={<ClipboardCheck size={20} />}
         actions={
           labId !== null ? (
             <>
@@ -290,16 +290,16 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
                 }}
                 disabled={fetcher.loading}
               >
-                {fetcher.loading ? <Spinner label="Đang tải…" /> : '↻ Làm mới'}
+                {fetcher.loading ? <Spinner label="Loading…" /> : '↻ Refresh'}
               </button>
               <button
                 type="button"
                 className={polling ? 'btn btn-primary' : 'btn btn-secondary'}
                 aria-pressed={polling}
                 onClick={() => setPolling((v) => !v)}
-                title="Tự làm mới mỗi 4 giây, tối đa 2 phút"
+                title="Refreshes every 4 seconds for up to 2 minutes"
               >
-                {polling ? '■ Dừng theo dõi' : '⏱ Theo dõi (2 phút)'}
+                {polling ? '■ Stop monitoring' : '⏱ Monitor (2 minutes)'}
               </button>
             </>
           ) : null
@@ -308,10 +308,10 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
 
       <section className="card" aria-labelledby="open-lab">
         <div className="card-head">
-          <h2 id="open-lab">Mở lab</h2>
+          <h2 id="open-lab">Open lab</h2>
         </div>
         <form
-          className="row"
+          className="row lab-lookup-form"
           onSubmit={(e) => {
             e.preventDefault();
             onOpen();
@@ -324,16 +324,16 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
               inputMode="numeric"
               value={labInput}
               onChange={(e) => setLabInput(e.target.value)}
-              placeholder="Ví dụ: 2"
+              placeholder="e.g. 2"
             />
           </label>
           <button type="submit" className="btn btn-primary" disabled={opening}>
-            {opening ? <Spinner label="Đang mở…" /> : 'Mở lab'}
+            {opening ? <Spinner label="Opening…" /> : 'Open lab'}
           </button>
         </form>
         {ta.labOrder.length > 0 ? (
-          <div className="row" role="group" aria-label="Lab trong phiên">
-            <span className="muted small">Trong phiên:</span>
+          <div className="row top-gap-sm" role="group" aria-label="Labs in this session">
+            <span className="muted small">In this session:</span>
             {ta.labOrder.map((id) => (
               <button
                 key={id}
@@ -349,7 +349,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
             ))}
           </div>
         ) : null}
-        {labError ? <ErrorBanner error={labError} title="Không mở được lab" /> : null}
+        {labError ? <ErrorBanner error={labError} title="Could not open lab" /> : null}
         {lab ? (
           <>
             <div className="divider" />
@@ -361,19 +361,19 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
               <dt>Deadline</dt>
               <dd>
                 {lab.deadlineIso
-                  ? `${formatLocal(lab.deadlineIso)} (ghi nhận cục bộ khi tạo lab)`
-                  : 'Không có dữ liệu từ API'}
+                  ? `${formatLocal(lab.deadlineIso, 'en-GB')} (recorded when the lab was created)`
+                  : 'Unavailable'}
               </dd>
               <dt>Constraints / tests</dt>
               <dd>
                 {lab.constraints
-                  ? `${lab.constraints.length} constraint (ghi nhận cục bộ)`
-                  : 'Không có dữ liệu từ API'}
+                  ? `${lab.constraints.length} constraint (recorded locally)`
+                  : 'Unavailable'}
               </dd>
             </dl>
             {lab.statement ? (
               <details>
-                <summary>Statement (từ server)</summary>
+                <summary>Problem statement</summary>
                 <div className="statement-box">
                   <SafeMarkdown source={lab.statement} />
                 </div>
@@ -385,50 +385,43 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
 
       {labId === null ? (
         <div className="stack top-gap">
-          <EmptyState title="Chưa chọn lab">
-            Nhập Lab ID TA được phân công, hoặc{' '}
+          <EmptyState title="No lab selected">
+            Enter an assigned lab ID or{' '}
             <button
               type="button"
               className="btn btn-ghost btn-sm"
               onClick={() => navigate('/ta/create')}
             >
-              tạo lab mới
+              create a lab
             </button>
             .
           </EmptyState>
         </div>
       ) : (
         <>
-          <div className="metrics top-gap" aria-label="Tổng hợp từ các review item vừa tải">
-            <Metric label="Tổng bài nộp" value={totals?.total ?? submissions.length} />
-            <Metric label="Review items hiện tại" value={counts.total} />
-            <Metric label="Chờ quyết định" value={counts.pending} />
+          <div className="metrics top-gap" aria-label="Review summary">
+            <Metric label="Total submissions" value={totals?.total ?? submissions.length} />
+            <Metric label="Current review items" value={counts.total} />
+            <Metric label="Pending decisions" value={counts.pending} />
             <Metric label="TA: pass" value={counts.decidedPass} />
             <Metric label="TA: violation" value={counts.decidedViolation} />
             <Metric label="Checker: unsure" value={counts.checkerUnsure} />
           </div>
-          <p className="hint">
-            Số liệu tính từ các dòng review vừa tải (mỗi dòng = 1 constraint của 1 bài nộp đang được
-            tính), không phải tổng số bài nộp.
-            {snapshot
-              ? ` Cập nhật lúc ${new Date(snapshot.fetchedAt).toLocaleTimeString('vi-VN')}.`
-              : ''}
-          </p>
-          <section className="card top-gap" aria-label="Tiến độ bài nộp">
-            <h2>Tiến độ bài nộp</h2>
+          <section className="card top-gap" aria-label="Submission progress">
+            <h2>Submission progress</h2>
             <label className="field">
-              <span>Lọc trạng thái trên trang này</span>
+              <span>Filter by status</span>
               <Select value={filter} onChange={(event) => setFilter(event.target.value)}>
-                <option value="all">Tất cả</option>
-                <option value="working">Đang chấm hoặc chờ</option>
-                <option value="completed">Hoàn tất</option>
-                <option value="failed">Lỗi hạ tầng</option>
+                <option value="all">All</option>
+                <option value="working">Judging or queued</option>
+                <option value="completed">Completed</option>
+                <option value="failed">Infrastructure error</option>
               </Select>
             </label>
             {totals && (
               <p>
-                {totals.completed} hoàn tất · {totals.failed} lỗi ·{' '}
-                {totals.total - totals.completed - totals.failed} đang xử lý
+                {totals.completed} completed · {totals.failed} failed ·{' '}
+                {totals.total - totals.completed - totals.failed} in progress
               </p>
             )}
             <div className="group-list">
@@ -452,7 +445,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
                       setSaveError(null);
                     }}
                   >
-                    {shortId(row.submissionId)} · Judge {row.judgeVerdict ?? 'đang chờ'} ·{' '}
+                    {shortId(row.submissionId)} · Judge {row.judgeVerdict ?? 'pending'} ·{' '}
                     {submissionStatus(row)}
                   </button>
                 ))}
@@ -465,7 +458,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
                   disabled={offset === 0}
                   onClick={() => setOffset(offset - 100)}
                 >
-                  Trang trước
+                  Previous page
                 </button>
                 <button
                   type="button"
@@ -478,7 +471,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
               </div>
             )}
             {activeJob?.waitingUntil && (
-              <p>Đến lượt dự kiến: {formatLocal(activeJob.waitingUntil)}</p>
+              <p>Estimated start: {formatLocal(activeJob.waitingUntil, 'en-GB')}</p>
             )}
             {activeJob?.status === 'failed' && !published && (
               <button
@@ -487,26 +480,26 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
                 disabled={retrying}
                 onClick={() => void retry(activeJob.submissionId)}
               >
-                Thử chấm lại
+                Retry judging
               </button>
             )}
             {!activeItem && saveError != null && (
-              <ErrorBanner error={saveError} title="Không thể chấm lại" />
+              <ErrorBanner error={saveError} title="Could not retry judging" />
             )}
             {sourceError != null && (
-              <ErrorBanner error={sourceError} title="Không tải được source gốc" />
+              <ErrorBanner error={sourceError} title="Could not load the original source" />
             )}
             {!activeItem && visibleSource !== undefined && (
-              <CodeView source={visibleSource} label="Bản nộp gốc" />
+              <CodeView source={visibleSource} label="Original submission" />
             )}
           </section>
           {published ? (
-            <Banner tone="warn" title="Lab đã công bố trong phiên này">
-              Chỉnh sửa quyết định bị khoá ở phía UI; server vẫn là nơi quyết định cuối cùng.
+            <Banner tone="warn" title="Lab published in this session">
+              Decisions are locked.
             </Banner>
           ) : null}
           {fetcher.error ? (
-            <ErrorBanner error={fetcher.error} title="Không tải được hàng đợi review" />
+            <ErrorBanner error={fetcher.error} title="Could not load the review queue" />
           ) : null}
 
           {!snapshot && fetcher.loading ? (
@@ -516,17 +509,13 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
               <div className="skeleton" />
             </div>
           ) : groups.length === 0 ? (
-            <EmptyState title="Chưa có review hoặc checker đang xử lý">
-              Hàng đợi trống không có nghĩa là đã xong: bài nộp có thể còn đang chấm hoặc chờ
-              checker. Bấm “Theo dõi” hoặc làm mới sau ít phút.
+            <EmptyState title="No review items available yet">
+              Monitor or refresh to check progress.
             </EmptyState>
           ) : (
             <div className="review-grid">
               <section className="card" aria-labelledby="groups-h">
-                <h2 id="groups-h">Bài nộp</h2>
-                <p className="hint">
-                  Chỉ các bài nộp hiện đang được tính. Server không trả tên sinh viên.
-                </p>
+                <h2 id="groups-h">Submissions</h2>
                 <div className="group-list">
                   {groups.map((g, idx) => (
                     <button
@@ -543,17 +532,17 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
                         setSelectedRow(null);
                       }}
                     >
-                      <strong>Bài nộp #{idx + 1}</strong>
+                      <strong>Submission #{idx + 1}</strong>
                       <div className="mono small muted">{shortId(g.submissionId)}</div>
                       <div className="item-badges">
                         <Badge tone="gray">{g.items.length} constraint</Badge>
                         {g.pending > 0 ? (
                           <Badge tone="amber" icon="…">
-                            {g.pending} chờ
+                            {g.pending} pending
                           </Badge>
                         ) : (
                           <Badge tone="green" icon="✓">
-                            đã quyết định hết
+                            all decided
                           </Badge>
                         )}
                       </div>
@@ -569,7 +558,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
                       <h2 id="cons-h">Constraints</h2>
                       <span className="row">
                         <span className="mono small">{activeGroup.submissionId}</span>
-                        <CopyButton value={activeGroup.submissionId} label="Chép UUID" />
+                        <CopyButton value={activeGroup.submissionId} label="Copy UUID" />
                       </span>
                     </div>
                     <div className="group-list">
@@ -588,13 +577,15 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
                           <div className="row row-between">
                             <strong>{it.constraintId}</strong>
                             <span className="small muted">
-                              Trừ {tenthsToPoints(it.deductionTenths)} điểm
+                              Deduct {tenthsToPoints(it.deductionTenths)} points
                             </span>
                           </div>
                           <div className="item-badges">
                             <CheckerBadge verdict={it.verdict} />
                             <DecisionBadge decision={it.decision} />
-                            {ta.drafts[it.reviewId] ? <Badge tone="blue">có bản nháp</Badge> : null}
+                            {ta.drafts[it.reviewId] ? (
+                              <Badge tone="blue">draft available</Badge>
+                            ) : null}
                           </div>
                         </button>
                       ))}
@@ -670,40 +661,35 @@ function ConstraintDetail({
   return (
     <div>
       <div className="row row-between">
-        <h3>Ràng buộc {item.constraintId}</h3>
+        <h3>Constraint {item.constraintId}</h3>
         <CheckerBadge verdict={item.verdict} />
       </div>
       <p>{item.constraintText}</p>
       <p className="small muted">
-        Mức trừ được cấu hình: {tenthsToPoints(item.deductionTenths)} điểm · review version{' '}
+        Configured deduction: {tenthsToPoints(item.deductionTenths)} points · review version{' '}
         {item.reviewVersion}
       </p>
-      <h4 className="top-gap-sm">Lý do của checker</h4>
+      <h4 className="top-gap-sm">Checker reason</h4>
       <p>
         {item.reason ? (
           (checkerReasons[item.reason] ?? item.reason)
         ) : (
-          <span className="muted">Checker không ghi lý do.</span>
+          <span className="muted">No reason provided.</span>
         )}
       </p>
-      <h4 className="top-gap-sm">Evidence từ checker</h4>
+      <h4 className="top-gap-sm">Checker evidence</h4>
       <EvidenceList
         evidence={item.evidence}
         mark={(line, text) => matchEvidence(source, { line, text })}
       />
-      <p className="hint">
-        Evidence và lý do ở đây là kết quả của checker, không phải quyết định của TA. API không cho
-        biết rule/model nào tạo ra dòng này.
-      </p>
       {source !== undefined ? (
         <>
           {mismatched ? (
-            <Banner tone="warn" title="Source đã nạp không khớp evidence">
-              Có dòng evidence không trùng nội dung source bạn nạp — có thể đây không phải bài nộp
-              này.
+            <Banner tone="warn" title="Source does not match the evidence">
+              Some evidence does not match the source. Verify that it belongs to this submission.
             </Banner>
           ) : null}
-          <CodeView source={source} highlight={hits} label="Bản nộp gốc của sinh viên" />
+          <CodeView source={source} highlight={hits} label="Original student submission" />
         </>
       ) : null}
     </div>
@@ -761,13 +747,13 @@ function DecisionEditor({
       to > lines.length ||
       to - from >= LIMITS.evidenceEntries
     ) {
-      setLineErr('Chọn khoảng dòng hợp lệ trong bản nộp gốc.');
+      setLineErr('Select a valid range in the original submission.');
       return;
     }
     const evidence = new Map(d.evidence.map((line) => [line.line, line]));
     for (let line = from; line <= to; line++) evidence.set(line, { line, text: lines[line - 1]! });
     if (evidence.size > LIMITS.evidenceEntries) {
-      setLineErr(`Evidence tối đa ${LIMITS.evidenceEntries} dòng.`);
+      setLineErr(`Evidence is limited to ${LIMITS.evidenceEntries} lines.`);
       return;
     }
     onChange({ evidence: [...evidence.values()].sort((a, b) => a.line - b.line) });
@@ -780,32 +766,32 @@ function DecisionEditor({
 
   return (
     <section className="card" aria-labelledby="dec-h">
-      <h2 id="dec-h">Quyết định của TA</h2>
+      <h2 id="dec-h">TA decision</h2>
       <p className="small muted">
-        {item.constraintId} · server hiện ghi:{' '}
-        <strong>{item.decision ?? 'chưa có quyết định'}</strong> (version {item.reviewVersion})
+        {item.constraintId} · saved decision: <strong>{item.decision ?? 'undecided'}</strong>{' '}
+        (version {item.reviewVersion})
       </p>
 
       {conflict ? (
         <Banner
           tone="warn"
-          title={`Review đã đổi (v${draft?.baseVersion} → v${item.reviewVersion})`}
+          title={`Review changed (v${draft?.baseVersion} → v${item.reviewVersion})`}
         >
-          Bản nháp của bạn dựa trên version cũ. Xem lại dòng đã tải rồi chọn áp dụng bản nháp lên
-          version mới (không tự ghi đè).
+          Your draft is based on an older review. Check the latest version before applying your
+          draft.
           <div className="row">
             <button type="button" className="btn btn-secondary btn-sm" onClick={onRebase}>
-              Áp dụng nháp lên v{item.reviewVersion}
+              Apply draft to v{item.reviewVersion}
             </button>
             <button type="button" className="btn btn-danger btn-sm" onClick={onDiscard}>
-              Bỏ nháp
+              Discard draft
             </button>
           </div>
         </Banner>
       ) : null}
 
       <fieldset className="plain" disabled={locked}>
-        <legend>Quyết định (bắt buộc chọn)</legend>
+        <legend>Decision (required)</legend>
         <div className="decision-choice">
           {(['pass', 'violation'] as const).map((v) => (
             <label key={v} className={d.decision === v ? `sel-${v}` : ''}>
@@ -820,7 +806,7 @@ function DecisionEditor({
           ))}
         </div>
 
-        <div className="label">Evidence (dòng nguyên văn từ source gốc)</div>
+        <div className="label">Evidence (exact lines from the original source)</div>
         {item.evidence.length > 0 ? (
           <div className="row">
             <button
@@ -832,14 +818,12 @@ function DecisionEditor({
                 onChange({ evidence: [...evidence.values()].sort((a, b) => a.line - b.line) });
               }}
             >
-              ＋ Thêm toàn bộ evidence của checker
+              ＋ Add all checker evidence
             </button>
           </div>
         ) : null}
         <div className="evidence-edit">
-          {d.evidence.length === 0 ? (
-            <span className="muted small">Chưa chọn dòng nào.</span>
-          ) : null}
+          {d.evidence.length === 0 ? <span className="muted small">No lines selected.</span> : null}
           {d.evidence.map((e, i) => (
             <div className="evidence-entry" key={`${e.line}-${i}`}>
               <span className="mono muted">{e.line}</span>
@@ -847,7 +831,7 @@ function DecisionEditor({
               <button
                 type="button"
                 className="icon-btn"
-                aria-label={`Bỏ dòng ${e.line}`}
+                aria-label={`Remove line ${e.line}`}
                 onClick={() => onChange({ evidence: d.evidence.filter((_, j) => j !== i) })}
               >
                 ×
@@ -857,21 +841,21 @@ function DecisionEditor({
         </div>
         <div className="add-line">
           <label>
-            <span className="sr-only">Số dòng</span>
+            <span className="sr-only">Line number</span>
             <input
               type="text"
               inputMode="numeric"
-              placeholder="Từ dòng"
+              placeholder="Start line"
               value={lineNo}
               onChange={(e) => setLineNo(e.target.value)}
             />
           </label>
           <label>
-            <span className="sr-only">Đến dòng</span>
+            <span className="sr-only">End line</span>
             <input
               type="text"
               inputMode="numeric"
-              placeholder="Đến dòng (tùy chọn)"
+              placeholder="End line (optional)"
               value={endLine}
               onChange={(e) => setEndLine(e.target.value)}
             />
@@ -882,20 +866,20 @@ function DecisionEditor({
             onClick={addRange}
             disabled={source === undefined}
           >
-            Thêm khoảng dòng
+            Add line range
           </button>
         </div>
         <FieldError messages={lineErr ? [lineErr] : []} />
 
         <label className="field top-gap-sm">
           <span className="label">
-            Lý do ({d.reason.length}/{LIMITS.reasonChars})
+            Reason ({d.reason.length}/{LIMITS.reasonChars})
           </span>
           <textarea
             rows={4}
             value={d.reason}
             onChange={(e) => onChange({ reason: e.target.value })}
-            placeholder="Nhập lý do sau khi kiểm tra source."
+            placeholder="Enter your reason after checking the source."
           />
         </label>
       </fieldset>
@@ -907,16 +891,12 @@ function DecisionEditor({
           ))}
         </ul>
       ) : null}
-      {error ? <ErrorBanner error={error} title="Chưa lưu được quyết định" /> : null}
-      <p className="hint">
-        Body ≈ {check.bodyBytes} / {LIMITS.decisionBodyBytes} B · Không có “duyệt tất cả” và không
-        tự áp dụng đề xuất của checker. Điểm trừ cố định theo lab.
-      </p>
+      {error ? <ErrorBanner error={error} title="Could not save the decision" /> : null}
       <div className="divider" />
       <div className="row row-between">
         {draft ? (
           <button type="button" className="btn btn-ghost btn-sm" onClick={onDiscard}>
-            Bỏ nháp
+            Discard draft
           </button>
         ) : (
           <span />
@@ -927,10 +907,10 @@ function DecisionEditor({
           disabled={!canSave}
           onClick={() => onSave(d)}
         >
-          {saving ? <Spinner label="Đang lưu…" /> : 'Lưu quyết định'}
+          {saving ? <Spinner label="Saving…" /> : 'Save decision'}
         </button>
       </div>
-      {locked ? <p className="hint">Lab đã công bố trong phiên — không chỉnh sửa.</p> : null}
+      {locked ? <p className="hint">This lab is published. Decisions are locked.</p> : null}
     </section>
   );
 }

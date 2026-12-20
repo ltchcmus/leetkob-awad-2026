@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { KeyRound, LockKeyhole } from 'lucide-react';
 import { Banner, Spinner } from '../components/ui';
 import { defaultRoute } from '../state/router';
 import { useSession, type Workspace } from '../state/session';
 
-const OPTIONS: { value: Workspace; title: string; text: string }[] = [
-  { value: 'ta', title: 'Trợ giảng (TA)', text: 'Tạo lab, kiểm duyệt từng constraint, công bố.' },
-  { value: 'student', title: 'Sinh viên', text: 'Nộp C++, theo dõi kết quả judge.' },
-  { value: 'admin', title: 'Quản trị', text: 'Chỉ thông tin hệ thống; không có API quản trị.' },
+const OPTIONS: { value: Workspace; title: string }[] = [
+  { value: 'ta', title: 'Teaching assistant (TA)' },
+  { value: 'student', title: 'Student' },
+  { value: 'admin', title: 'Admin' },
 ];
 
 export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
@@ -18,9 +19,10 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
   const [displayName, setDisplayName] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [registering, setRegistering] = useState(false);
+  const [creatingAccount, setCreatingAccount] = useState(false);
   const [registrationMessage, setRegistrationMessage] = useState('');
   const [legacy, setLegacy] = useState(true);
-  const busy = session.conn === 'checking';
+  const busy = session.conn === 'checking' || creatingAccount;
   const connected = session.conn === 'accepted';
 
   useEffect(() => {
@@ -35,24 +37,27 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
     if (
       connected &&
       session.isDirty() &&
-      !window.confirm('Chuyển tài khoản sẽ xoá bản nháp chưa gửi trong phiên hiện tại. Tiếp tục?')
+      !window.confirm('Switching accounts will discard unsent drafts. Continue?')
     ) {
       return;
     }
     if (registering) {
       if (password !== confirmPassword || password.length < 12 || !displayName.trim()) {
         setRegistrationMessage(
-          'Kiểm tra display name, xác nhận mật khẩu và mật khẩu tối thiểu 12 ký tự.',
+          'Enter a display name and a matching password of at least 12 characters.',
         );
         return;
       }
-      const ok = await session.register(username, password, displayName.trim());
+      setCreatingAccount(true);
+      const ok = await session.register(username, password, displayName.trim()).finally(() => {
+        setCreatingAccount(false);
+      });
       setPassword('');
       setConfirmPassword('');
       setRegistrationMessage(
         ok
-          ? 'Đăng ký Student thành công. Hãy đăng nhập.'
-          : 'Đăng ký bị từ chối hoặc hiện chưa được bật.',
+          ? 'Student registration complete. Sign in to continue.'
+          : 'Registration was denied or is disabled.',
       );
       if (ok) {
         setRegistering(false);
@@ -63,8 +68,8 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
     const ok = legacy
       ? await session.connect(workspace, token)
       : await session.login(username, password);
+    if (legacy) setToken('');
     if (ok) {
-      setToken('');
       setPassword('');
       if (legacy) navigate(defaultRoute(session.workspace ?? workspace));
     }
@@ -73,17 +78,41 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
   return (
     <div className="connect-wrap">
       <form className="card connect-card" onSubmit={submit} autoComplete="off">
-        <h1>Kết nối tài khoản</h1>
-        <p className="muted">Đăng nhập bằng tài khoản LeeTKOB. Quyền được xác nhận bởi server.</p>
+        <h1>{registering ? 'Create a student account' : 'Connect account'}</h1>
 
-        <label className="row small">
-          <input type="checkbox" checked={legacy} onChange={(e) => setLegacy(e.target.checked)} />{' '}
-          Dùng bearer console legacy
-        </label>
+        {!registering && (
+          <fieldset className="connect-method" disabled={busy}>
+            <legend className="sr-only">Sign-in method</legend>
+            <label>
+              <input
+                className="sr-only"
+                type="radio"
+                name="sign-in-method"
+                checked={legacy}
+                onChange={() => setLegacy(true)}
+              />
+              <span>
+                <KeyRound size={16} aria-hidden="true" /> Access token
+              </span>
+            </label>
+            <label>
+              <input
+                className="sr-only"
+                type="radio"
+                name="sign-in-method"
+                checked={!legacy}
+                onChange={() => setLegacy(false)}
+              />
+              <span>
+                <LockKeyhole size={16} aria-hidden="true" /> Password
+              </span>
+            </label>
+          </fieldset>
+        )}
 
         {legacy ? (
           <fieldset className="ws-picker">
-            <legend>Workspace (bạn tự chọn)</legend>
+            <legend>Workspace (select a role)</legend>
             {OPTIONS.map((o) => (
               <label
                 key={o.value}
@@ -96,10 +125,7 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
                   checked={workspace === o.value}
                   onChange={() => setWorkspace(o.value)}
                 />
-                <span>
-                  <strong>{o.title}</strong>
-                  <small>{o.text}</small>
-                </span>
+                <strong>{o.title}</strong>
               </label>
             ))}
           </fieldset>
@@ -115,24 +141,13 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
               onChange={(e) => setToken(e.target.value)}
               autoComplete="off"
               spellCheck={false}
-              placeholder="Dán token (không hiển thị)"
-              aria-describedby="token-help"
+              placeholder="Paste token"
             />
           </label>
         ) : (
           <>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => {
-                setRegistering((value) => !value);
-                setRegistrationMessage('');
-              }}
-            >
-              {registering ? 'Quay lại đăng nhập' : 'Đăng ký Student'}
-            </button>
             <label className="field">
-              <span className="label">Tên đăng nhập</span>
+              <span className="label">Username</span>
               <input
                 type="text"
                 value={username}
@@ -143,7 +158,7 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
             </label>
             {registering ? (
               <label className="field">
-                <span className="label">Tên hiển thị</span>
+                <span className="label">Display name</span>
                 <input
                   type="text"
                   value={displayName}
@@ -154,18 +169,18 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
               </label>
             ) : null}
             <label className="field">
-              <span className="label">Mật khẩu</span>
+              <span className="label">Password</span>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
+                autoComplete={registering ? 'new-password' : 'current-password'}
                 required
               />
             </label>
             {registering ? (
               <label className="field">
-                <span className="label">Xác nhận mật khẩu</span>
+                <span className="label">Confirm password</span>
                 <input
                   type="password"
                   value={confirmPassword}
@@ -177,11 +192,6 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
             ) : null}
           </>
         )}
-        <p id="token-help" className="hint">
-          {legacy
-            ? 'Bearer token chỉ dùng cho console legacy.'
-            : 'Cookie phiên HttpOnly và CSRF do server cấp; không lưu mật khẩu hoặc token trong localStorage.'}
-        </p>
 
         <button
           type="submit"
@@ -194,30 +204,43 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
           }
         >
           {busy ? (
-            <Spinner label="Đang kiểm tra…" />
+            <Spinner label={creatingAccount ? 'Creating account…' : 'Checking…'} />
           ) : legacy ? (
-            'Mở workspace'
+            'Open workspace'
           ) : registering ? (
-            'Đăng ký Student'
+            'Register as a student'
           ) : (
-            'Đăng nhập'
+            'Sign in'
           )}
         </button>
 
         <div aria-live="polite">
           {session.conn === 'rejected' || session.conn === 'expired' || session.conn === 'error' ? (
             <div className="banner banner-error" role="alert">
-              <strong>Không thể mở workspace</strong>
+              <strong>Could not open workspace</strong>
               <p>{session.note}</p>
             </div>
           ) : null}
-          {connected ? (
-            <Banner tone="success" title="Đã kết nối">
-              {session.note}
-            </Banner>
-          ) : null}
+          {connected ? <Banner tone="success">Connected</Banner> : null}
           {registrationMessage ? <Banner tone="info">{registrationMessage}</Banner> : null}
         </div>
+        {!legacy && (
+          <div className="connect-secondary-action">
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              disabled={busy}
+              onClick={() => {
+                setRegistering((value) => !value);
+                setRegistrationMessage('');
+                setPassword('');
+                setConfirmPassword('');
+              }}
+            >
+              {registering ? 'Back to sign in' : 'Register as a student'}
+            </button>
+          </div>
+        )}
       </form>
     </div>
   );

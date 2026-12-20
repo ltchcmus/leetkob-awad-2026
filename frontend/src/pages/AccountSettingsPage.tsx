@@ -14,7 +14,7 @@ export function AccountSettingsPage() {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (newPassword !== confirmPassword || newPassword.length < 12) {
-      setMessage('Mật khẩu mới phải khớp và có ít nhất 12 ký tự.');
+      setMessage('The new passwords must match and be at least 12 characters long.');
       return;
     }
     const ok = await session.changePassword(currentPassword, newPassword);
@@ -23,30 +23,26 @@ export function AccountSettingsPage() {
     setConfirmPassword('');
     setMessage(
       ok
-        ? 'Đã đổi mật khẩu và xoay phiên hiện tại.'
-        : 'Không đổi được mật khẩu; kiểm tra mật khẩu hiện tại hoặc phiên.',
+        ? 'Password changed.'
+        : 'Could not change the password. Check your current password or session.',
     );
   };
   return (
     <>
-      <PageHeader
-        crumb="Tài khoản"
-        title="Cài đặt tài khoản"
-        subtitle="Thông tin do server xác nhận; mật khẩu không được lưu tại trình duyệt."
-      />
+      <PageHeader title={'Account settings'} />
       <section className="card">
         <dl className="kv">
-          <dt>Tên đăng nhập</dt>
-          <dd>{session.identity?.username ?? 'Legacy bearer console'}</dd>
-          <dt>Vai trò</dt>
+          <dt>{'Username'}</dt>
+          <dd>{session.identity?.username ?? '—'}</dd>
+          <dt>{'Role'}</dt>
           <dd>{session.identity?.role ?? session.workspace ?? '—'}</dd>
         </dl>
       </section>
       {session.identity ? (
         <form className="card top-gap" onSubmit={(event) => void submit(event)}>
-          <h2>Đổi mật khẩu</h2>
+          <h2>{'Change password'}</h2>
           <label className="field">
-            <span className="label">Mật khẩu hiện tại</span>
+            <span className="label">{'Current password'}</span>
             <input
               type="password"
               value={currentPassword}
@@ -55,7 +51,7 @@ export function AccountSettingsPage() {
             />
           </label>
           <label className="field">
-            <span className="label">Mật khẩu mới</span>
+            <span className="label">{'New password'}</span>
             <input
               type="password"
               value={newPassword}
@@ -64,7 +60,7 @@ export function AccountSettingsPage() {
             />
           </label>
           <label className="field">
-            <span className="label">Xác nhận mật khẩu mới</span>
+            <span className="label">{'Confirm new password'}</span>
             <input
               type="password"
               value={confirmPassword}
@@ -73,16 +69,14 @@ export function AccountSettingsPage() {
             />
           </label>
           <button type="submit" className="btn btn-primary">
-            Đổi mật khẩu
+            {'Change password'}
           </button>
         </form>
-      ) : (
-        <Banner tone="info">Legacy bearer không có password settings qua UI này.</Banner>
-      )}
+      ) : null}
       {message ? <Banner tone="info">{message}</Banner> : null}
       <section className="card top-gap">
         <label className="field">
-          <span className="label">Giao diện</span>
+          <span className="label">{'Appearance'}</span>
           <Select
             value={preference}
             onChange={(event) => {
@@ -90,9 +84,9 @@ export function AccountSettingsPage() {
               if (value === 'system' || value === 'light' || value === 'dark') setPreference(value);
             }}
           >
-            <option value="system">Hệ thống</option>
-            <option value="light">Sáng</option>
-            <option value="dark">Tối</option>
+            <option value="system">{'System'}</option>
+            <option value="light">{'Light'}</option>
+            <option value="dark">{'Dark'}</option>
           </Select>
         </label>
       </section>

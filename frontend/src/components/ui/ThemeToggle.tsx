@@ -5,7 +5,7 @@ import { Button } from './controls';
 export function ThemeToggle() {
   const { resolvedTheme, setPreference } = useTheme();
   const next = resolvedTheme === 'dark' ? 'light' : 'dark';
-  const label = next === 'dark' ? 'Chuyển sang giao diện tối' : 'Chuyển sang giao diện sáng';
+  const label = next === 'dark' ? 'Switch to dark mode' : 'Switch to light mode';
   const Icon = next === 'dark' ? Moon : Sun;
   return (
     <Button

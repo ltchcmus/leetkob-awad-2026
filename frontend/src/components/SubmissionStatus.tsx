@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { ApiError, isAbort } from '../api/client';
 import type { StudentStatus } from '../api/types';
 import { formatLocal } from '../lib/format';
@@ -114,21 +115,21 @@ export function SubmissionStatusPanel({
   const verdict = data?.judgeVerdict;
   const totalTests = data?.testVerdicts.length ?? 0;
   const passedTests = data?.testVerdicts.filter((testVerdict) => testVerdict === 'AC').length ?? 0;
-  const statusLabel = status === 'failed' || phase === 'error' ? 'LỖI' : 'ĐANG CHẤM';
+  const statusLabel = status === 'failed' || phase === 'error' ? 'ERROR' : 'JUDGING';
   const pending = phase === 'polling';
-  const verdictState = verdict ?? (statusLabel === 'LỖI' ? 'RE' : 'pending');
+  const verdictState = verdict ?? (statusLabel === 'ERROR' ? 'RE' : 'pending');
 
   return (
     <section
-      className="card"
+      className={compact ? 'card' : 'card judge-result-card'}
       aria-labelledby={`st-${submissionId}`}
       data-judging={compact && pending ? true : undefined}
     >
       {compact && (
         <>
           <div className="sw-judge-header">
-            <h2 id={`st-${submissionId}`}>Kết quả chấm bài</h2>
-            {data && <time dateTime={data.createdAt}>{formatLocal(data.createdAt)}</time>}
+            <h2 id={`st-${submissionId}`}>Judge results</h2>
+            {data && <time dateTime={data.createdAt}>{formatLocal(data.createdAt, 'en-GB')}</time>}
           </div>
           <div className="sw-judge-summary" aria-live="polite">
             <span key={verdictState} className="sw-verdict" data-verdict={verdictState}>
@@ -144,26 +145,28 @@ export function SubmissionStatusPanel({
             </span>
             {totalTests > 0 && (
               <strong>
-                {passedTests}/{totalTests} test đã thông qua
+                {passedTests}/{totalTests} tests passed
               </strong>
             )}
           </div>
           <div className="sw-judge-meta" key={verdictState}>
             <span>
-              Ngôn ngữ: <strong>C++17</strong>
+              Language: <strong>C++17</strong>
             </span>
             {status && (
               <span>
-                Trạng thái: <strong>{status}</strong>
+                Status: <strong>{status}</strong>
               </span>
             )}
           </div>
         </>
       )}
-      {compact && error ? <ErrorBanner error={error} title="Không đọc được trạng thái" /> : null}
+      {compact && error ? (
+        <ErrorBanner error={error} title="Could not load submission status" />
+      ) : null}
       {compact ? (
         <details className="sw-judge-detail" open={phase === 'error' || undefined}>
-          <summary>Chi tiết tiến trình và từng test</summary>
+          <summary>Progress and test results</summary>
           {renderDetails()}
         </details>
       ) : (
@@ -176,50 +179,39 @@ export function SubmissionStatusPanel({
     return (
       <>
         <div className="card-head">
-          {!compact && <h2 id={`st-${submissionId}`}>Kết quả judge</h2>}
+          {!compact && <h2 id={`st-${submissionId}`}>Judge results</h2>}
           <div className="row">
-            {phase === 'polling' ? <Spinner label="Đang theo dõi…" /> : null}
+            {phase === 'polling' ? <Spinner label="Monitoring…" /> : null}
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
+              className="btn btn-secondary btn-icon"
+              title="Refresh judge results"
+              aria-label="Refresh judge results"
               onClick={() => setTick((t) => t + 1)}
               disabled={phase === 'polling'}
             >
-              ↻ Làm mới
+              <RefreshCw size={16} aria-hidden="true" />
             </button>
           </div>
         </div>
-        <div className="row small muted">
-          <span>Bài nộp</span>
-          <code className="mono">{submissionId}</code>
-          <CopyButton value={submissionId} label="Chép UUID" />
-        </div>
-
-        <div className="timeline" aria-label="Tiến trình xử lý thật từ server" role="list">
-          {steps.map((s) => (
-            <div
-              role="listitem"
-              key={s.key}
-              className={`tl-step ${s.state === 'todo' ? '' : s.state}`}
-              aria-current={s.state === 'current' ? 'step' : undefined}
-            >
-              <span aria-hidden="true">
-                {s.state === 'done'
-                  ? '✓'
-                  : s.state === 'fail'
-                    ? '✕'
-                    : s.state === 'current'
-                      ? '●'
-                      : '○'}
-              </span>
-              {s.label}
+        {!compact && data && (
+          <div className="row row-between judge-result-overview">
+            <div className="row">
+              <strong>{verdict ? verdictLabels[verdict] : statusLabel}</strong>
+              {verdict && <JudgeBadge verdict={verdict} />}
+              <JobBadge status={data.status} />
             </div>
-          ))}
-        </div>
-
+            {totalTests > 0 && (
+              <span>
+                {passedTests}/{totalTests} tests passed
+              </span>
+            )}
+          </div>
+        )}
+        {(compact || pending) && renderProgress()}
         <div aria-live="polite">
           {error && !compact ? (
-            <ErrorBanner error={error} title="Không đọc được trạng thái" />
+            <ErrorBanner error={error} title="Could not load submission status" />
           ) : null}
           {!data && !error ? (
             <div>
@@ -229,32 +221,10 @@ export function SubmissionStatusPanel({
           ) : null}
           {data ? (
             <>
-              <dl className="kv">
-                <dt>Job</dt>
-                <dd>
-                  <JobBadge status={data.status} />
-                </dd>
-                <dt>Judge verdict</dt>
-                <dd>
-                  {data.judgeVerdict ? (
-                    <JudgeBadge verdict={data.judgeVerdict} />
-                  ) : (
-                    <span className="muted">Chưa có</span>
-                  )}
-                </dd>
-                <dt>Tạo lúc</dt>
-                <dd>{formatLocal(data.createdAt)}</dd>
-                {fetchedAt ? (
-                  <>
-                    <dt>Cập nhật</dt>
-                    <dd>{new Date(fetchedAt).toLocaleTimeString('vi-VN')}</dd>
-                  </>
-                ) : null}
-              </dl>
-              {data.testVerdicts.length > 0 ? (
+              {totalTests > 0 && (
                 <>
-                  <h3 className="top-gap-sm">Kết quả từng test</h3>
-                  <div className="test-chips" role="list">
+                  <h3 className="top-gap-sm">Test results</h3>
+                  <div className="test-chips" role="list" aria-label="Test results">
                     {data.testVerdicts.map((v, i) => (
                       <span
                         role="listitem"
@@ -267,21 +237,86 @@ export function SubmissionStatusPanel({
                     ))}
                   </div>
                 </>
-              ) : null}
+              )}
               {data.judgeVerdict && data.status !== 'completed' && data.status !== 'failed' ? (
-                <Banner tone="info" title="Verdict đã có nhưng job chưa hoàn tất">
-                  Judge có thể báo {data.judgeVerdict} trước khi toàn bộ pipeline (kể cả checker)
-                  xong. “AC” không đồng nghĩa “completed”.
-                </Banner>
+                <Banner tone="info">Checking is still in progress.</Banner>
               ) : null}
             </>
           ) : null}
         </div>
-
-        <p className="hint top-gap-sm">
-          Kết quả chấm test được cập nhật tự động. Xem điểm ở mục kết quả đã công bố.
-        </p>
+        {compact ? (
+          renderMetadata()
+        ) : (
+          <details className="judge-result-details">
+            <summary>Submission details</summary>
+            {renderMetadata()}
+            {!pending && renderProgress()}
+          </details>
+        )}
       </>
+    );
+  }
+
+  function renderMetadata() {
+    return (
+      <div className="stack top-gap-sm">
+        <div className="row small muted judge-result-id">
+          <span>Submission</span>
+          <code className="mono">{submissionId}</code>
+          <CopyButton iconOnly={!compact} value={submissionId} label="Copy submission ID" />
+        </div>
+
+        {data && (
+          <dl className="kv">
+            {compact && (
+              <>
+                <dt>Job</dt>
+                <dd>
+                  <JobBadge status={data.status} />
+                </dd>
+                <dt>Judge verdict</dt>
+                <dd>{verdict ? <JudgeBadge verdict={verdict} /> : 'Unavailable'}</dd>
+              </>
+            )}
+            <dt>Submitted at</dt>
+            <dd>
+              <time dateTime={data.createdAt}>{formatLocal(data.createdAt, 'en-GB')}</time>
+            </dd>
+            {fetchedAt ? (
+              <>
+                <dt>Last checked</dt>
+                <dd>{new Date(fetchedAt).toLocaleTimeString('en-GB')}</dd>
+              </>
+            ) : null}
+          </dl>
+        )}
+      </div>
+    );
+  }
+
+  function renderProgress() {
+    return (
+      <div className="timeline" aria-label="Submission progress" role="list">
+        {steps.map((s) => (
+          <div
+            role="listitem"
+            key={s.key}
+            className={`tl-step ${s.state === 'todo' ? '' : s.state}`}
+            aria-current={s.state === 'current' ? 'step' : undefined}
+          >
+            <span aria-hidden="true">
+              {s.state === 'done'
+                ? '✓'
+                : s.state === 'fail'
+                  ? '✕'
+                  : s.state === 'current'
+                    ? '●'
+                    : '○'}
+            </span>
+            {s.label}
+          </div>
+        ))}
+      </div>
     );
   }
 }

@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { ThemeProvider } from './state/theme';
 import { Shell } from './components/Shell';
-import { Inspector } from './components/Inspector';
 import { ConnectPage } from './pages/ConnectPage';
 import { TaOverviewPage } from './pages/TaOverviewPage';
 import { TaCreatePage } from './pages/TaCreatePage';
@@ -41,7 +40,7 @@ function Routes() {
   if (restoringWorkspace) {
     return (
       <Shell route={target} navigate={navigate}>
-        <p role="status">Đang khôi phục phiên đăng nhập…</p>
+        <p role="status">Restoring your session…</p>
       </Shell>
     );
   }
@@ -64,7 +63,7 @@ function Routes() {
       page = <StudentWorkPage navigate={navigate} />;
       break;
     case '/student/submissions':
-      page = <StudentSubmissionsPage navigate={navigate} />;
+      page = <StudentSubmissionsPage />;
       break;
     case '/admin/info':
       page = <AdminPage />;
@@ -84,7 +83,6 @@ function Routes() {
   return (
     <Shell route={target} navigate={navigate}>
       {page}
-      <Inspector admin={target === '/admin/info'} />
     </Shell>
   );
 }

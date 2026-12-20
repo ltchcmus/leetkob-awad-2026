@@ -4,14 +4,14 @@ import { normalizeUuid } from '../lib/validation';
 import { useSession } from '../state/session';
 
 const sections = {
-  requests: 'Lưu lượng và lỗi HTTP',
-  queue: 'Hàng đợi',
-  judge: 'Thời gian chấm',
-  model: 'Lượt gọi mô hình',
-  verdicts: 'Verdict và tỷ lệ unsure',
-  spend: 'Chi phí và hạn mức theo lab',
-  slo: 'Mục tiêu và lịch sử cảnh báo',
-};
+  requests: 'HTTP traffic and errors',
+  queue: 'Queue',
+  judge: 'Judging time',
+  model: 'Model requests',
+  verdicts: 'Verdicts and unsure rate',
+  spend: 'Spending and limits by lab',
+  slo: 'Service objectives and alert history',
+} as const;
 
 export function OperationsPage() {
   const { identity } = useSession();
@@ -30,7 +30,7 @@ export function OperationsPage() {
     setTrace(null);
     const id = lookup.trim() ? normalizeUuid(lookup) : null;
     if (lookup.trim() && !id) {
-      setError('UUID bài nộp không hợp lệ.');
+      setError('Invalid submission UUID.');
       return;
     }
     setBusy(true);
@@ -39,7 +39,7 @@ export function OperationsPage() {
     try {
       const result = await fetch('/v1/ops/metrics', { headers, signal, redirect: 'error' });
       if (!result.ok) {
-        setError(`Không đọc được số liệu (HTTP ${result.status}).`);
+        setError(`Could not load metrics (HTTP ${result.status}).`);
         return;
       }
       setMetrics((await result.json()) as Record<string, unknown>);
@@ -51,13 +51,13 @@ export function OperationsPage() {
       if (id) {
         const result = await fetch(`/v1/ops/traces/${id}`, { headers, signal, redirect: 'error' });
         if (!result.ok) {
-          setError(`Không đọc được trace (HTTP ${result.status}).`);
+          setError(`Could not load the trace (HTTP ${result.status}).`);
           return;
         }
         setTrace((await result.json()) as unknown);
       }
     } catch {
-      setError('Không kết nối được dịch vụ quan sát.');
+      setError('Could not reach the monitoring service.');
     } finally {
       setBusy(false);
     }
@@ -65,15 +65,7 @@ export function OperationsPage() {
 
   return (
     <>
-      <PageHeader
-        crumb="Vận hành"
-        title="Quan sát hệ thống"
-        subtitle={
-          useAdminSession
-            ? 'Chỉ đọc. Bạn đang dùng quyền Admin.'
-            : 'Chỉ đọc. Dùng mã truy cập riêng dành cho quan sát.'
-        }
-      />
+      <PageHeader title={'System monitoring'} />
       <form
         className="card"
         onSubmit={(e) => {
@@ -82,12 +74,12 @@ export function OperationsPage() {
         }}
       >
         <label className="field">
-          <span>Mã truy cập</span>
+          <span className="label">{'Monitoring access token'}</span>
           <input
             type="password"
             autoComplete="off"
             required={!useAdminSession}
-            placeholder={useAdminSession ? 'Để trống để dùng phiên Admin' : undefined}
+            placeholder={useAdminSession ? 'Leave blank to use your admin session' : undefined}
             value={token}
             onChange={(e) => {
               setToken(e.target.value);
@@ -97,18 +89,25 @@ export function OperationsPage() {
           />
         </label>
         <label className="field">
-          <span>Trace theo UUID bài nộp</span>
-          <input value={lookup} onChange={(e) => setLookup(e.target.value)} />
+          <span className="label">{'Submission UUID (optional)'}</span>
+          <input
+            type="text"
+            value={lookup}
+            onChange={(e) => setLookup(e.target.value)}
+            placeholder={'Enter a UUID to view the trace'}
+            autoComplete="off"
+            spellCheck={false}
+          />
         </label>
         <button className="btn btn-primary" disabled={busy} type="submit">
-          {busy ? 'Đang tải…' : 'Tải số liệu'}
+          {busy ? 'Loading…' : 'Load metrics'}
         </button>
         {error && <p role="alert">{error}</p>}
       </form>
       {metrics && (
         <>
           <p>
-            Thời điểm: {String(metrics.at)} · Commit: {version ?? 'chưa xác minh'}
+            {'Timestamp'}: {String(metrics.at)} · Commit: {version ?? 'unverified'}
           </p>
           <div className="grid-2">
             {Object.entries(sections).map(([key, title]) => (
@@ -122,7 +121,7 @@ export function OperationsPage() {
       )}
       {trace != null && (
         <section className="card top-gap">
-          <h2>Trace bài nộp</h2>
+          <h2>{'Submission trace'}</h2>
           <pre>{JSON.stringify(trace, null, 2)}</pre>
         </section>
       )}

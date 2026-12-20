@@ -124,6 +124,10 @@
   display: flex;
   flex-direction: column;
 }
+.sidebar-logout {
+  display: flex;
+}
+
 .topbar {
   background: var(--surface);
   border-bottom: 1px solid var(--border);

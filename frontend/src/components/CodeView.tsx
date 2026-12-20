@@ -21,7 +21,7 @@ export function CodeView({ source, highlight, from, to, label }: CodeViewProps) 
           {n}
         </span>
         <span className="code-text">{lines[n - 1]}</span>
-        {hit ? <span className="sr-only"> (dòng evidence)</span> : null}
+        {hit ? <span className="sr-only"> ({'evidence line'})</span> : null}
       </div>,
     );
   }
@@ -39,7 +39,7 @@ export function EvidenceList({
   evidence: { line: number; text: string }[];
   mark?: (line: number, text: string) => 'match' | 'mismatch' | 'no-source';
 }) {
-  if (evidence.length === 0) return <p className="muted small">Không có dòng evidence.</p>;
+  if (evidence.length === 0) return <p className="muted small">No evidence lines.</p>;
   return (
     <div className="code-view" role="list" aria-label="Evidence">
       {evidence.map((e, i) => {
@@ -48,8 +48,10 @@ export function EvidenceList({
           <div role="listitem" key={`${e.line}-${i}`} className="code-row code-hit">
             <span className="code-no">{e.line}</span>
             <span className="code-text">{e.text}</span>
-            {m === 'match' ? <span className="match-tag ok">✓ khớp source</span> : null}
-            {m === 'mismatch' ? <span className="match-tag bad">✕ không khớp source</span> : null}
+            {m === 'match' ? <span className="match-tag ok">✓ Matches source</span> : null}
+            {m === 'mismatch' ? (
+              <span className="match-tag bad">✕ Does not match source</span>
+            ) : null}
           </div>
         );
       })}

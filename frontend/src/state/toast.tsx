@@ -79,7 +79,7 @@ function ToastMessage({
       <button
         type="button"
         className="icon-btn"
-        aria-label="Đóng thông báo"
+        aria-label={'Dismiss notification'}
         disabled={exiting}
         onClick={() => dismiss(id)}
       >

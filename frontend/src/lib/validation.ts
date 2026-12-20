@@ -77,27 +77,31 @@ function add(errors: Record<string, string[]>, key: string, message: string) {
 export function validateLabDraft(draft: LabDraft): LabValidation {
   const errors: Record<string, string[]> = {};
   const classId = parsePositiveInt(draft.classId);
-  if (classId === null) add(errors, '/classId', 'Class ID phải là số nguyên dương.');
-  if (draft.statement.trim() === '') add(errors, '/statement', 'Statement không được để trống.');
+  if (classId === null) add(errors, '/classId', 'Class ID must be a positive integer.');
+  if (draft.statement.trim() === '') add(errors, '/statement', 'A problem statement is required.');
   const deadline = localInputToIso(draft.deadlineLocal);
-  if (deadline === null) add(errors, '/deadline', 'Chọn deadline hợp lệ.');
+  if (deadline === null) add(errors, '/deadline', 'Choose a valid deadline.');
 
   if (draft.tests.length < 1 || draft.tests.length > LIMITS.maxTests) {
-    add(errors, '/tests', `Cần 1–${LIMITS.maxTests} test case.`);
+    add(errors, '/tests', `Enter 1–${LIMITS.maxTests} test case.`);
   }
   if (draft.constraints.length < 1 || draft.constraints.length > LIMITS.maxConstraints) {
-    add(errors, '/constraints', `Cần 1–${LIMITS.maxConstraints} constraint.`);
+    add(errors, '/constraints', `Enter 1–${LIMITS.maxConstraints} constraint.`);
   }
   const seen = new Set<string>();
   const constraints: ConstraintInput[] = [];
   draft.constraints.forEach((c, i) => {
-    if (c.id.trim() === '') add(errors, `/constraints/${i}/id`, 'ID không được để trống.');
-    else if (seen.has(c.id)) add(errors, `/constraints/${i}/id`, 'ID bị trùng.');
+    if (c.id.trim() === '') add(errors, `/constraints/${i}/id`, 'An ID is required.');
+    else if (seen.has(c.id)) add(errors, `/constraints/${i}/id`, 'This ID is already in use.');
     seen.add(c.id);
-    if (c.text.trim() === '') add(errors, `/constraints/${i}/text`, 'Mô tả không được để trống.');
+    if (c.text.trim() === '') add(errors, `/constraints/${i}/text`, 'A description is required.');
     const tenths = pointsToTenths(c.points);
     if (tenths === null) {
-      add(errors, `/constraints/${i}/deductionTenths`, 'Điểm trừ: 0–10, bước 0.1.');
+      add(
+        errors,
+        `/constraints/${i}/deductionTenths`,
+        'Deduction must be between 0 and 10, in increments of 0.1.',
+      );
     } else {
       constraints.push({ id: c.id, text: c.text, deductionTenths: tenths });
     }
@@ -119,7 +123,7 @@ export function validateLabDraft(draft: LabDraft): LabValidation {
     };
     bodyBytes = byteLength(JSON.stringify(request));
     if (bodyBytes > LIMITS.createBodyBytes) {
-      add(errors, '/', `Body ${bodyBytes} B vượt giới hạn ${LIMITS.createBodyBytes} B.`);
+      add(errors, '/', `Body ${bodyBytes} B exceeds the ${LIMITS.createBodyBytes} B limit.`);
     }
   }
   if (Object.keys(errors).length > 0) request = null;
@@ -127,9 +131,10 @@ export function validateLabDraft(draft: LabDraft): LabValidation {
 }
 
 export function validateSource(source: string): string | null {
-  if (source.trim() === '') return 'Source không được để trống.';
+  if (source.trim() === '') return 'Source code is required.';
   const bytes = byteLength(source);
-  if (bytes > LIMITS.sourceBytes) return `Source ${bytes} B vượt giới hạn ${LIMITS.sourceBytes} B.`;
+  if (bytes > LIMITS.sourceBytes)
+    return `Source ${bytes} B exceeds the ${LIMITS.sourceBytes} B limit.`;
   return null;
 }
 
