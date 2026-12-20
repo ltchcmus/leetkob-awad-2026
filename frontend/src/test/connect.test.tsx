@@ -163,11 +163,13 @@ describe('connect screen', () => {
     );
     vi.stubGlobal('fetch', fetchFn);
     render(<App />);
-    fireEvent.click(screen.getByLabelText('Use legacy bearer console'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Password' }));
     fireEvent.click(screen.getByRole('button', { name: 'Register as a student' }));
     fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'student-new' } });
     fireEvent.change(screen.getByLabelText('Display name'), { target: { value: 'Student New' } });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'A'.repeat(12) } });
+    fireEvent.change(screen.getByLabelText('Password', { selector: 'input[type="password"]' }), {
+      target: { value: 'A'.repeat(12) },
+    });
     fireEvent.change(screen.getByLabelText('Confirm password'), {
       target: { value: 'A'.repeat(12) },
     });

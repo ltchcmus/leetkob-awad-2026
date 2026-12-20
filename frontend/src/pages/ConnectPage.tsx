@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { KeyRound, LockKeyhole } from 'lucide-react';
 import { Banner, Spinner } from '../components/ui';
 import { defaultRoute } from '../state/router';
 import { useSession, type Workspace } from '../state/session';
@@ -18,9 +19,10 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
   const [displayName, setDisplayName] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [registering, setRegistering] = useState(false);
+  const [creatingAccount, setCreatingAccount] = useState(false);
   const [registrationMessage, setRegistrationMessage] = useState('');
   const [legacy, setLegacy] = useState(true);
-  const busy = session.conn === 'checking';
+  const busy = session.conn === 'checking' || creatingAccount;
   const connected = session.conn === 'accepted';
 
   useEffect(() => {
@@ -46,7 +48,10 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
         );
         return;
       }
-      const ok = await session.register(username, password, displayName.trim());
+      setCreatingAccount(true);
+      const ok = await session.register(username, password, displayName.trim()).finally(() => {
+        setCreatingAccount(false);
+      });
       setPassword('');
       setConfirmPassword('');
       setRegistrationMessage(
@@ -73,12 +78,37 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
   return (
     <div className="connect-wrap">
       <form className="card connect-card" onSubmit={submit} autoComplete="off">
-        <h1>Connect account</h1>
+        <h1>{registering ? 'Create a student account' : 'Connect account'}</h1>
 
-        <label className="row small">
-          <input type="checkbox" checked={legacy} onChange={(e) => setLegacy(e.target.checked)} />
-          Use legacy bearer console
-        </label>
+        {!registering && (
+          <fieldset className="connect-method" disabled={busy}>
+            <legend className="sr-only">Sign-in method</legend>
+            <label>
+              <input
+                className="sr-only"
+                type="radio"
+                name="sign-in-method"
+                checked={legacy}
+                onChange={() => setLegacy(true)}
+              />
+              <span>
+                <KeyRound size={16} aria-hidden="true" /> Access token
+              </span>
+            </label>
+            <label>
+              <input
+                className="sr-only"
+                type="radio"
+                name="sign-in-method"
+                checked={!legacy}
+                onChange={() => setLegacy(false)}
+              />
+              <span>
+                <LockKeyhole size={16} aria-hidden="true" /> Password
+              </span>
+            </label>
+          </fieldset>
+        )}
 
         {legacy ? (
           <fieldset className="ws-picker">
@@ -116,16 +146,6 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
           </label>
         ) : (
           <>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => {
-                setRegistering((value) => !value);
-                setRegistrationMessage('');
-              }}
-            >
-              {registering ? 'Back to sign in' : 'Register as a student'}
-            </button>
             <label className="field">
               <span className="label">Username</span>
               <input
@@ -154,7 +174,7 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
+                autoComplete={registering ? 'new-password' : 'current-password'}
                 required
               />
             </label>
@@ -184,7 +204,7 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
           }
         >
           {busy ? (
-            <Spinner label="Checking…" />
+            <Spinner label={creatingAccount ? 'Creating account…' : 'Checking…'} />
           ) : legacy ? (
             'Open workspace'
           ) : registering ? (
@@ -204,6 +224,23 @@ export function ConnectPage({ navigate }: { navigate: (to: string) => void }) {
           {connected ? <Banner tone="success">Connected</Banner> : null}
           {registrationMessage ? <Banner tone="info">{registrationMessage}</Banner> : null}
         </div>
+        {!legacy && (
+          <div className="connect-secondary-action">
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              disabled={busy}
+              onClick={() => {
+                setRegistering((value) => !value);
+                setRegistrationMessage('');
+                setPassword('');
+                setConfirmPassword('');
+              }}
+            >
+              {registering ? 'Back to sign in' : 'Register as a student'}
+            </button>
+          </div>
+        )}
       </form>
     </div>
   );

@@ -3035,3 +3035,14 @@ settings use English. Existing API authorization and source data are unchanged.
 changes. Chrome verified three cards, class selection, the member list and
 dark mode at 1440 and 390 px without horizontal page overflow. The last
 header removal passed the production build and diff check.
+
+### Connect and student registration layout
+
+**Changed:** Replaced the legacy checkbox with a keyboard-accessible token
+and password selector. Moved registration below sign-in and gave registration
+its own form heading and return action. Registration still uses the existing
+Student endpoint and server policy.
+
+**Evidence:** All 11 Connect tests and the production build passed. Chrome at
+390 px in dark mode verified placing registration below sign-in, opening the
+registration form, and returning to password sign-in.
