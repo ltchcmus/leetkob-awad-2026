@@ -2988,3 +2988,22 @@ icons, and the overview shows publication status badges.
 **Evidence:** The frontend production build and diff check passed. Chrome
 verification covered the four TA pages, Lab 2's disabled Freeze action before
 the deadline, and Lab 3's appeal in both light and dark themes.
+
+### Bearer workspace role verification
+
+**Requested:** Reject Student, TA and Admin tokens when their verified role
+differs from the selected workspace, and hide role-specific sidebar links.
+
+**Changed:** The API returns only the role resolved by the bearer authenticator.
+The frontend opens a session only after this role matches the chosen workspace.
+Missing role verification and role mismatches leave the user on Connect. The
+cookie session flow and existing per-resource authorization remain in place.
+
+**Evidence:** 9 backend authentication tests and 11 frontend Connect tests
+passed, including all six mismatched role pairs. Chrome verified successful
+and mismatched logins for all three roles using the local API. Build passed.
+
+**Follow-up:** Made Connect and its navigation English before authentication,
+including role mismatch, invalid token and registration feedback. The 11
+Connect tests and production build passed. Chrome confirmed the English
+role mismatch message and navigation drawer against the local API.

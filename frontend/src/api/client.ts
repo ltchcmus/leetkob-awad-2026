@@ -305,6 +305,8 @@ export function createClient(hooks: ClientHooks) {
       request<{ classId: number }>({ method: 'POST', path: '/v1/classes', body: { name } }),
     renameClass: (classId: number, name: string) =>
       request<void>({ method: 'PATCH', path: `/v1/classes/${classId}`, body: { name } }),
+    getBearerRole: () =>
+      request<{ role: unknown }>({ method: 'GET', path: '/v1/auth/bearer-role' }),
     getAccounts: (signal?: AbortSignal) =>
       request<{ items: AccountSummary[] }>({ method: 'GET', path: '/v1/accounts', signal }),
     updateAccount: (id: string, body: AccountUpdate) =>

@@ -55,7 +55,7 @@ export function Shell({
   const studentWork = route === '/student/work';
   const adminPage = route === '/admin/info';
   const connected = session.conn === 'accepted' && session.client !== null;
-  const english = connected && session.workspace === 'ta';
+  const english = route === '/connect' || (connected && session.workspace === 'ta');
   const items = ROUTES.filter(
     (r) => r.workspace === 'any' || (connected && r.workspace === session.workspace),
   );

@@ -28,7 +28,11 @@ async function fixture(t: TestContext, registrationEnabled = true) {
         ? people.ta
         : request.headers.authorization === "Bearer other"
           ? people.other
-          : undefined,
+          : request.headers.authorization === "Bearer student-fixture"
+            ? people.student
+            : request.headers.authorization === "Bearer admin-fixture"
+              ? people.admin
+              : undefined,
     sessionAuthenticator: auth,
     operations: new Operations(base.repo.db),
     observerToken: "readonly-test-fixture".repeat(3),
@@ -108,6 +112,27 @@ async function fixture(t: TestContext, registrationEnabled = true) {
     now: () => now,
   };
 }
+
+test("bearer role lookup returns only the authenticated role", async (t) => {
+  const { request, register, login } = await fixture(t);
+  const route = "/v1/auth/bearer-role";
+  for (const [token, role] of [
+    ["legacy", "ta"],
+    ["student-fixture", "student"],
+    ["admin-fixture", "admin"],
+  ]) {
+    const response = await request(route, { authorization: `Bearer ${token}` });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { role });
+  }
+  assert.equal(
+    (await request(route, { authorization: "Bearer invalid" })).status,
+    401,
+  );
+  await register();
+  const { cookie } = await login();
+  assert.equal((await request(route, { cookie })).status, 401);
+});
 
 test("Groq settings require an approved admin cookie, same-origin CSRF and a recent login", async (t) => {
   const f = await fixture(t);

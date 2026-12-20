@@ -285,6 +285,16 @@ export function createApp(options: AppOptions): Server {
       const target = request.url ?? "/";
       const queryStart = target.indexOf("?");
       const rawPath = queryStart === -1 ? target : target.slice(0, queryStart);
+      if (rawPath === "/v1/auth/bearer-role") {
+        instance = rawPath;
+        allowedMethod = "GET";
+        if (request.method !== "GET") throw new Problem("method-not-allowed");
+        const principal =
+          request.headers.authorization && options.authenticate(request);
+        if (!principal) throw new Problem("authentication-required");
+        sendJson(response, 200, { role: principal.role });
+        return;
+      }
       if (rawPath === "/v1/operator/groq-credential") {
         instance = rawPath;
         allowedMethod = "GET, POST";
