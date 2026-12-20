@@ -4,7 +4,8 @@ import { describeError, isAbort } from '../api/client';
 import type { SubmissionListItem } from '../api/types';
 import { PublishedGradePanel } from '../components/Appeals';
 import { SubmissionStatusPanel } from '../components/SubmissionStatus';
-import { Badge, EmptyState, FieldError, JudgeBadge } from '../components/ui';
+import { SubmittedSourceCard } from '../components/SubmittedSourceCard';
+import { Badge, EmptyState, JudgeBadge } from '../components/ui';
 import { formatLocal, shortId } from '../lib/format';
 import { normalizeUuid } from '../lib/validation';
 import { useData } from '../state/data';
@@ -80,93 +81,105 @@ export function StudentSubmissionsPage() {
 
   return (
     <div className="grid-2 student-submissions">
-      <section className="card" aria-labelledby="sub-list">
-        <div className="card-head">
-          <h1 id="sub-list" className="sr-only">
-            My submissions
-          </h1>
-          <h2>History ({history.length})</h2>
-        </div>
-        {loading ? (
-          <p className="muted">Loading submissions…</p>
-        ) : historyError ? (
-          <p role="alert" className="banner banner-error">
-            {historyError}
-          </p>
-        ) : history.length === 0 ? (
-          <EmptyState title="No submissions yet" />
-        ) : (
-          <div className="receipt-list submission-history-list">
-            {history.map((r) => (
-              <button
-                key={r.submissionId}
-                type="button"
-                className={
-                  r.submissionId === student.selectedId ? 'group-item selected' : 'group-item'
-                }
-                aria-pressed={r.submissionId === student.selectedId}
-                onClick={() => selectSubmission(r.submissionId)}
-              >
-                <div className="row row-between">
-                  <strong>
-                    #{r.labId}
-                    {r.labTitle ? ` ${r.labTitle}` : ''}
-                  </strong>
-                  <div className="row submission-history-status">
-                    {r.judgeVerdict && <JudgeBadge verdict={r.judgeVerdict} />}
-                    {r.status !== 'completed' || !r.judgeVerdict ? (
-                      <Badge
-                        tone={
-                          r.status === 'failed' ? 'red' : r.status === 'completed' ? 'gray' : 'blue'
-                        }
-                      >
-                        {r.status}
-                      </Badge>
-                    ) : null}
-                  </div>
-                </div>
-                <div className="row row-between small muted">
-                  <time dateTime={r.createdAt}>{formatLocal(r.createdAt, 'en-GB')}</time>
-                  <code className="mono">{shortId(r.submissionId)}</code>
-                </div>
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="divider" />
-        <details>
-          <summary>Find by submission ID</summary>
-          <form
-            className="top-gap-sm"
-            onSubmit={(e) => {
-              e.preventDefault();
-              open();
+      <form
+        className="submission-search"
+        role="search"
+        aria-label="Find a submission"
+        onSubmit={(e) => {
+          e.preventDefault();
+          open();
+        }}
+      >
+        <div className="submission-search-field">
+          <input
+            type="text"
+            aria-label="Submission UUID"
+            aria-invalid={Boolean(err)}
+            aria-describedby={err ? 'submission-search-error' : undefined}
+            placeholder="Find by submission ID"
+            value={lookup}
+            spellCheck={false}
+            onChange={(e) => {
+              setLookup(e.target.value);
+              setErr(null);
             }}
+          />
+          <button
+            type="submit"
+            className="btn btn-ghost btn-icon"
+            title="Find submission"
+            aria-label="Find submission"
           >
-            <label className="field">
-              <span className="label">Submission UUID</span>
-              <input
-                type="text"
-                value={lookup}
-                spellCheck={false}
-                onChange={(e) => {
-                  setLookup(e.target.value);
-                  setErr(null);
-                }}
-              />
-              <FieldError messages={err ? [err] : []} />
-            </label>
-            <button
-              type="submit"
-              className="btn btn-secondary btn-icon"
-              title="Find submission"
-              aria-label="Find submission"
-            >
-              <Search size={16} aria-hidden="true" />
-            </button>
-          </form>
-        </details>
-      </section>
+            <Search size={16} aria-hidden="true" />
+          </button>
+        </div>
+        {err && (
+          <p id="submission-search-error" role="alert" className="field-error">
+            {err}
+          </p>
+        )}
+      </form>
+      <div className="submission-browser">
+        <section className="card submission-history" aria-labelledby="sub-list">
+          <div className="card-head">
+            <h1 id="sub-list" className="sr-only">
+              My submissions
+            </h1>
+            <h2>History ({history.length})</h2>
+          </div>
+          {loading ? (
+            <p className="muted">Loading submissions…</p>
+          ) : historyError ? (
+            <p role="alert" className="banner banner-error">
+              {historyError}
+            </p>
+          ) : history.length === 0 ? (
+            <EmptyState title="No submissions yet" />
+          ) : (
+            <div className="receipt-list submission-history-list">
+              {history.map((r) => (
+                <button
+                  key={r.submissionId}
+                  type="button"
+                  className={
+                    r.submissionId === student.selectedId ? 'group-item selected' : 'group-item'
+                  }
+                  aria-pressed={r.submissionId === student.selectedId}
+                  onClick={() => selectSubmission(r.submissionId)}
+                >
+                  <div className="submission-history-heading">
+                    <strong>
+                      #{r.labId}
+                      {r.labTitle ? ` ${r.labTitle}` : ''}
+                    </strong>
+                    <div className="row submission-history-status">
+                      {r.judgeVerdict && <JudgeBadge verdict={r.judgeVerdict} />}
+                      {r.status !== 'completed' || !r.judgeVerdict ? (
+                        <Badge
+                          tone={
+                            r.status === 'failed'
+                              ? 'red'
+                              : r.status === 'completed'
+                                ? 'gray'
+                                : 'blue'
+                          }
+                        >
+                          {r.status}
+                        </Badge>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="submission-history-meta small muted">
+                    <time dateTime={r.createdAt}>{formatLocal(r.createdAt, 'en-GB')}</time>
+                    <code className="mono">{shortId(r.submissionId)}</code>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+        <SubmittedSourceCard submissionId={student.selectedId} />
+      </div>
       <div ref={resultPanel} className="submission-results" tabIndex={-1}>
         {student.selectedId ? (
           <SubmissionStatusPanel submissionId={student.selectedId} />

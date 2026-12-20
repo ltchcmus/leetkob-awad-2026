@@ -395,13 +395,76 @@ fieldset.plain legend {
 }
 
 .student-submissions > *,
+.submission-browser > *,
 .submission-history-list strong {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.submission-history-list .group-item > .row + .row {
-  margin-top: 4px;
+.submission-search {
+  grid-column: 1 / -1;
+}
+
+.submission-search-field {
+  position: relative;
+}
+
+.submission-search-field input {
+  width: 100%;
+  padding-inline-end: 3rem;
+}
+
+.submission-search-field .btn {
+  position: absolute;
+  inset-inline-end: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.submission-browser {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+.submission-history {
+  height: 23rem;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+
+.submission-history-list {
+  grid-auto-rows: max-content;
+  align-content: start;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  padding: 3px;
+  margin: -3px;
+}
+
+.submission-history-list .group-item {
+  display: grid;
+  gap: 6px;
+  height: auto;
+  padding: 10px 12px;
+}
+
+.submission-history-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.submission-history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 
 .submission-history-status {
@@ -411,6 +474,39 @@ fieldset.plain legend {
 .student-submissions summary {
   cursor: pointer;
   font-weight: 600;
+}
+
+.submitted-source-card {
+  position: relative;
+}
+
+.submitted-source-card > summary {
+  font-weight: 700;
+}
+
+.submitted-source-card:has(.submitted-source-actions) > summary {
+  min-height: 2rem;
+  padding-block: 0.25rem;
+  padding-inline-end: 7rem;
+}
+
+.submitted-source-card[open] {
+  min-height: 27rem;
+}
+
+.submitted-source-actions {
+  position: absolute;
+  inset-block-start: 20px;
+  inset-inline-end: 20px;
+}
+
+.submitted-source-card .editor {
+  height: 20rem;
+  margin-top: 0.5rem;
+}
+
+.submitted-source-card > .banner {
+  margin-top: 0.75rem;
 }
 
 .submission-results {
