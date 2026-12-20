@@ -15,7 +15,7 @@ import { OperationsPage } from './pages/OperationsPage';
 import { AccountSettingsPage } from './pages/AccountSettingsPage';
 import { DataProvider } from './state/data';
 import { defaultRoute, ROUTES, useHashRoute } from './state/router';
-import { SessionProvider, useSession } from './state/session';
+import { SessionProvider, usesEnglishWorkspace, useSession } from './state/session';
 import { ToastProvider } from './state/toast';
 
 function Routes() {
@@ -41,7 +41,7 @@ function Routes() {
   if (restoringWorkspace) {
     return (
       <Shell route={target} navigate={navigate}>
-        <p role="status">Đang khôi phục phiên đăng nhập…</p>
+        <p role="status">Restoring your session…</p>
       </Shell>
     );
   }
@@ -64,7 +64,7 @@ function Routes() {
       page = <StudentWorkPage navigate={navigate} />;
       break;
     case '/student/submissions':
-      page = <StudentSubmissionsPage navigate={navigate} />;
+      page = <StudentSubmissionsPage />;
       break;
     case '/admin/info':
       page = <AdminPage />;
@@ -93,16 +93,18 @@ function Routes() {
         '/ta/publish',
         '/operations',
         '/help',
+        '/student/work',
+        '/student/submissions',
       ].includes(target) && <Inspector admin={target === '/admin/info'} />}
     </Shell>
   );
 }
 
 function Keyed() {
-  const { epoch } = useSession();
+  const { epoch, workspace } = useSession();
   return (
     <DataProvider key={epoch}>
-      <ToastProvider>
+      <ToastProvider english={usesEnglishWorkspace(workspace)}>
         <Routes />
       </ToastProvider>
     </DataProvider>

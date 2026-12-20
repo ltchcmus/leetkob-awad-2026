@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Info, LogOut, X } from 'lucide-react';
 import { ROUTES } from '../state/router';
-import { useSession, type Workspace } from '../state/session';
+import { usesEnglishWorkspace, useSession, type Workspace } from '../state/session';
 import { BrandLogo, Button } from './ui/controls';
 import { ThemeToggle } from './ui/ThemeToggle';
+
+export const WorkspaceHeaderSlot = createContext<HTMLDivElement | null>(null);
 
 const WS_LABEL: Record<Workspace, string> = {
   ta: 'Trợ giảng',
@@ -11,11 +13,13 @@ const WS_LABEL: Record<Workspace, string> = {
   admin: 'Quản trị',
 };
 
-const TA_SHARED_LABELS: Record<string, string> = {
+const ENGLISH_ROUTE_LABELS: Record<string, string> = {
   '/connect': 'Connect account',
   '/settings': 'Account settings',
   '/operations': 'System monitoring',
   '/help': 'Help',
+  '/student/work': 'Student workspace',
+  '/student/submissions': 'My submissions',
 };
 
 function MenuGlyph({ open }: { open: boolean }) {
@@ -46,6 +50,7 @@ export function Shell({
 }) {
   const session = useSession();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null);
   const drawer = useRef<HTMLDialogElement>(null);
   const backdropPointer = useRef<number | null>(null);
   const drawerVersion = useRef(0);
@@ -55,9 +60,15 @@ export function Shell({
   const studentWork = route === '/student/work';
   const adminPage = route === '/admin/info';
   const connected = session.conn === 'accepted' && session.client !== null;
-  const english = route === '/connect' || (connected && session.workspace === 'ta');
+  const english =
+    route === '/connect' ||
+    studentWork ||
+    route === '/student/submissions' ||
+    (connected && usesEnglishWorkspace(session.workspace));
   const items = ROUTES.filter(
-    (r) => r.workspace === 'any' || (connected && r.workspace === session.workspace),
+    (r) =>
+      !(r.path === '/operations' && connected && session.workspace !== 'admin') &&
+      (r.workspace === 'any' || (connected && r.workspace === session.workspace)),
   );
   const current = ROUTES.find((r) => r.path === route);
 
@@ -193,7 +204,9 @@ export function Shell({
                     : 'Phiên'
                 : r.workspace === 'ta'
                   ? 'Teaching assistant'
-                  : WS_LABEL[r.workspace]
+                  : english && r.workspace === 'student'
+                    ? 'Student'
+                    : WS_LABEL[r.workspace]
               : null;
           return (
             <div key={r.path} className="nav-group" data-order={Math.min(i, 7)}>
@@ -216,7 +229,7 @@ export function Shell({
                 }}
               >
                 <Icon aria-hidden="true" size={17} className="nav-icon" />
-                {english ? (TA_SHARED_LABELS[r.path] ?? r.label) : r.label}
+                {english ? (ENGLISH_ROUTE_LABELS[r.path] ?? r.label) : r.label}
               </a>
             </div>
           );
@@ -302,20 +315,22 @@ export function Shell({
                 route !== '/ta/reviews' &&
                 route !== '/ta/publish' &&
                 route !== '/operations' &&
-                route !== '/help' && (
+                route !== '/help' &&
+                route !== '/student/submissions' && (
                   <span className="topbar-route-label">
-                    {english ? (TA_SHARED_LABELS[route] ?? current?.label) : current?.label}
+                    {english ? (ENGLISH_ROUTE_LABELS[route] ?? current?.label) : current?.label}
                   </span>
                 )
               )}
             </div>
+            {studentWork && <div className="workspace-header-slot" ref={setHeaderSlot} />}
             <div className="topbar-right">
               <ThemeToggle english={english} />
             </div>
           </div>
         </header>
         <main id="main" className="page" ref={main} tabIndex={-1}>
-          {children}
+          <WorkspaceHeaderSlot.Provider value={headerSlot}>{children}</WorkspaceHeaderSlot.Provider>
         </main>
       </div>
     </div>

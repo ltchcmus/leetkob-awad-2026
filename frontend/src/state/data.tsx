@@ -86,7 +86,7 @@ const SKELETON = `#include <iostream>
 using namespace std;
 
 int main() {
-    // Viết lời giải của bạn ở đây
+    // Write your solution here
     return 0;
 }
 `;
@@ -94,7 +94,7 @@ int main() {
 const initialStudent = (): StudentData => ({
   labIdText: '',
   source: SKELETON,
-  sourceOrigin: 'Khung C++ trống',
+  sourceOrigin: 'C++ starter code',
   sourceDirty: false,
   publicStatement: null,
   receipts: [],

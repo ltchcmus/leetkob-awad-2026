@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CalendarClock, Eye, EyeOff, LoaderCircle, RefreshCw } from 'lucide-react';
 import { ApiError, isAbort } from '../api/client';
 import type { Appeal, AppealOutcome, PublishedGrade, TaAppeal } from '../api/types';
 import { formatLocal, shortId } from '../lib/format';
@@ -6,20 +7,29 @@ import { useClient } from '../state/session';
 import { Badge, CopyButton, EmptyState, ErrorBanner } from './ui';
 import { CodeView, EvidenceList } from './CodeView';
 import '../styles/ta-appeals.css';
+import '../styles/published-grade.css';
 
-const labels = { pending: 'Đang chờ', accepted: 'Đã chấp nhận', rejected: 'Đã bác' };
+const labels = { pending: 'Pending review', accepted: 'Accepted', rejected: 'Rejected' };
 
 function AppealState({ appeal }: { appeal: Appeal }) {
   return (
-    <div>
-      <p>
-        {labels[appeal.status]} · {formatLocal(appeal.createdAt)} · {appeal.reason}
-      </p>
+    <div className="published-grade-details">
+      <section>
+        <h4>Your appeal</h4>
+        <time className="muted small" dateTime={appeal.createdAt}>
+          {formatLocal(appeal.createdAt, 'en-GB')}
+        </time>
+        <p>{appeal.reason}</p>
+      </section>
       {appeal.decision && (
-        <p>
-          Lý do quyết định: {appeal.decision.reason} · {formatLocal(appeal.decision.at)} · TA:{' '}
-          {appeal.decision.actorId}
-        </p>
+        <section>
+          <h4>TA decision</h4>
+          <div className="muted small">
+            <time dateTime={appeal.decision.at}>{formatLocal(appeal.decision.at, 'en-GB')}</time> ·{' '}
+            {appeal.decision.actorId}
+          </div>
+          <p>{appeal.decision.reason}</p>
+        </section>
       )}
     </div>
   );
@@ -82,6 +92,7 @@ export function PublishedGradePanel({ submissionId }: { submissionId: string }) 
   const [source, setSource] = useState<string | null>(null);
   const [sourceError, setSourceError] = useState<unknown>(null);
   const [loadingSource, setLoadingSource] = useState(false);
+  const [showSource, setShowSource] = useState(false);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -105,43 +116,86 @@ export function PublishedGradePanel({ submissionId }: { submissionId: string }) 
     return () => ac.abort();
   }, [client, submissionId, revision]);
 
-  if (pending) return <p>Đang đọc kết quả công bố…</p>;
+  if (pending) return <p>Loading published grade…</p>;
   if (error instanceof ApiError && error.status === 404)
-    return <p>Chưa có kết quả công bố. Bạn chỉ có thể khiếu nại sau khi TA công bố điểm.</p>;
-  if (error != null) return <ErrorBanner error={error} title="Không đọc được điểm" />;
+    return <p>Grades have not been published yet.</p>;
+  if (error != null)
+    return <ErrorBanner english error={error} title="Could not load the published grade" />;
   if (!grade) return null;
 
+  const sourceLabel = loadingSource
+    ? 'Loading source…'
+    : showSource
+      ? 'Hide source'
+      : 'View source';
+  const SourceIcon = loadingSource ? LoaderCircle : showSource ? EyeOff : Eye;
+
   return (
-    <section className="card top-gap">
-      <h2>Điểm đã công bố</h2>
-      <p>
-        Điểm hiện tại: {grade.effectiveMarkTenths / 10} · Điểm gốc: {grade.originalMarkTenths / 10}
-      </p>
-      <p>Hạn khiếu nại: {formatLocal(grade.appealDeadline)}</p>
-      <button type="button" className="btn btn-secondary" onClick={() => refresh((n) => n + 1)}>
-        Cập nhật điểm
-      </button>
-      {grade.deductions.some((item) => item.evidence?.length) && source === null && (
+    <section className="card top-gap published-grade">
+      <div className="card-head">
+        <h2>Published grade</h2>
         <button
           type="button"
-          className="btn btn-secondary"
-          disabled={loadingSource}
-          onClick={() => {
-            setLoadingSource(true);
-            setSourceError(null);
-            void client
-              .getPublishedSource(submissionId)
-              .then(({ data }) => setSource(data.source))
-              .catch(setSourceError)
-              .finally(() => setLoadingSource(false));
-          }}
+          className="btn btn-secondary btn-icon"
+          title="Refresh grade"
+          aria-label="Refresh grade"
+          onClick={() => refresh((n) => n + 1)}
         >
-          Xem bài nộp và dòng bị đánh dấu
+          <RefreshCw size={16} aria-hidden="true" />
         </button>
+      </div>
+      <div className="published-grade-score row row-between">
+        <div>
+          <span className="label">Current grade</span>
+          <strong>{grade.effectiveMarkTenths / 10}</strong>
+        </div>
+        {grade.originalMarkTenths !== grade.effectiveMarkTenths && (
+          <div>
+            <span className="label">Original grade</span>
+            {grade.originalMarkTenths / 10}
+          </div>
+        )}
+      </div>
+      <div className="row row-between published-grade-actions">
+        <div className="row muted small">
+          <CalendarClock size={15} aria-hidden="true" /> Appeal deadline
+          <time dateTime={grade.appealDeadline}>{formatLocal(grade.appealDeadline, 'en-GB')}</time>
+        </div>
+        {grade.deductions.some((item) => item.evidence?.length) && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-icon"
+            title={sourceLabel}
+            aria-label={sourceLabel}
+            aria-expanded={showSource}
+            disabled={loadingSource}
+            onClick={() => {
+              if (source !== null) {
+                setShowSource((visible) => !visible);
+                return;
+              }
+              setLoadingSource(true);
+              setSourceError(null);
+              void client
+                .getPublishedSource(submissionId)
+                .then(({ data }) => {
+                  setSource(data.source);
+                  setShowSource(true);
+                })
+                .catch(setSourceError)
+                .finally(() => setLoadingSource(false));
+            }}
+          >
+            <SourceIcon size={16} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      {sourceError != null && (
+        <ErrorBanner english error={sourceError} title="Could not load submission source" />
       )}
-      {sourceError != null && <ErrorBanner error={sourceError} title="Không đọc được bài nộp" />}
-      {source !== null && (
+      {source !== null && showSource && (
         <CodeView
+          english
           source={source}
           highlight={
             new Set(
@@ -150,29 +204,51 @@ export function PublishedGradePanel({ submissionId }: { submissionId: string }) 
                 .flatMap((item) => (item.evidence ?? []).map((line) => line.line)),
             )
           }
-          label="Bản nộp và các dòng đang bị trừ điểm"
+          label="Original submission and highlighted evidence"
         />
       )}
+      {grade.deductions.length > 0 && <h3>Deduction breakdown</h3>}
       {grade.deductions.map((item) => (
-        <article key={item.constraintId} className="top-gap">
-          <h3>
-            {item.constraintText ?? item.constraintId} · Trừ {item.deductionTenths / 10}
-          </h3>
-          <p>{item.reason ?? 'Bản công bố cũ không lưu lý do.'}</p>
-          {item.evidence?.map((line) => (
-            <p key={line.line}>
-              <code>
-                {line.line}: {line.text}
-              </code>
-            </p>
-          ))}
+        <article key={item.constraintId} className="published-grade-deduction">
+          <header className="row row-between">
+            <h4>Constraint {item.constraintId}</h4>
+            <div className="row">
+              <Badge tone={item.appeal?.status === 'accepted' ? 'green' : 'red'}>
+                {item.appeal?.status === 'accepted'
+                  ? 'Deduction removed'
+                  : `−${item.deductionTenths / 10} points`}
+              </Badge>
+              {item.appeal && (
+                <Badge
+                  tone={
+                    item.appeal.status === 'pending'
+                      ? 'amber'
+                      : item.appeal.status === 'accepted'
+                        ? 'green'
+                        : 'gray'
+                  }
+                >
+                  {labels[item.appeal.status]}
+                </Badge>
+              )}
+            </div>
+          </header>
+          {item.constraintText && <p>{item.constraintText}</p>}
+          {item.reason && <p className="muted small">{item.reason}</p>}
+          {!!item.evidence?.length && (
+            <details>
+              <summary>Evidence ({item.evidence.length})</summary>
+              <EvidenceList evidence={item.evidence} />
+            </details>
+          )}
           {item.appeal ? (
             <AppealState appeal={item.appeal} />
           ) : Date.now() >= Date.parse(grade.appealDeadline) ? (
-            <p>Đã hết hạn khiếu nại.</p>
+            <p>The appeal deadline has passed.</p>
           ) : (
             <ReasonForm
-              label="Gửi khiếu nại"
+              english
+              label="Submit appeal"
               action={async (reason) => {
                 await client.openAppeal(submissionId, item.constraintId, reason);
                 refresh((n) => n + 1);

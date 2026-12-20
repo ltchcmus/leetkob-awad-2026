@@ -59,7 +59,7 @@ describe('connect screen', () => {
     );
     render(<App />);
     expect(window.location.hash).toBe('#/student/submissions');
-    expect(screen.queryByRole('heading', { name: 'Bài nộp của tôi' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'My submissions' })).toBeNull();
     finishIdentity(
       Response.json({
         id: 'synthetic-student',
@@ -69,7 +69,7 @@ describe('connect screen', () => {
         demo: true,
       }),
     );
-    await screen.findByRole('heading', { name: 'Bài nộp của tôi' });
+    await screen.findByRole('heading', { name: 'My submissions' });
     expect(window.location.hash).toBe('#/student/submissions');
   });
 

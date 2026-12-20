@@ -122,17 +122,26 @@ export function CopyButton({
   value,
   label,
   english = false,
+  iconOnly = false,
 }: {
   value: string;
   label?: string;
   english?: boolean;
+  iconOnly?: boolean;
 }) {
   const toast = useToast();
   const [done, setDone] = useState(false);
+  const buttonLabel = done
+    ? english
+      ? 'Copied'
+      : 'Đã chép'
+    : (label ?? (english ? 'Copy' : 'Sao chép'));
   return (
     <button
       type="button"
-      className="btn btn-ghost btn-sm copy-button"
+      className={`btn btn-ghost copy-button ${iconOnly ? 'btn-icon' : 'btn-sm'}`}
+      title={iconOnly ? buttonLabel : undefined}
+      aria-label={iconOnly ? buttonLabel : undefined}
       data-copied={done}
       onClick={() => {
         navigator.clipboard
@@ -157,7 +166,7 @@ export function CopyButton({
       ) : (
         <Copy size={14} aria-hidden="true" />
       )}
-      {done ? (english ? 'Copied' : 'Đã chép') : (label ?? (english ? 'Copy' : 'Sao chép'))}
+      {!iconOnly && buttonLabel}
     </button>
   );
 }

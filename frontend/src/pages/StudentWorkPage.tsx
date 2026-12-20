@@ -1,10 +1,18 @@
 import { Button, Select } from '../components/ui/controls';
-import { ArrowLeft, ArrowRight, CircleCheck, Clock, History, Upload } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CircleAlert,
+  CircleCheck,
+  Clock,
+  History,
+  Upload,
+} from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, isAbort } from '../api/client';
+import { ApiError, describeError, isAbort } from '../api/client';
 import type { ListedLab } from '../api/types';
 import { SubmissionStatusPanel } from '../components/SubmissionStatus';
-import { Banner, CopyButton, ErrorBanner, FieldError } from '../components/ui';
+import { Banner, CopyButton, FieldError } from '../components/ui';
 import { PUBLIC_SAMPLES } from '../lib/fixtures';
 import { byteLength, formatBytes, formatLocal, tenthsToPoints } from '../lib/format';
 import { SafeMarkdown } from '../lib/markdown';
@@ -13,6 +21,9 @@ import { useData } from '../state/data';
 import { useClient, useDirtyFlag, useSession } from '../state/session';
 import { useToast } from '../state/toast';
 import './StudentWorkPage.css';
+import { useContext } from 'react';
+import { createPortal } from 'react-dom';
+import { WorkspaceHeaderSlot } from '../components/Shell';
 
 const CodeEditor = lazy(async () => {
   const editor = await import('../components/CodeEditor');
@@ -20,7 +31,9 @@ const CodeEditor = lazy(async () => {
 });
 
 function splitExamples(statement: string) {
-  const blocks = [...statement.matchAll(/^(#{1,3})[ \t]+Ví dụ(?:[ \t]+\d+)?[ \t]*:?[ \t]*\r?$/gim)];
+  const blocks = [
+    ...statement.matchAll(/^(#{1,3})[ \t]+(?:Ví dụ|Examples?)(?:[ \t]+\d+)?[ \t]*:?[ \t]*\r?$/gim),
+  ];
   const first = blocks[0];
   if (!first) return { prose: statement, examples: [] };
 
@@ -35,6 +48,7 @@ function splitExamples(statement: string) {
 }
 
 export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }) {
+  const headerSlot = useContext(WorkspaceHeaderSlot);
   const client = useClient();
   const { identity } = useSession();
   const toast = useToast();
@@ -61,6 +75,15 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
   );
   const labIndex = labs.findIndex((lab) => lab.labId === labId);
   const selectedLab = labs[labIndex];
+  const deadlinePassed = selectedLab && Date.parse(selectedLab.deadline) <= Date.now();
+  let errorMessage = describeError(error, true);
+  if (retryNote) {
+    errorMessage = 'Submission unconfirmed. Retry with the same code.';
+  } else if (error instanceof ApiError && error.kind === 'workflow-conflict') {
+    errorMessage = deadlinePassed
+      ? 'The submission deadline has passed.'
+      : 'Lab status changed. Reload the lab before retrying.';
+  }
   const statement = student.publicStatement?.statement ?? '';
   const titleLine = /^#[ \t]+([^\r\n]+)(?:\r?\n|$)/.exec(statement);
   const labTitle = titleLine?.[1]?.trim();
@@ -93,7 +116,7 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
       setStudent((previous) => ({
         ...previous,
         source: saved,
-        sourceOrigin: 'Bản nháp đã lưu',
+        sourceOrigin: 'Saved draft',
         sourceDirty: false,
       }));
     }
@@ -103,7 +126,7 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
   }, [draftKey, student.source, student.sourceDirty]);
 
   const guardOverwrite = () =>
-    !student.sourceDirty || window.confirm('Thay thế source đang soạn bằng nội dung mới?');
+    !student.sourceDirty || window.confirm('Replace the source you are editing?');
 
   const submit = async () => {
     setShowErrors(true);
@@ -143,7 +166,7 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
       if (draftKey) window.localStorage.removeItem(draftKey);
       toast(
         'success',
-        res.replayed ? 'Server trả lại receipt cũ (replay).' : 'Server đã nhận bài nộp (202).',
+        res.replayed ? 'Retrieved the existing submission receipt.' : 'Submission received.',
       );
     } catch (e) {
       if (isAbort(e)) return;
@@ -189,7 +212,7 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
       publicStatement: null,
       ...(previous.labIdText && {
         source: '',
-        sourceOrigin: 'Soạn tay',
+        sourceOrigin: 'Edited in workspace',
         sourceDirty: false,
       }),
     }));
@@ -199,75 +222,67 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
 
   return (
     <div className="student-work">
-      <header className="sw-toolbar">
-        <div className="student-work-bar app-container">
-          <h1>
-            <span className={selectedLab ? 'sw-breadcrumb-parent' : undefined}>
-              Không gian làm bài
-            </span>{' '}
-            {selectedLab && (
-              <>
-                <span className="sw-breadcrumb-divider" aria-hidden="true">
-                  /
-                </span>{' '}
-                <strong>{labTitle ?? `Lab #${selectedLab.labId}`}</strong>
-              </>
-            )}
-          </h1>
-          <div className="student-work-navigation">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              disabled={loadingStatement || submitting || labIndex < 1}
-              onClick={() => selectLab(String(labs[labIndex - 1]?.labId))}
-            >
-              <ArrowLeft size={14} aria-hidden="true" /> Bài trước
-            </button>
-            <label className="field">
-              <span className="sr-only">Lab được enroll</span>
-              <Select
-                value={student.labIdText}
-                className={showErrors && labId === null ? 'invalid' : ''}
-                onChange={(event) => selectLab(event.target.value)}
-                disabled={loadingLabs || loadingStatement || submitting}
+      <h1 className="sr-only">Student workspace</h1>
+      {headerSlot &&
+        createPortal(
+          <div className="student-work-bar">
+            <div className="student-work-navigation">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={loadingStatement || submitting || labIndex < 1}
+                onClick={() => selectLab(String(labs[labIndex - 1]?.labId))}
               >
-                <option value="">{loadingLabs ? 'Đang tải lab…' : 'Chọn lab…'}</option>
-                {labs.map((item, index) => (
-                  <option key={item.labId} value={item.labId}>
-                    [{index + 1}/{labs.length}]{' '}
-                    {/^#[ \t]+([^\r\n]+)/.exec(item.statement)?.[1]?.trim() || `Lab #${item.labId}`}
-                  </option>
-                ))}
-              </Select>
-              <FieldError
-                messages={showErrors && labId === null ? ['Lab ID phải là số nguyên dương.'] : []}
-              />
-            </label>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              disabled={loadingStatement || submitting || !labs[labIndex + 1]}
-              onClick={() => {
-                const nextLab = labs[labIndex + 1];
-                if (nextLab) selectLab(String(nextLab.labId));
-              }}
-            >
-              Bài sau <ArrowRight size={14} aria-hidden="true" />
-            </button>
-          </div>
-          {selectedLab && (
-            <time dateTime={selectedLab.deadline}>
-              <Clock size={14} aria-hidden="true" /> Hạn nộp: {formatLocal(selectedLab.deadline)}
-            </time>
-          )}
-        </div>
-      </header>
+                <ArrowLeft size={14} aria-hidden="true" /> Previous
+              </button>
+              <label className="field">
+                <span className="sr-only">Assigned labs</span>
+                <Select
+                  value={student.labIdText}
+                  className={showErrors && labId === null ? 'invalid' : ''}
+                  onChange={(event) => selectLab(event.target.value)}
+                  disabled={loadingLabs || loadingStatement || submitting}
+                >
+                  <option value="">{loadingLabs ? 'Loading labs…' : 'Select a lab…'}</option>
+                  {labs.map((item, index) => (
+                    <option key={item.labId} value={item.labId}>
+                      [{index + 1}/{labs.length}]{' '}
+                      {/^#[ \t]+([^\r\n]+)/.exec(item.statement)?.[1]?.trim() ||
+                        `Lab #${item.labId}`}
+                    </option>
+                  ))}
+                </Select>
+                <FieldError
+                  messages={showErrors && labId === null ? ['Select a valid lab.'] : []}
+                />
+              </label>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={loadingStatement || submitting || !labs[labIndex + 1]}
+                onClick={() => {
+                  const nextLab = labs[labIndex + 1];
+                  if (nextLab) selectLab(String(nextLab.labId));
+                }}
+              >
+                Next <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+            {selectedLab && (
+              <time dateTime={selectedLab.deadline}>
+                <Clock size={14} aria-hidden="true" /> Due:{' '}
+                {formatLocal(selectedLab.deadline, 'en-GB')}
+              </time>
+            )}
+          </div>,
+          headerSlot,
+        )}
       <div className="sw-canvas">
         <div className="student-work-grid app-container">
           <div className="sw-problem-column">
             <section
               className="student-work-problem"
-              aria-label="Đề bài"
+              aria-label="Problem statement"
               aria-busy={loadingStatement}
             >
               {student.publicStatement ? (
@@ -277,15 +292,15 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
                       <h2>{labTitle ?? `Lab #${labId}`}</h2>
                       <div className="row">
                         <span className="sw-pill">C++</span>
-                        {lastReceipt && <span className="sw-pill">Đã nộp</span>}
+                        {lastReceipt && <span className="sw-pill">Submitted</span>}
                       </div>
                     </div>
                     <SafeMarkdown source={prose} />
-                    <h2>Ràng buộc</h2>
+                    <h2>Constraints</h2>
                     <ul>
                       {student.publicStatement.constraints.map((c) => (
                         <li key={c.id}>
-                          <strong>{c.id}</strong> ({tenthsToPoints(c.deductionTenths)} điểm):{' '}
+                          <strong>{c.id}</strong> ({tenthsToPoints(c.deductionTenths)} points):{' '}
                           {c.text}
                         </li>
                       ))}
@@ -298,7 +313,7 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
                       >
                         {examples.map((example, index) => (
                           <section key={example.key}>
-                            <h3>{examples.length === 1 ? 'Ví dụ' : `Ví dụ ${index + 1}`}</h3>
+                            <h3>{examples.length === 1 ? 'Example' : `Example ${index + 1}`}</h3>
                             <dl>
                               <div>
                                 <dt>Input:</dt>
@@ -322,10 +337,10 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
               ) : (
                 <p className="muted">
                   {loadingLabs || loadingStatement
-                    ? 'Đang tải bài tập…'
+                    ? 'Loading problem…'
                     : labs.length === 0
-                      ? 'Bạn chưa có bài tập được giao.'
-                      : 'Chọn một bài tập để xem đề.'}
+                      ? 'No labs assigned yet.'
+                      : 'Select a lab to view its problem statement.'}
                 </p>
               )}
             </section>
@@ -334,41 +349,33 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
               <div className="stack student-work-result">
                 <SubmissionStatusPanel submissionId={lastReceipt.submissionId} compact />
                 <details className="sw-receipt">
-                  <summary>Biên nhận nộp bài</summary>
-                  <Banner tone="success" title="Server đã nhận bài (HTTP 202)">
+                  <summary>Submission receipt</summary>
+                  <Banner tone="success" title="Submission received">
                     <dl className="kv">
                       <dt>Submission ID</dt>
                       <dd className="row">
                         <code className="mono">{lastReceipt.submissionId}</code>
-                        <CopyButton value={lastReceipt.submissionId} label="Chép UUID" />
+                        <CopyButton english value={lastReceipt.submissionId} label="Copy ID" />
                       </dd>
-                      <dt>Trạng thái ban đầu</dt>
+                      <dt>Initial status</dt>
                       <dd>{lastReceipt.initialStatus}</dd>
-                      <dt>Tạo lúc</dt>
-                      <dd>{formatLocal(lastReceipt.createdAt)}</dd>
-                      <dt>Idempotency-Key</dt>
-                      <dd className="mono small">{lastReceipt.idempotencyKey}</dd>
-                      {lastReceipt.replayed ? (
-                        <>
-                          <dt>Replay</dt>
-                          <dd>Server trả lại receipt đã lưu, không phải lần chạy mới.</dd>
-                        </>
-                      ) : null}
+                      <dt>Submitted at</dt>
+                      <dd>{formatLocal(lastReceipt.createdAt, 'en-GB')}</dd>
                     </dl>
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
                       onClick={() => navigate('/student/submissions')}
                     >
-                      Mở “Bài nộp của tôi”
+                      View my submissions
                     </button>
                   </Banner>
                 </details>
               </div>
             ) : (
               <section className="sw-result-empty">
-                <h2>Kết quả chấm bài</h2>
-                <p>Chưa có kết quả chấm trong phiên này. Nộp bài để bắt đầu chấm.</p>
+                <h2>Judge results</h2>
+                <p>Submit your code to see the result.</p>
               </section>
             )}
           </div>
@@ -377,7 +384,7 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
               <h2 id="sv-ed">main.cpp</h2>
               <span className="badge badge-gray">C++17</span>
               <span className="student-work-source" key={student.sourceOrigin}>
-                {student.sourceOrigin === 'Bản nháp đã lưu' && (
+                {student.sourceOrigin === 'Saved draft' && (
                   <CircleCheck size={12} aria-hidden="true" />
                 )}
                 {student.sourceOrigin}
@@ -393,7 +400,7 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
               </span>
               <div className="row student-work-tools">
                 <label className="btn btn-secondary btn-sm">
-                  <Upload size={14} aria-hidden="true" /> Tải file .cpp
+                  <Upload size={14} aria-hidden="true" /> Upload .cpp
                   <input
                     type="file"
                     accept=".cpp,.cc,.cxx,text/plain"
@@ -403,7 +410,7 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
                       e.target.value = '';
                       if (!f) return;
                       if (f.size > LIMITS.sourceBytes) {
-                        setFileMsg('File vượt 64 KiB.');
+                        setFileMsg('The file exceeds 64 KiB.');
                         return;
                       }
                       if (!guardOverwrite()) return;
@@ -413,12 +420,12 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
                           setSource(text, `File: ${f.name}`, false);
                           setFileMsg(null);
                         })
-                        .catch(() => setFileMsg('File không phải UTF-8 hợp lệ.'));
+                        .catch(() => setFileMsg('The file must be valid UTF-8.'));
                     }}
                   />
                 </label>
                 <label className="grow">
-                  <span className="sr-only">Chọn mẫu public để nạp vào editor</span>
+                  <span className="sr-only">Load a public sample</span>
                   <Select
                     value={sample}
                     onChange={(e) => {
@@ -428,10 +435,10 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
                         setSample('');
                         return;
                       }
-                      void s.load().then((t) => setSource(t, `Mẫu public ${s.id}`, false));
+                      void s.load().then((t) => setSource(t, `Public sample ${s.id}`, false));
                     }}
                   >
-                    <option value="">Nạp mẫu public…</option>
+                    <option value="">Load sample…</option>
                     {PUBLIC_SAMPLES.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.label}
@@ -444,23 +451,17 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
             <Suspense
               fallback={
                 <div className="editor" role="status">
-                  Đang tải trình soạn thảo…
+                  Loading editor…
                 </div>
               }
             >
               <CodeEditor
                 id="source-editor"
-                label="Mã nguồn C++"
+                label="C++ source code"
                 value={student.source}
-                onChange={(t) => setSource(t, 'Soạn tay', true)}
+                onChange={(t) => setSource(t, 'Edited in workspace', true)}
               />
             </Suspense>
-            {student.sourceOrigin.includes('s09') ? (
-              <p className="hint">
-                s09 là fixture kiểm thử có comment cố tình đánh lừa checker tự động; nó chỉ được
-                hiển thị/nộp như văn bản.
-              </p>
-            ) : null}
             <FieldError
               messages={[
                 ...(fileMsg ? [fileMsg] : []),
@@ -468,15 +469,10 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
               ]}
             />
             {error ? (
-              <ErrorBanner error={error} title="Chưa nộp được">
-                {retryNote ? (
-                  <p>
-                    Kết quả chưa được xác nhận. Bấm “Nộp bài” lần nữa sẽ dùng{' '}
-                    <strong>cùng Idempotency-Key</strong> nên server không tạo bài trùng (miễn là
-                    bạn không sửa source).
-                  </p>
-                ) : null}
-              </ErrorBanner>
+              <div className="banner banner-error sw-action-error" role="alert">
+                <CircleAlert size={16} aria-hidden="true" />
+                <span>{errorMessage}</span>
+              </div>
             ) : null}
             <div className="row row-between student-work-actions">
               <button
@@ -484,11 +480,11 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
                 className="btn btn-ghost btn-sm"
                 onClick={() => navigate('/student/submissions')}
               >
-                <History size={15} aria-hidden="true" /> Lịch sử nộp bài
+                <History size={15} aria-hidden="true" /> Submission history
               </button>
               <Button variant="primary" onClick={submit} busy={submitting}>
                 {!submitting && <CircleCheck size={15} aria-hidden="true" />}
-                {submitting ? 'Đang nộp…' : 'Nộp bài'}
+                {submitting ? 'Submitting…' : 'Submit'}
               </Button>
             </div>
           </section>

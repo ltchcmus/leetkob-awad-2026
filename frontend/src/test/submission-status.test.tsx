@@ -78,6 +78,6 @@ it('stops polling after an authentication error', async () => {
   );
   renderStatus();
   await advance(30_000);
-  expect(screen.getByText('Không đọc được trạng thái')).toBeTruthy();
+  expect(screen.getByText('Could not load submission status')).toBeTruthy();
   expect(client.getSubmission).toHaveBeenCalledTimes(1);
 });

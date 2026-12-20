@@ -131,9 +131,10 @@ export function validateLabDraft(draft: LabDraft): LabValidation {
 }
 
 export function validateSource(source: string): string | null {
-  if (source.trim() === '') return 'Source không được để trống.';
+  if (source.trim() === '') return 'Source code is required.';
   const bytes = byteLength(source);
-  if (bytes > LIMITS.sourceBytes) return `Source ${bytes} B vượt giới hạn ${LIMITS.sourceBytes} B.`;
+  if (bytes > LIMITS.sourceBytes)
+    return `Source ${bytes} B exceeds the ${LIMITS.sourceBytes} B limit.`;
   return null;
 }
 

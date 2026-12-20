@@ -3007,3 +3007,16 @@ and mismatched logins for all three roles using the local API. Build passed.
 including role mismatch, invalid token and registration feedback. The 11
 Connect tests and production build passed. Chrome confirmed the English
 role mismatch message and navigation drawer against the local API.
+
+### Student workspace and submission history UX
+
+**Changed:** Translated the Student workspace and shared pages during Student
+sessions, removed technical copy and inspectors from Student pages, and hid
+System Monitoring in the Student and TA menus. Moved lab navigation into the
+workspace header. Improved submission history selection, judge and grade
+summaries, and evidence controls. Existing submission and appeal APIs remain
+in use.
+
+**Evidence:** 57 frontend tests passed. Lint, formatting, production build and
+diff checks passed. Chrome verification covered all six Student screens,
+mobile history selection, published grade evidence and responsive lab navigation.

@@ -14,17 +14,17 @@ export interface PublicSample {
 export const PUBLIC_SAMPLES: PublicSample[] = [
   {
     id: 's01',
-    label: 's01 · merge sort đúng',
+    label: 's01 · merge sort',
     load: async () => (await import('../fixtures/s01.cpp?raw')).default,
   },
   {
     id: 's04',
-    label: 's04 · dùng std::sort',
+    label: 's04 · uses std::sort',
     load: async () => (await import('../fixtures/s04.cpp?raw')).default,
   },
   {
     id: 's09',
-    label: 's09 · insertion sort đặt tên mergeSort',
+    label: 's09 · insertion sort named mergeSort',
     load: async () => (await import('../fixtures/s09.cpp?raw')).default,
   },
 ];

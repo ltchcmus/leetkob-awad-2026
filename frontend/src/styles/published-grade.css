@@ -1,0 +1,59 @@
+.published-grade {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
+.published-grade > .card-head {
+  margin-bottom: 0;
+}
+
+.published-grade-score {
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+}
+
+.published-grade-score strong {
+  font-size: 2rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.published-grade-deduction {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+
+.published-grade-deduction summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.published-grade-deduction details .code-view {
+  margin-top: 8px;
+}
+
+.published-grade-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 8px;
+}
+
+.published-grade-details section {
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.published-grade-details p {
+  margin-top: 4px;
+  white-space: pre-wrap;
+}
