@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { ThemeProvider } from './state/theme';
 import { Shell } from './components/Shell';
-import { Inspector } from './components/Inspector';
 import { ConnectPage } from './pages/ConnectPage';
 import { TaOverviewPage } from './pages/TaOverviewPage';
 import { TaCreatePage } from './pages/TaCreatePage';
@@ -84,18 +83,6 @@ function Routes() {
   return (
     <Shell route={target} navigate={navigate}>
       {page}
-      {![
-        '/connect',
-        '/settings',
-        '/ta/overview',
-        '/ta/create',
-        '/ta/reviews',
-        '/ta/publish',
-        '/operations',
-        '/help',
-        '/student/work',
-        '/student/submissions',
-      ].includes(target) && <Inspector admin={target === '/admin/info'} />}
     </Shell>
   );
 }

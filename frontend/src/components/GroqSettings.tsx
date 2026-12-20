@@ -25,8 +25,8 @@ export function GroqSettings() {
 
   if (!accounts.length) return null;
   return (
-    <section className="card" aria-labelledby="groq-settings">
-      <h2 id="groq-settings">Cấu hình Groq</h2>
+    <section className="admin-groq-settings" aria-labelledby="groq-settings">
+      <h2 id="groq-settings">Groq settings</h2>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -44,7 +44,7 @@ export function GroqSettings() {
         }}
       >
         <label className="field">
-          <span>Tài khoản quota đã xác minh</span>
+          <span>Verified quota account</span>
           <select
             value={account}
             onChange={(event) => setAccount(event.target.value)}
@@ -56,7 +56,7 @@ export function GroqSettings() {
           </select>
         </label>
         <label className="field">
-          <span>API key mới</span>
+          <span>New API key</span>
           <input
             type="password"
             autoComplete="off"
@@ -68,10 +68,10 @@ export function GroqSettings() {
           />
         </label>
         <button type="submit" className="btn btn-primary" disabled={saving || !key.trim()}>
-          Lưu key Groq
+          Save Groq key
         </button>
-        {saved && <p role="status">Đã lưu cấu hình. Worker sẽ dùng key ở lượt chấm tiếp theo.</p>}
-        {error != null && <ErrorBanner error={error} title="Không lưu được key Groq" />}
+        {saved && <p role="status">Settings saved.</p>}
+        {error != null && <ErrorBanner english error={error} title="Could not save the Groq key" />}
       </form>
     </section>
   );

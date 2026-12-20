@@ -40,17 +40,17 @@ describe('admin account table', () => {
     });
     client.replaceGroqCredential.mockResolvedValue(undefined);
     render(<AdminPage />);
-    const field = (await screen.findByLabelText('API key mới')) as HTMLInputElement;
+    const field = (await screen.findByLabelText('New API key')) as HTMLInputElement;
     expect(field.type).toBe('password');
     const syntheticKey = 'gsk_' + 'Y9'.repeat(24);
     fireEvent.change(field, { target: { value: syntheticKey } });
-    fireEvent.change(screen.getByLabelText('Tài khoản quota đã xác minh'), {
+    fireEvent.change(screen.getByLabelText('Verified quota account'), {
       target: { value: 'independent' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu key Groq' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Groq key' }));
     expect(client.replaceGroqCredential).toHaveBeenCalledWith(syntheticKey, 'independent');
     expect(field.value).toBe('');
-    expect(await screen.findByText(/Đã lưu cấu hình/)).toBeTruthy();
+    expect(await screen.findByText(/Settings saved/)).toBeTruthy();
   });
   afterEach(cleanup);
 
@@ -60,8 +60,8 @@ describe('admin account table', () => {
     });
     const view = render(<AdminPage />);
     const row = within(await view.findByRole('row', { name: /student-test/ }));
-    expect(row.getByText('Chưa có credential')).toBeTruthy();
-    expect((row.getByRole('button', { name: 'Khoá' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(row.getByText('No credentials')).toBeTruthy();
+    expect((row.getByRole('button', { name: 'Disable' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText('1 Student')).toBeTruthy();
   });
 
@@ -71,10 +71,10 @@ describe('admin account table', () => {
       .mockResolvedValue({ data: { items: [{ ...student, status: 'disabled' }] } });
     client.updateAccount.mockResolvedValue(undefined);
     const view = render(<AdminPage />);
-    fireEvent.click(await view.findByRole('button', { name: 'Khoá' }));
+    fireEvent.click(await view.findByRole('button', { name: 'Disable' }));
     expect(client.updateAccount).toHaveBeenCalledWith(student.id, { disabled: true });
-    expect(await screen.findByText('Đã khoá')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Mở khoá' })).toBeTruthy();
+    expect(await screen.findByText('Disabled')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Enable' })).toBeTruthy();
     expect(client.getAccounts).toHaveBeenCalledTimes(2);
   });
 });

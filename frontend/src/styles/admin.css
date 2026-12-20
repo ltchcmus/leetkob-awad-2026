@@ -17,7 +17,6 @@
   --admin-sky-icon: #0284c7;
 }
 
-.admin-page-header,
 .admin-heading,
 .admin-role-summary,
 .admin-account {
@@ -25,39 +24,14 @@
   align-items: center;
 }
 
-.admin-page-header {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding: 4px 0 20px;
-}
-
 .admin-heading {
   gap: 12px;
   min-width: 0;
 }
 
-.admin-page-header .admin-heading {
-  gap: 14px;
-}
-
-.admin-page-header h1 {
-  font-size: 24px;
-  letter-spacing: -0.025em;
-}
-
-.admin-page-header .muted {
-  margin-top: 4px;
-  font-size: 13.5px;
-}
-
-.admin-eyebrow {
-  margin-bottom: 2px;
-  color: var(--primary);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.admin-accounts-heading {
+  font-size: 16px;
+  letter-spacing: 0;
 }
 
 .admin-icon,
@@ -71,12 +45,6 @@
   border-radius: var(--radius-sm);
   background: var(--primary-soft);
   color: var(--primary);
-}
-
-.admin-page-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius);
 }
 
 .admin-class-icon {
@@ -357,12 +325,17 @@
   margin-top: 2px;
 }
 
-.admin-class-grid,
-.admin-membership-fields,
-.admin-membership-actions {
+.admin-class-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: start;
   gap: 16px;
+}
+
+.admin-groq-settings {
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+  padding-top: 16px;
 }
 
 .admin-subpanel {
@@ -370,22 +343,22 @@
   padding: 18px 20px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--surface-2);
+  background: var(--surface);
 }
 
-.admin-subpanel h3 {
+.admin-subpanel > h2 {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-bottom: 14px;
-  font-size: 13.5px;
+  font-size: 15px;
 }
 
-.admin-subpanel h3 svg {
+.admin-subpanel > h2 svg {
   color: #059669;
 }
 
-.admin-subpanel:last-child h3 svg {
+.admin-manage-class > h2 svg {
   color: var(--admin-sky-icon);
 }
 
@@ -403,23 +376,14 @@
   margin-top: 6px;
 }
 
-.admin-input-row .ui-input {
+.admin-input-row :is(.ui-input, .ui-select) {
   flex: 1;
+  min-width: 0;
 }
 
-.admin-membership-fields {
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 12px;
-}
-
-.admin-membership-fields :is(.ui-input, .ui-select) {
+.admin-manage-class > .field .ui-select {
   display: grid;
   margin-top: 6px;
-}
-
-.admin-membership-actions {
-  gap: 10px;
-  margin-top: 12px;
 }
 
 .admin-workspace .btn-md {
@@ -427,7 +391,7 @@
   padding-block: 0;
 }
 
-.admin-workspace :is(.ui-input > input, .admin-membership-fields select) {
+.admin-workspace :is(.ui-input > input, .admin-manage-class select) {
   width: 100%;
   min-height: 36px;
   padding-block: 0;
@@ -442,20 +406,35 @@
   color: var(--muted);
 }
 
-.admin-workspace :is(.ui-input > input, .admin-membership-fields select):focus {
+.admin-workspace :is(.ui-input > input, .admin-manage-class select):focus {
   border-color: var(--primary);
+}
+
+.admin-member-picker select,
+.admin-member-picker .btn {
+  min-height: 42px;
+}
+
+.admin-member-picker select {
+  text-overflow: ellipsis;
+}
+
+.admin-member-picker :is(optgroup, option) {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.admin-member-picker select:invalid,
+.admin-member-picker select:has(option[value='']:checked) {
+  color: var(--muted);
 }
 
 .admin-class-detail {
   display: grid;
-  gap: 12px;
+  gap: 16px;
   margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--border);
-}
-
-.admin-class-detail form {
-  max-width: 480px;
 }
 
 .admin-member-list {
@@ -467,8 +446,16 @@
 .admin-member-list li {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 32px;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 40px;
+  padding-block: 5px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.admin-member-list li > button {
+  margin-inline-start: auto;
 }
 
 .admin-inspector .inspector-toggle {

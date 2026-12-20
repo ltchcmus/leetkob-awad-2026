@@ -1,5 +1,5 @@
 import { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Info, LogOut, X } from 'lucide-react';
+import { LogOut, X } from 'lucide-react';
 import { ROUTES } from '../state/router';
 import { usesEnglishWorkspace, useSession, type Workspace } from '../state/session';
 import { BrandLogo, Button } from './ui/controls';
@@ -8,9 +8,9 @@ import { ThemeToggle } from './ui/ThemeToggle';
 export const WorkspaceHeaderSlot = createContext<HTMLDivElement | null>(null);
 
 const WS_LABEL: Record<Workspace, string> = {
-  ta: 'Trợ giảng',
-  student: 'Sinh viên',
-  admin: 'Quản trị',
+  ta: 'Teaching assistant',
+  student: 'Student',
+  admin: 'Administration',
 };
 
 const ENGLISH_ROUTE_LABELS: Record<string, string> = {
@@ -20,6 +20,7 @@ const ENGLISH_ROUTE_LABELS: Record<string, string> = {
   '/help': 'Help',
   '/student/work': 'Student workspace',
   '/student/submissions': 'My submissions',
+  '/admin/info': 'Accounts and classes',
 };
 
 function MenuGlyph({ open }: { open: boolean }) {
@@ -202,11 +203,7 @@ export function Shell({
                   : english
                     ? 'Session'
                     : 'Phiên'
-                : r.workspace === 'ta'
-                  ? 'Teaching assistant'
-                  : english && r.workspace === 'student'
-                    ? 'Student'
-                    : WS_LABEL[r.workspace]
+                : WS_LABEL[r.workspace]
               : null;
           return (
             <div key={r.path} className="nav-group" data-order={Math.min(i, 7)}>
@@ -299,15 +296,7 @@ export function Shell({
                 <MenuGlyph open={drawerOpen} />
               </Button>
               <BrandLogo />
-              {adminPage ? (
-                <a
-                  href="#/admin/info"
-                  className="topbar-route-label admin-system-link"
-                  aria-current="page"
-                >
-                  <Info size={14} strokeWidth={1.75} aria-hidden="true" /> Thông tin hệ thống
-                </a>
-              ) : (
+              {!adminPage &&
                 !studentWork &&
                 route !== '/connect' &&
                 route !== '/ta/overview' &&
@@ -320,8 +309,7 @@ export function Shell({
                   <span className="topbar-route-label">
                     {english ? (ENGLISH_ROUTE_LABELS[route] ?? current?.label) : current?.label}
                   </span>
-                )
-              )}
+                )}
             </div>
             {studentWork && <div className="workspace-header-slot" ref={setHeaderSlot} />}
             <div className="topbar-right">

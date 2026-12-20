@@ -422,7 +422,7 @@
 }
 
 :root[data-theme='dark'] .admin-class-icon,
-:root[data-theme='dark'] .admin-subpanel h3 svg {
+:root[data-theme='dark'] .admin-subpanel > h2 svg {
   color: var(--green);
 }
 

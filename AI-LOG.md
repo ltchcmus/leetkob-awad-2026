@@ -3020,3 +3020,18 @@ in use.
 **Evidence:** 57 frontend tests passed. Lint, formatting, production build and
 diff checks passed. Chrome verification covered all six Student screens,
 mobile history selection, published grade evidence and responsive lab navigation.
+
+### Admin workspace English and layout
+
+**Requested:** Translate the Admin UI, remove redundant copy and the request
+inspector, and reorganize the page into three blocks.
+
+**Changed:** Grouped account management, class creation and class management.
+Class membership uses an account picker grouped by role. Rename and membership
+controls sit with the selected class. Status, errors and the operator-only Groq
+settings use English. Existing API authorization and source data are unchanged.
+
+**Evidence:** Focused Admin tests and production builds passed during the
+changes. Chrome verified three cards, class selection, the member list and
+dark mode at 1440 and 390 px without horizontal page overflow. The last
+header removal passed the production build and diff check.

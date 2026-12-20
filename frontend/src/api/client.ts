@@ -118,7 +118,7 @@ function parseRetryAfter(value: string | null): number | null {
 }
 
 function truncate(text: string): string {
-  return text.length > INSPECT_LIMIT ? `${text.slice(0, INSPECT_LIMIT)}\n… (cắt bớt)` : text;
+  return text.length > INSPECT_LIMIT ? `${text.slice(0, INSPECT_LIMIT)}\n… (truncated)` : text;
 }
 
 /** Combine several abort signals; resolves to the first that fires. */

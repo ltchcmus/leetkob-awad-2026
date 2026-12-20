@@ -422,7 +422,7 @@ export function useSession(): SessionApi {
 }
 
 export function usesEnglishWorkspace(workspace: Workspace | null): boolean {
-  return workspace === 'ta' || workspace === 'student';
+  return workspace !== null;
 }
 
 export function useWorkspaceCopy() {
