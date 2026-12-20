@@ -37,6 +37,16 @@ const problem = (status: number, slug: string, extra: object = {}) =>
   );
 
 describe('api client', () => {
+  it('retrieves published source without recording it in request inspector output', async () => {
+    const source = 'int main() {}\n';
+    const { client, calls, inspected } = setup(() => Response.json({ source }));
+    const { data } = await client.getPublishedSource('submission-id');
+    expect(data).toEqual({ source });
+    expect(calls[0]?.url).toBe('/v1/submissions/submission-id/published-source');
+    expect(calls[0]?.init.method).toBe('GET');
+    expect(inspected).toEqual([expect.objectContaining({ body: '' })]);
+  });
+
   it('loads bounded scoped submission history and official results through separate read contracts', async () => {
     const { client, calls } = setup(
       (url) =>

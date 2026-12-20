@@ -44,9 +44,11 @@ export function CodeEditor({
   onChange,
   label,
   id,
+  readOnly = false,
 }: {
   value: string;
-  onChange: (next: string) => void;
+  onChange?: (next: string) => void;
+  readOnly?: boolean;
   label: string;
   id: string;
 }) {
@@ -110,14 +112,19 @@ export function CodeEditor({
           className="editor-area"
           aria-label={label}
           value={value}
+          readOnly={readOnly}
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
           wrap="off"
-          onChange={(e) => {
-            trackSelection(e.currentTarget);
-            onChange(e.target.value);
-          }}
+          onChange={
+            readOnly
+              ? undefined
+              : (e) => {
+                  trackSelection(e.currentTarget);
+                  onChange?.(e.target.value);
+                }
+          }
           onSelect={(e) => trackSelection(e.currentTarget)}
           onScroll={(e) => {
             setScrollTop(e.currentTarget.scrollTop);
