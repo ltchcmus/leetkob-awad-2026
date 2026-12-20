@@ -76,7 +76,7 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
   const labIndex = labs.findIndex((lab) => lab.labId === labId);
   const selectedLab = labs[labIndex];
   const deadlinePassed = selectedLab && Date.parse(selectedLab.deadline) <= Date.now();
-  let errorMessage = describeError(error, true);
+  let errorMessage = describeError(error);
   if (retryNote) {
     errorMessage = 'Submission unconfirmed. Retry with the same code.';
   } else if (error instanceof ApiError && error.kind === 'workflow-conflict') {
@@ -355,7 +355,7 @@ export function StudentWorkPage({ navigate }: { navigate: (to: string) => void }
                       <dt>Submission ID</dt>
                       <dd className="row">
                         <code className="mono">{lastReceipt.submissionId}</code>
-                        <CopyButton english value={lastReceipt.submissionId} label="Copy ID" />
+                        <CopyButton value={lastReceipt.submissionId} label="Copy ID" />
                       </dd>
                       <dt>Initial status</dt>
                       <dd>{lastReceipt.initialStatus}</dd>

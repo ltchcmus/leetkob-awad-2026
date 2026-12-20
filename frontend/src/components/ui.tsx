@@ -113,7 +113,7 @@ export function Spinner({ label }: { label?: string }) {
   return (
     <span className="spinner-wrap" role="status">
       <span className="spinner" aria-hidden="true" />
-      {label ? <span>{label}</span> : <span className="sr-only">Đang tải</span>}
+      {label ? <span>{label}</span> : <span className="sr-only">Loading</span>}
     </span>
   );
 }
@@ -121,21 +121,15 @@ export function Spinner({ label }: { label?: string }) {
 export function CopyButton({
   value,
   label,
-  english = false,
   iconOnly = false,
 }: {
   value: string;
   label?: string;
-  english?: boolean;
   iconOnly?: boolean;
 }) {
   const toast = useToast();
   const [done, setDone] = useState(false);
-  const buttonLabel = done
-    ? english
-      ? 'Copied'
-      : 'Đã chép'
-    : (label ?? (english ? 'Copy' : 'Sao chép'));
+  const buttonLabel = done ? 'Copied' : (label ?? 'Copy');
   return (
     <button
       type="button"
@@ -148,16 +142,11 @@ export function CopyButton({
           .writeText(value)
           .then(() => {
             setDone(true);
-            toast('success', english ? 'Copied to clipboard.' : 'Đã sao chép vào clipboard.');
+            toast('success', 'Copied to clipboard.');
             window.setTimeout(() => setDone(false), 1500);
           })
           .catch(() =>
-            toast(
-              'error',
-              english
-                ? 'Clipboard access was blocked. Select and copy the text manually.'
-                : 'Trình duyệt chặn clipboard. Hãy chọn và sao chép thủ công.',
-            ),
+            toast('error', 'Clipboard access was blocked. Select and copy the text manually.'),
           );
       }}
     >
@@ -175,18 +164,16 @@ export function ErrorBanner({
   error,
   title,
   children,
-  english = false,
 }: {
   error: unknown;
-  english?: boolean;
   title?: string;
   children?: ReactNode;
 }) {
   const api = error instanceof ApiError ? error : null;
   return (
     <div className="banner banner-error" role="alert">
-      <strong>{title ?? (english ? 'Request failed' : 'Yêu cầu thất bại')}</strong>
-      <p>{describeError(error, english)}</p>
+      <strong>{title ?? 'Request failed'}</strong>
+      <p>{describeError(error)}</p>
       {api && api.detail && api.kind !== 'timeout' && !api.network && api.status > 0 ? (
         <p className="muted small">Server: {api.detail}</p>
       ) : null}
@@ -197,7 +184,7 @@ export function ErrorBanner({
         <ul className="field-errors">
           {api.fieldErrors.map((f, i) => (
             <li key={i}>
-              <code>{f.pointer || (english ? '(general)' : '(chung)')}</code> — {f.detail}
+              <code>{f.pointer || '(general)'}</code> — {f.detail}
             </li>
           ))}
         </ul>

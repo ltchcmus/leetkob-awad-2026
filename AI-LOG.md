@@ -3046,3 +3046,12 @@ Student endpoint and server policy.
 **Evidence:** All 11 Connect tests and the production build passed. Chrome at
 390 px in dark mode verified placing registration below sign-in, opening the
 registration form, and returning to password sign-in.
+
+### Consistent English frontend
+
+**Changed:** Use English across public and signed-in screens, including shared
+navigation, error messages, tooltips and accessibility labels. Set the document
+language to English and preserve the original wording of lab data.
+
+**Evidence:** All 57 frontend tests, lint, typecheck, build and diff checks
+passed. Chrome verified the four signed-out routes and navigation in English.

@@ -19,13 +19,7 @@ interface ToastItem {
 
 const ToastContext = createContext<((kind: ToastKind, text: string) => void) | null>(null);
 
-export function ToastProvider({
-  children,
-  english = false,
-}: {
-  children: ReactNode;
-  english?: boolean;
-}) {
+export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const counter = useRef(0);
   const dismiss = useCallback((id: number) => {
@@ -47,13 +41,7 @@ export function ToastProvider({
       {children}
       <div className="toasts" role="status" aria-live="polite">
         {items.map((item) => (
-          <ToastMessage
-            key={item.id}
-            item={item}
-            dismiss={dismiss}
-            remove={remove}
-            english={english}
-          />
+          <ToastMessage key={item.id} item={item} dismiss={dismiss} remove={remove} />
         ))}
       </div>
     </ToastContext.Provider>
@@ -64,12 +52,10 @@ function ToastMessage({
   item,
   dismiss,
   remove,
-  english,
 }: {
   item: ToastItem;
   dismiss: (id: number) => void;
   remove: (id: number) => void;
-  english: boolean;
 }) {
   const { id, kind, text, exiting } = item;
   useEffect(() => {
@@ -93,7 +79,7 @@ function ToastMessage({
       <button
         type="button"
         className="icon-btn"
-        aria-label={english ? 'Dismiss notification' : 'Đóng thông báo'}
+        aria-label={'Dismiss notification'}
         disabled={exiting}
         onClick={() => dismiss(id)}
       >

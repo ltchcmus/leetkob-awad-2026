@@ -23,17 +23,17 @@ export interface RouteDef {
 }
 
 export const ROUTES: RouteDef[] = [
-  { path: '/connect', label: 'Kết nối tài khoản', workspace: 'any', icon: LogIn },
-  { path: '/settings', label: 'Cài đặt tài khoản', workspace: 'any', icon: Settings },
+  { path: '/connect', label: 'Connect account', workspace: 'any', icon: LogIn },
+  { path: '/settings', label: 'Account settings', workspace: 'any', icon: Settings },
   { path: '/ta/overview', label: 'Overview', workspace: 'ta', icon: LayoutDashboard },
   { path: '/ta/create', label: 'Create lab', workspace: 'ta', icon: Plus },
   { path: '/ta/reviews', label: 'Review submissions', workspace: 'ta', icon: ClipboardCheck },
   { path: '/ta/publish', label: 'Publish results', workspace: 'ta', icon: Send },
-  { path: '/student/work', label: 'Không gian làm bài', workspace: 'student', icon: CodeXml },
-  { path: '/student/submissions', label: 'Bài nộp của tôi', workspace: 'student', icon: History },
-  { path: '/admin/info', label: 'Thông tin hệ thống', workspace: 'admin', icon: Users },
-  { path: '/operations', label: 'Quan sát hệ thống', workspace: 'any', icon: Activity },
-  { path: '/help', label: 'Trợ giúp', workspace: 'any', icon: CircleHelp },
+  { path: '/student/work', label: 'Student workspace', workspace: 'student', icon: CodeXml },
+  { path: '/student/submissions', label: 'My submissions', workspace: 'student', icon: History },
+  { path: '/admin/info', label: 'Accounts and classes', workspace: 'admin', icon: Users },
+  { path: '/operations', label: 'System monitoring', workspace: 'any', icon: Activity },
+  { path: '/help', label: 'Help', workspace: 'any', icon: CircleHelp },
 ];
 
 export function defaultRoute(workspace: Workspace | null): string {

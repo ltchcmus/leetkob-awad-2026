@@ -162,7 +162,7 @@ export function SubmissionStatusPanel({
         </>
       )}
       {compact && error ? (
-        <ErrorBanner english error={error} title="Could not load submission status" />
+        <ErrorBanner error={error} title="Could not load submission status" />
       ) : null}
       {compact ? (
         <details className="sw-judge-detail" open={phase === 'error' || undefined}>
@@ -211,7 +211,7 @@ export function SubmissionStatusPanel({
         {(compact || pending) && renderProgress()}
         <div aria-live="polite">
           {error && !compact ? (
-            <ErrorBanner english error={error} title="Could not load submission status" />
+            <ErrorBanner error={error} title="Could not load submission status" />
           ) : null}
           {!data && !error ? (
             <div>
@@ -263,7 +263,7 @@ export function SubmissionStatusPanel({
         <div className="row small muted judge-result-id">
           <span>Submission</span>
           <code className="mono">{submissionId}</code>
-          <CopyButton english iconOnly={!compact} value={submissionId} label="Copy submission ID" />
+          <CopyButton iconOnly={!compact} value={submissionId} label="Copy submission ID" />
         </div>
 
         {data && (

@@ -71,7 +71,7 @@ export function GroqSettings() {
           Save Groq key
         </button>
         {saved && <p role="status">Settings saved.</p>}
-        {error != null && <ErrorBanner english error={error} title="Could not save the Groq key" />}
+        {error != null && <ErrorBanner error={error} title="Could not save the Groq key" />}
       </form>
     </section>
   );

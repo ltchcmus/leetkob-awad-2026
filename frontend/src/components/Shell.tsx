@@ -1,7 +1,7 @@
 import { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { LogOut, X } from 'lucide-react';
 import { ROUTES } from '../state/router';
-import { usesEnglishWorkspace, useSession, type Workspace } from '../state/session';
+import { useSession, type Workspace } from '../state/session';
 import { BrandLogo, Button } from './ui/controls';
 import { ThemeToggle } from './ui/ThemeToggle';
 
@@ -11,16 +11,6 @@ const WS_LABEL: Record<Workspace, string> = {
   ta: 'Teaching assistant',
   student: 'Student',
   admin: 'Administration',
-};
-
-const ENGLISH_ROUTE_LABELS: Record<string, string> = {
-  '/connect': 'Connect account',
-  '/settings': 'Account settings',
-  '/operations': 'System monitoring',
-  '/help': 'Help',
-  '/student/work': 'Student workspace',
-  '/student/submissions': 'My submissions',
-  '/admin/info': 'Accounts and classes',
 };
 
 function MenuGlyph({ open }: { open: boolean }) {
@@ -61,11 +51,6 @@ export function Shell({
   const studentWork = route === '/student/work';
   const adminPage = route === '/admin/info';
   const connected = session.conn === 'accepted' && session.client !== null;
-  const english =
-    route === '/connect' ||
-    studentWork ||
-    route === '/student/submissions' ||
-    (connected && usesEnglishWorkspace(session.workspace));
   const items = ROUTES.filter(
     (r) =>
       !(r.path === '/operations' && connected && session.workspace !== 'admin') &&
@@ -153,14 +138,7 @@ export function Shell({
   }, [route]);
 
   const logout = () => {
-    if (
-      session.isDirty() &&
-      !window.confirm(
-        english
-          ? 'Signing out will discard unsent drafts. Continue?'
-          : 'Có bản nháp chưa gửi sẽ bị xoá khi ngắt kết nối. Tiếp tục?',
-      )
-    ) {
+    if (session.isDirty() && !window.confirm('Signing out will discard unsent drafts. Continue?')) {
       return;
     }
     closeDrawer();
@@ -176,19 +154,14 @@ export function Shell({
           size="icon"
           variant="ghost"
           className="drawer-close"
-          aria-label={english ? 'Close menu' : 'Đóng menu'}
+          aria-label={'Close menu'}
           aria-controls="sidebar-drawer"
           onClick={() => closeDrawer()}
         >
           <X size={16} strokeWidth={1.75} aria-hidden="true" />
         </Button>
       </div>
-      <nav
-        id="nav"
-        ref={nav}
-        aria-label={english ? 'Main navigation' : 'Điều hướng chính'}
-        className="nav"
-      >
+      <nav id="nav" ref={nav} aria-label={'Main navigation'} className="nav">
         <span className="sidebar-indicator" ref={indicator} aria-hidden="true" />
         {items.map((r, i) => {
           const Icon = r.icon;
@@ -197,12 +170,8 @@ export function Shell({
             !prev || prev.workspace !== r.workspace
               ? r.workspace === 'any'
                 ? r.path === '/operations' || r.path === '/help'
-                  ? english
-                    ? 'System'
-                    : 'Hệ thống'
-                  : english
-                    ? 'Session'
-                    : 'Phiên'
+                  ? 'System'
+                  : 'Session'
                 : WS_LABEL[r.workspace]
               : null;
           return (
@@ -226,7 +195,7 @@ export function Shell({
                 }}
               >
                 <Icon aria-hidden="true" size={17} className="nav-icon" />
-                {english ? (ENGLISH_ROUTE_LABELS[r.path] ?? r.label) : r.label}
+                {r.label}
               </a>
             </div>
           );
@@ -236,7 +205,7 @@ export function Shell({
         <div className="sidebar-foot">
           <Button size="sm" variant="ghost" className="sidebar-logout" onClick={logout}>
             <LogOut size={15} strokeWidth={1.75} aria-hidden="true" />
-            {english ? 'Sign out' : 'Đăng xuất'}
+            {'Sign out'}
           </Button>
         </div>
       )}
@@ -244,15 +213,15 @@ export function Shell({
   );
 
   return (
-    <div className={studentWork ? 'shell sw-shell' : 'shell'} lang={english ? 'en' : undefined}>
+    <div className={studentWork ? 'shell sw-shell' : 'shell'}>
       <a className="skip-link" href="#main">
-        {english ? 'Skip to content' : 'Bỏ qua điều hướng'}
+        {'Skip to content'}
       </a>
       <dialog
         className="sw-drawer"
         ref={drawer}
         id="sidebar-drawer"
-        aria-label={english ? 'Navigation menu' : 'Menu điều hướng'}
+        aria-label={'Navigation menu'}
         onClose={(event) => {
           if (!event.currentTarget.open) setDrawerOpen(false);
         }}
@@ -282,7 +251,7 @@ export function Shell({
               <Button
                 size="icon"
                 className="drawer-toggle"
-                aria-label={english ? 'Open menu' : 'Mở menu'}
+                aria-label={'Open menu'}
                 aria-haspopup="dialog"
                 aria-controls="sidebar-drawer"
                 aria-expanded={drawerOpen}
@@ -306,14 +275,12 @@ export function Shell({
                 route !== '/operations' &&
                 route !== '/help' &&
                 route !== '/student/submissions' && (
-                  <span className="topbar-route-label">
-                    {english ? (ENGLISH_ROUTE_LABELS[route] ?? current?.label) : current?.label}
-                  </span>
+                  <span className="topbar-route-label">{current?.label}</span>
                 )}
             </div>
             {studentWork && <div className="workspace-header-slot" ref={setHeaderSlot} />}
             <div className="topbar-right">
-              <ThemeToggle english={english} />
+              <ThemeToggle />
             </div>
           </div>
         </header>

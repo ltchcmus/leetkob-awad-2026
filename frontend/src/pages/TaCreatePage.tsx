@@ -193,7 +193,7 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
           <div className="row">
             <span>Lab ID:</span>
             <code className="mono">{created}</code>
-            <CopyButton english value={String(created)} label="Copy ID" />
+            <CopyButton value={String(created)} label="Copy ID" />
             <button
               type="button"
               className="btn btn-primary btn-sm"
@@ -212,7 +212,7 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
         </Banner>
       ) : null}
       {error ? (
-        <ErrorBanner english error={error} title="Could not create lab">
+        <ErrorBanner error={error} title="Could not create lab">
           {unknownOutcome ? (
             <p>
               <strong>It is unclear whether the lab was created.</strong> The request was not
@@ -482,9 +482,7 @@ export function TaCreatePage({ navigate }: { navigate: (to: string) => void }) {
                 {submitting ? <Spinner label="Creating lab…" /> : 'Create lab'}
               </button>
             </div>
-            {error && !unknownOutcome ? (
-              <p className="sr-only">{describeError(error, true)}</p>
-            ) : null}
+            {error && !unknownOutcome ? <p className="sr-only">{describeError(error)}</p> : null}
           </section>
         </div>
       </div>

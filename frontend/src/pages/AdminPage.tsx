@@ -153,9 +153,7 @@ export function AdminPage() {
 
   return (
     <div className="admin-workspace">
-      {error ? (
-        <ErrorBanner english error={error} title="Could not complete the admin action" />
-      ) : null}
+      {error ? <ErrorBanner error={error} title="Could not complete the admin action" /> : null}
       {notice ? <Banner tone="success">{notice}</Banner> : null}
 
       <section className="card admin-card" aria-labelledby="admin-accounts">

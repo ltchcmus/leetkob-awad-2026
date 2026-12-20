@@ -38,11 +38,9 @@ function AppealState({ appeal }: { appeal: Appeal }) {
 function ReasonForm({
   action,
   label,
-  english = false,
 }: {
   action: (reason: string) => Promise<void>;
   label: string;
-  english?: boolean;
 }) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState<unknown>(null);
@@ -61,7 +59,7 @@ function ReasonForm({
       }}
     >
       <label className="field">
-        <span className="label">{english ? 'Decision reason' : 'Lý do'}</span>
+        <span className="label">{'Decision reason'}</span>
         <textarea
           required
           maxLength={2000}
@@ -70,15 +68,9 @@ function ReasonForm({
         />
       </label>
       <button type="submit" className="btn btn-secondary" disabled={busy || !reason.trim()}>
-        {busy && english ? 'Saving…' : label}
+        {busy ? 'Saving…' : label}
       </button>
-      {error != null && (
-        <ErrorBanner
-          english={english}
-          error={error}
-          title={english ? 'Could not save' : 'Không lưu được'}
-        />
-      )}
+      {error != null && <ErrorBanner error={error} title={'Could not save'} />}
     </form>
   );
 }
@@ -120,7 +112,7 @@ export function PublishedGradePanel({ submissionId }: { submissionId: string }) 
   if (error instanceof ApiError && error.status === 404)
     return <p>Grades have not been published yet.</p>;
   if (error != null)
-    return <ErrorBanner english error={error} title="Could not load the published grade" />;
+    return <ErrorBanner error={error} title="Could not load the published grade" />;
   if (!grade) return null;
 
   const sourceLabel = loadingSource
@@ -191,11 +183,10 @@ export function PublishedGradePanel({ submissionId }: { submissionId: string }) 
         )}
       </div>
       {sourceError != null && (
-        <ErrorBanner english error={sourceError} title="Could not load submission source" />
+        <ErrorBanner error={sourceError} title="Could not load submission source" />
       )}
       {source !== null && showSource && (
         <CodeView
-          english
           source={source}
           highlight={
             new Set(
@@ -247,7 +238,6 @@ export function PublishedGradePanel({ submissionId }: { submissionId: string }) 
             <p>The appeal deadline has passed.</p>
           ) : (
             <ReasonForm
-              english
               label="Submit appeal"
               action={async (reason) => {
                 await client.openAppeal(submissionId, item.constraintId, reason);
@@ -279,7 +269,7 @@ function DecisionForm({
           <option value="rejected">Reject appeal</option>
         </select>
       </label>
-      <ReasonForm english label="Save decision" action={(reason) => decide(outcome, reason)} />
+      <ReasonForm label="Save decision" action={(reason) => decide(outcome, reason)} />
     </>
   );
 }
@@ -337,7 +327,7 @@ export function TaAppealsPanel({ labId }: { labId: number }) {
         </button>
       </div>
       {error != null ? (
-        <ErrorBanner english error={error} title="Could not load appeals" />
+        <ErrorBanner error={error} title="Could not load appeals" />
       ) : (
         <>
           {items?.length === 0 && <EmptyState title="No appeals yet" />}
@@ -354,7 +344,7 @@ export function TaAppealsPanel({ labId }: { labId: number }) {
                         Submission{' '}
                         <code title={item.submissionId}>{shortId(item.submissionId)}</code>
                       </span>
-                      <CopyButton english value={item.submissionId} label="Copy ID" />
+                      <CopyButton value={item.submissionId} label="Copy ID" />
                     </div>
                   </div>
                   <Badge

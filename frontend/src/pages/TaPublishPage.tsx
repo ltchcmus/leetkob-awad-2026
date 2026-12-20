@@ -177,17 +177,13 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
             </button>
           </form>
           {fetcher.error ? (
-            <ErrorBanner english error={fetcher.error} title="Could not load reviews" />
+            <ErrorBanner error={fetcher.error} title="Could not load reviews" />
           ) : null}
           {summaryError ? (
-            <ErrorBanner
-              english
-              error={summaryError}
-              title="Could not load the Human Gate summary"
-            />
+            <ErrorBanner error={summaryError} title="Could not load the Human Gate summary" />
           ) : null}
           {freezeError != null && (
-            <ErrorBanner english error={freezeError} title="Could not freeze the review sample" />
+            <ErrorBanner error={freezeError} title="Could not freeze the review sample" />
           )}
 
           {humanGate && !humanGate.frozen ? (
@@ -280,7 +276,7 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
           ) : null}
 
           {error ? (
-            <ErrorBanner english error={error} title="Could not publish">
+            <ErrorBanner error={error} title="Could not publish">
               {nextAction[kind] ? <p>{nextAction[kind]}</p> : null}
               {kind === 'reviews-pending' || kind === 'judging-pending' ? (
                 <button
@@ -301,7 +297,7 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
                   Retry the same request
                 </button>
               ) : null}
-              <span className="sr-only">{describeError(error, true)}</span>
+              <span className="sr-only">{describeError(error)}</span>
             </ErrorBanner>
           ) : null}
 
@@ -350,7 +346,6 @@ export function TaPublishPage({ navigate }: { navigate: (to: string) => void }) 
               </dl>
               <div className="row top-gap-sm">
                 <CopyButton
-                  english
                   value={JSON.stringify(receipt.publication, null, 2)}
                   label="Copy receipt JSON"
                 />

@@ -52,7 +52,7 @@ export function StudentSubmissionsPage() {
         }
       })
       .catch((error: unknown) => {
-        if (!signal.aborted && !isAbort(error)) setHistoryError(describeError(error, true));
+        if (!signal.aborted && !isAbort(error)) setHistoryError(describeError(error));
       })
       .finally(() => {
         if (!signal.aborted) setLoading(false);

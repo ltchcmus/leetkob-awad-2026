@@ -316,7 +316,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           }));
           return false;
         }
-        setState((s) => ({ ...s, conn: 'error', note: describeError(error, true) }));
+        setState((s) => ({ ...s, conn: 'error', note: describeError(error) }));
         return false;
       }
     },
@@ -421,16 +421,6 @@ export function useSession(): SessionApi {
   return ctx;
 }
 
-export function usesEnglishWorkspace(workspace: Workspace | null): boolean {
-  return workspace !== null;
-}
-
-export function useWorkspaceCopy() {
-  const { workspace, conn } = useSession();
-  return (vietnamese: string, english: string) =>
-    conn === 'accepted' && usesEnglishWorkspace(workspace) ? english : vietnamese;
-}
-
 /** Register unsaved-work state with the session (beforeunload + account switch guard). */
 export function useDirtyFlag(id: string, dirty: boolean) {
   const { setDirty } = useSession();
@@ -443,6 +433,6 @@ export function useDirtyFlag(id: string, dirty: boolean) {
 /** Client for the active session; throws if used before connecting. */
 export function useClient(): ApiClient {
   const { client } = useSession();
-  if (!client) throw new Error('Chưa kết nối');
+  if (!client) throw new Error('No active session');
   return client;
 }

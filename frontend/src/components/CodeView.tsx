@@ -5,11 +5,10 @@ export interface CodeViewProps {
   from?: number;
   to?: number;
   label: string;
-  english?: boolean;
 }
 
 /** Read-only monospace view with exact line numbers; text only, never HTML. */
-export function CodeView({ source, highlight, from, to, label, english = false }: CodeViewProps) {
+export function CodeView({ source, highlight, from, to, label }: CodeViewProps) {
   const lines = source.split(/\r?\n/);
   const start = Math.max(1, from ?? 1);
   const end = Math.min(lines.length, to ?? lines.length);
@@ -22,9 +21,7 @@ export function CodeView({ source, highlight, from, to, label, english = false }
           {n}
         </span>
         <span className="code-text">{lines[n - 1]}</span>
-        {hit ? (
-          <span className="sr-only"> ({english ? 'evidence line' : 'dòng evidence'})</span>
-        ) : null}
+        {hit ? <span className="sr-only"> ({'evidence line'})</span> : null}
       </div>,
     );
   }

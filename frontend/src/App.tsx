@@ -14,7 +14,7 @@ import { OperationsPage } from './pages/OperationsPage';
 import { AccountSettingsPage } from './pages/AccountSettingsPage';
 import { DataProvider } from './state/data';
 import { defaultRoute, ROUTES, useHashRoute } from './state/router';
-import { SessionProvider, usesEnglishWorkspace, useSession } from './state/session';
+import { SessionProvider, useSession } from './state/session';
 import { ToastProvider } from './state/toast';
 
 function Routes() {
@@ -88,10 +88,10 @@ function Routes() {
 }
 
 function Keyed() {
-  const { epoch, workspace } = useSession();
+  const { epoch } = useSession();
   return (
     <DataProvider key={epoch}>
-      <ToastProvider english={usesEnglishWorkspace(workspace)}>
+      <ToastProvider>
         <Routes />
       </ToastProvider>
     </DataProvider>

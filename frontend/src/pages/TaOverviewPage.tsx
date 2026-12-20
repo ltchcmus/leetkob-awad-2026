@@ -76,7 +76,7 @@ export function TaOverviewPage({ navigate }: { navigate: (to: string) => void })
           </div>
         }
       />
-      {error ? <ErrorBanner english error={error} title="Could not load labs" /> : null}
+      {error ? <ErrorBanner error={error} title="Could not load labs" /> : null}
       <section className="card" aria-busy={loading}>
         <div className="card-head">
           <h2>Assigned classes ({classes.length})</h2>
@@ -163,7 +163,7 @@ export function TaOverviewPage({ navigate }: { navigate: (to: string) => void })
           </div>
         )}
       </section>
-      {error ? <p className="sr-only">{describeError(error, true)}</p> : null}
+      {error ? <p className="sr-only">{describeError(error)}</p> : null}
     </>
   );
 }

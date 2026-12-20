@@ -349,7 +349,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
             ))}
           </div>
         ) : null}
-        {labError ? <ErrorBanner english error={labError} title="Could not open lab" /> : null}
+        {labError ? <ErrorBanner error={labError} title="Could not open lab" /> : null}
         {lab ? (
           <>
             <div className="divider" />
@@ -484,13 +484,13 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
               </button>
             )}
             {!activeItem && saveError != null && (
-              <ErrorBanner english error={saveError} title="Could not retry judging" />
+              <ErrorBanner error={saveError} title="Could not retry judging" />
             )}
             {sourceError != null && (
-              <ErrorBanner english error={sourceError} title="Could not load the original source" />
+              <ErrorBanner error={sourceError} title="Could not load the original source" />
             )}
             {!activeItem && visibleSource !== undefined && (
-              <CodeView english source={visibleSource} label="Original submission" />
+              <CodeView source={visibleSource} label="Original submission" />
             )}
           </section>
           {published ? (
@@ -499,7 +499,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
             </Banner>
           ) : null}
           {fetcher.error ? (
-            <ErrorBanner english error={fetcher.error} title="Could not load the review queue" />
+            <ErrorBanner error={fetcher.error} title="Could not load the review queue" />
           ) : null}
 
           {!snapshot && fetcher.loading ? (
@@ -558,7 +558,7 @@ export function TaReviewPage({ navigate }: { navigate: (to: string) => void }) {
                       <h2 id="cons-h">Constraints</h2>
                       <span className="row">
                         <span className="mono small">{activeGroup.submissionId}</span>
-                        <CopyButton english value={activeGroup.submissionId} label="Copy UUID" />
+                        <CopyButton value={activeGroup.submissionId} label="Copy UUID" />
                       </span>
                     </div>
                     <div className="group-list">
@@ -689,7 +689,7 @@ function ConstraintDetail({
               Some evidence does not match the source. Verify that it belongs to this submission.
             </Banner>
           ) : null}
-          <CodeView english source={source} highlight={hits} label="Original student submission" />
+          <CodeView source={source} highlight={hits} label="Original student submission" />
         </>
       ) : null}
     </div>
@@ -891,7 +891,7 @@ function DecisionEditor({
           ))}
         </ul>
       ) : null}
-      {error ? <ErrorBanner english error={error} title="Could not save the decision" /> : null}
+      {error ? <ErrorBanner error={error} title="Could not save the decision" /> : null}
       <div className="divider" />
       <div className="row row-between">
         {draft ? (
